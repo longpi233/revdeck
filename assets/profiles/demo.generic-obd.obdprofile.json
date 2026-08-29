@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.generic-obd",
+  "name": "Generic OBD-II demo",
+  "version": "1.0.0",
+  "publisher": "obd-dashboard",
+  "description": "Common Mode 01 signals for simulator and early hardware development.",
+  "compatibility": {
+    "protocols": ["iso15765_4_can", "auto"],
+    "adapterFamilies": ["elm327", "compatible"],
+    "vehicleHints": []
+  },
+  "signals": [
+    {
+      "id": "engine_rpm",
+      "label": "Engine RPM",
+      "localizedLabels": {
+        "en": "Engine RPM",
+        "zh-Hans": "发动机转速"
+      },
+      "semanticType": "engine_speed",
+      "unit": "rpm",
+      "request": { "service": "01", "pid": "0C" },
+      "decoder": { "type": "u16_divide", "bytes": [0, 1], "divisor": 4 },
+      "range": { "min": 0, "max": 12000 },
+      "updateGroup": "fast",
+      "precision": 0
+    },
+    {
+      "id": "vehicle_speed",
+      "label": "Vehicle speed",
+      "localizedLabels": {
+        "en": "Vehicle speed",
+        "zh-Hans": "车速"
+      },
+      "semanticType": "speed",
+      "unit": "km_h",
+      "request": { "service": "01", "pid": "0D" },
+      "decoder": { "type": "u8", "byte": 0 },
+      "range": { "min": 0, "max": 300 },
+      "updateGroup": "fast",
+      "precision": 0
+    },
+    {
+      "id": "coolant_temperature",
+      "label": "Coolant temperature",
+      "localizedLabels": {
+        "en": "Coolant temperature",
+        "zh-Hans": "冷却液温度"
+      },
+      "semanticType": "temperature",
+      "unit": "celsius",
+      "request": { "service": "01", "pid": "05" },
+      "decoder": { "type": "u8_minus", "byte": 0, "offset": 40 },
+      "range": { "min": -40, "max": 215 },
+      "updateGroup": "fast",
+      "precision": 0
+    }
+  ],
+  "diagnostics": {
+    "readServices": ["03", "07", "0A"],
+    "clearService": "04",
+    "allowClear": false
+  }
+}

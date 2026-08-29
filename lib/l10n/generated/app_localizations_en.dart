@@ -1,0 +1,220 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'OBD Dashboard';
+
+  @override
+  String get systemDefault => 'System default';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get simplifiedChinese => 'Simplified Chinese';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get dashboard => 'Dashboard';
+
+  @override
+  String get dashboardEditor => 'Dashboard editor';
+
+  @override
+  String get connections => 'Connections';
+
+  @override
+  String get diagnostics => 'Diagnostics';
+
+  @override
+  String get recordings => 'Recordings';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get startRecording => 'Start recording';
+
+  @override
+  String get stopRecording => 'Stop recording';
+
+  @override
+  String get engineRpm => 'Engine RPM';
+
+  @override
+  String get vehicleSpeed => 'Vehicle speed';
+
+  @override
+  String get coolantTemperature => 'Coolant temperature';
+
+  @override
+  String get engineLoad => 'Engine load';
+
+  @override
+  String get intakeAirTemperature => 'Intake air temperature';
+
+  @override
+  String get batteryVoltage => 'Control module voltage';
+
+  @override
+  String get navigation => 'Navigation';
+
+  @override
+  String get nextTurn => 'Next turn';
+
+  @override
+  String get distanceRemaining => 'Distance remaining';
+
+  @override
+  String get timeRemaining => 'Time remaining';
+
+  @override
+  String get dataStale => 'Data is stale';
+
+  @override
+  String get dataUnavailable => 'Data unavailable';
+
+  @override
+  String get unsupported => 'Unsupported';
+
+  @override
+  String get readDtc => 'Read fault codes';
+
+  @override
+  String get clearDtc => 'Clear fault codes';
+
+  @override
+  String get clearDtcWarning =>
+      'Clearing codes may turn off the warning lamp, but it does not repair the underlying fault. Continue only when the vehicle is safely stopped.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get profileImport => 'Import vehicle profile';
+
+  @override
+  String get profileImportSuccess => 'Profile imported successfully';
+
+  @override
+  String get profileImportFailed => 'Profile import failed';
+
+  @override
+  String samplesRecorded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count samples',
+      one: '1 sample',
+      zero: 'No samples',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connected => 'Connected';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get connecting => 'Connecting';
+
+  @override
+  String get handshaking => 'Initializing adapter';
+
+  @override
+  String get simulatorAdapter => 'Simulator adapter';
+
+  @override
+  String get lastUpdated => 'Last updated';
+
+  @override
+  String get navigationUnavailable => 'Navigation data unavailable';
+
+  @override
+  String get providerNotConfigured => 'No navigation provider configured';
+
+  @override
+  String get tripSummary => 'Trip summary';
+
+  @override
+  String get recordingNotStarted => 'Recording has not started';
+
+  @override
+  String get readOnlySimulator => 'Read-only simulator mode';
+
+  @override
+  String get noFaultCodes => 'No fault codes reported';
+
+  @override
+  String get clearDtcDisabled => 'Clearing codes is disabled in the scaffold';
+
+  @override
+  String get connectionReady => 'Adapter ready';
+
+  @override
+  String get connectionFailed => 'Connection failed';
+
+  @override
+  String get languageSystem => 'Follow system';
+
+  @override
+  String get languageManual => 'Use app language';
+
+  @override
+  String get currentLanguage => 'Current language';
+
+  @override
+  String get architecturePreview => 'Architecture preview';
+
+  @override
+  String get architecturePreviewBody =>
+      'This scaffold uses a simulator while Android transport and OBD protocol providers are implemented.';
+
+  @override
+  String get connectionNotImplemented => 'Provider scaffold pending';
+
+  @override
+  String get diagnosticsScaffoldBody =>
+      'DTC read/clear use cases are isolated behind the diagnostics boundary.';
+
+  @override
+  String get recordingsScaffoldBody =>
+      'SQLite session storage and export writers are planned behind the recording boundary.';
+
+  @override
+  String get exportData => 'Export data';
+
+  @override
+  String get materialFluentTheme => 'Material 3 + Fluent-inspired theme';
+
+  @override
+  String get materialFluentThemeBody =>
+      'Material components provide the foundation; dashboard tokens add acrylic depth and glanceable contrast.';
+
+  @override
+  String get dashboardEditorScaffoldBody =>
+      'Layout editor boundary is ready for grid, drag, resize, binding, undo and redo operations.';
+}

@@ -1,0 +1,268 @@
+{
+  "@@locale": "zh_Hans",
+  "appTitle": "OBD 仪表盘",
+  "@appTitle": {
+    "description": "应用标题。"
+  },
+  "systemDefault": "跟随系统",
+  "@systemDefault": {
+    "description": "跟随操作系统语言的选项。"
+  },
+  "english": "英语",
+  "@english": {
+    "description": "语言选择器中的英语名称。"
+  },
+  "simplifiedChinese": "简体中文",
+  "@simplifiedChinese": {
+    "description": "语言选择器中的简体中文名称。"
+  },
+  "language": "语言",
+  "@language": {
+    "description": "语言设置标签。"
+  },
+  "dashboard": "仪表盘",
+  "@dashboard": {
+    "description": "驾驶仪表盘页面名称。"
+  },
+  "dashboardEditor": "仪表盘编辑器",
+  "@dashboardEditor": {
+    "description": "仪表盘布局编辑页面名称。"
+  },
+  "connections": "连接",
+  "@connections": {
+    "description": "连接管理页面名称。"
+  },
+  "diagnostics": "诊断",
+  "@diagnostics": {
+    "description": "车辆诊断页面名称。"
+  },
+  "recordings": "记录",
+  "@recordings": {
+    "description": "行程记录页面名称。"
+  },
+  "settings": "设置",
+  "@settings": {
+    "description": "应用设置页面名称。"
+  },
+  "connect": "连接",
+  "@connect": {
+    "description": "连接 OBD 适配器的操作。"
+  },
+  "disconnect": "断开连接",
+  "@disconnect": {
+    "description": "关闭 OBD 适配器连接的操作。"
+  },
+  "reconnect": "重新连接",
+  "@reconnect": {
+    "description": "重新连接上一个适配器的操作。"
+  },
+  "startRecording": "开始记录",
+  "@startRecording": {
+    "description": "开始记录行程的操作。"
+  },
+  "stopRecording": "停止记录",
+  "@stopRecording": {
+    "description": "停止记录行程的操作。"
+  },
+  "engineRpm": "发动机转速",
+  "@engineRpm": {
+    "description": "发动机转速显示标签。"
+  },
+  "vehicleSpeed": "车速",
+  "@vehicleSpeed": {
+    "description": "车速显示标签。"
+  },
+  "coolantTemperature": "冷却液温度",
+  "@coolantTemperature": {
+    "description": "发动机冷却液温度显示标签。"
+  },
+  "engineLoad": "发动机负载",
+  "@engineLoad": {
+    "description": "计算发动机负载显示标签。"
+  },
+  "intakeAirTemperature": "进气温度",
+  "@intakeAirTemperature": {
+    "description": "进气温度显示标签。"
+  },
+  "batteryVoltage": "控制模块电压",
+  "@batteryVoltage": {
+    "description": "控制模块或适配器电压显示标签。"
+  },
+  "navigation": "导航",
+  "@navigation": {
+    "description": "导航摘要组件标签。"
+  },
+  "nextTurn": "下一个路口",
+  "@nextTurn": {
+    "description": "下一导航动作标签。"
+  },
+  "distanceRemaining": "剩余距离",
+  "@distanceRemaining": {
+    "description": "路线剩余距离标签。"
+  },
+  "timeRemaining": "剩余时间",
+  "@timeRemaining": {
+    "description": "路线剩余时间标签。"
+  },
+  "dataStale": "数据已过期",
+  "@dataStale": {
+    "description": "最后一次采样超过新鲜度阈值时显示的状态。"
+  },
+  "dataUnavailable": "数据不可用",
+  "@dataUnavailable": {
+    "description": "没有可用车辆数据时显示的状态。"
+  },
+  "unsupported": "不支持",
+  "@unsupported": {
+    "description": "适配器或车辆不支持某信号时显示的状态。"
+  },
+  "readDtc": "读取故障码",
+  "@readDtc": {
+    "description": "读取诊断故障码的操作。"
+  },
+  "clearDtc": "清除故障码",
+  "@clearDtc": {
+    "description": "请求清除诊断故障码的操作。"
+  },
+  "clearDtcWarning": "清除故障码可能会熄灭故障指示灯，但不会修复根本故障。请仅在车辆安全停稳后继续。",
+  "@clearDtcWarning": {
+    "description": "清除诊断故障码前显示的安全警告。"
+  },
+  "cancel": "取消",
+  "@cancel": {
+    "description": "通用取消操作。"
+  },
+  "confirm": "确认",
+  "@confirm": {
+    "description": "通用确认操作。"
+  },
+  "profileImport": "导入车型配置",
+  "@profileImport": {
+    "description": "导入车型配置的操作和页面标题。"
+  },
+  "profileImportSuccess": "车型配置导入成功",
+  "@profileImportSuccess": {
+    "description": "原子导入成功后显示的消息。"
+  },
+  "profileImportFailed": "车型配置导入失败",
+  "@profileImportFailed": {
+    "description": "配置校验或安装失败时显示的消息。"
+  },
+  "samplesRecorded": "{count, plural, =0 {暂无采样} other {已记录 {count} 条采样}}",
+  "@samplesRecorded": {
+    "description": "一次行程中的遥测采样数量。",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "connected": "已连接",
+  "@connected": {
+    "description": "Connection status when the adapter is ready."
+  },
+  "disconnected": "未连接",
+  "@disconnected": {
+    "description": "Connection status when no adapter is connected."
+  },
+  "connecting": "正在连接",
+  "@connecting": {
+    "description": "Connection status while opening the adapter."
+  },
+  "handshaking": "正在初始化适配器",
+  "@handshaking": {
+    "description": "Connection status while initializing the adapter."
+  },
+  "simulatorAdapter": "模拟适配器",
+  "@simulatorAdapter": {
+    "description": "Label for the development simulator adapter."
+  },
+  "lastUpdated": "最后更新",
+  "@lastUpdated": {
+    "description": "Label before the last telemetry update time."
+  },
+  "navigationUnavailable": "导航数据不可用",
+  "@navigationUnavailable": {
+    "description": "Navigation provider has no usable state."
+  },
+  "providerNotConfigured": "尚未配置导航 provider",
+  "@providerNotConfigured": {
+    "description": "No production navigation provider is configured yet."
+  },
+  "tripSummary": "行程摘要",
+  "@tripSummary": {
+    "description": "Trip summary widget title."
+  },
+  "recordingNotStarted": "尚未开始记录",
+  "@recordingNotStarted": {
+    "description": "Empty state before recording begins."
+  },
+  "readOnlySimulator": "只读模拟器模式",
+  "@readOnlySimulator": {
+    "description": "The simulator does not send vehicle commands."
+  },
+  "noFaultCodes": "未报告故障码",
+  "@noFaultCodes": {
+    "description": "Empty state when no DTCs are available."
+  },
+  "clearDtcDisabled": "当前框架暂未启用清除故障码",
+  "@clearDtcDisabled": {
+    "description": "Clear DTC is intentionally disabled in this scaffold."
+  },
+  "connectionReady": "适配器已就绪",
+  "@connectionReady": {
+    "description": "Short connection-ready status message."
+  },
+  "connectionFailed": "连接失败",
+  "@connectionFailed": {
+    "description": "Short connection-failed status message."
+  },
+  "languageSystem": "跟随系统",
+  "@languageSystem": {
+    "description": "Language preference that follows the operating system."
+  },
+  "languageManual": "使用应用语言",
+  "@languageManual": {
+    "description": "Language preference that uses a selected app locale."
+  },
+  "currentLanguage": "当前语言",
+  "@currentLanguage": {
+    "description": "Current language setting label."
+  },
+  "architecturePreview": "架构预览",
+  "@architecturePreview": {
+    "description": "Architecture preview card title."
+  },
+  "architecturePreviewBody": "当前框架使用模拟器，Android 传输层和 OBD 协议 provider 将在后续实现。",
+  "@architecturePreviewBody": {
+    "description": "Description of the current simulator-based scaffold."
+  },
+  "connectionNotImplemented": "传输 provider 待实现",
+  "@connectionNotImplemented": {
+    "description": "Transport provider is not implemented in this scaffold."
+  },
+  "diagnosticsScaffoldBody": "DTC 读取/清除用例已隔离在诊断边界之后。",
+  "@diagnosticsScaffoldBody": {
+    "description": "Description of the diagnostics scaffold boundary."
+  },
+  "recordingsScaffoldBody": "SQLite 行程存储和导出 writer 将在记录边界之后实现。",
+  "@recordingsScaffoldBody": {
+    "description": "Description of the recordings scaffold boundary."
+  },
+  "exportData": "导出数据",
+  "@exportData": {
+    "description": "Action to export recorded data."
+  },
+  "materialFluentTheme": "Material 3 + Fluent-inspired 主题",
+  "@materialFluentTheme": {
+    "description": "Theme implementation label."
+  },
+  "materialFluentThemeBody": "Material 组件提供基础能力，仪表盘 token 增加亚克力层次和适合扫读的高对比度。",
+  "@materialFluentThemeBody": {
+    "description": "Description of the Material 3 and Fluent-inspired theme approach."
+  },
+  "dashboardEditorScaffoldBody": "布局编辑器边界已准备好，后续接入网格、拖拽、缩放、绑定、撤销和重做操作。",
+  "@dashboardEditorScaffoldBody": {
+    "description": "Description shown in the dashboard editor scaffold."
+  }
+}

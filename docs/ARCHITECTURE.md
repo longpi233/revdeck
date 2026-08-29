@@ -1,0 +1,243 @@
+# Architecture and implementation design
+
+## 1. Recommended repository layout
+
+```text
+.
+├─ android/                         # Kotlin transport, permissions, services, native nav bridges
+├─ ios/                             # Future capability-based implementation
+├─ lib/
+│  ├─ app/                          # bootstrap, router, theme, dependency graph
+│  ├─ core/                         # errors, units, time, result primitives
+│  ├─ domain/
+│  │  ├─ transport/                 # transport contracts
+│  │  ├─ obd/                       # requests, responses, capabilities, decoder contracts
+│  │  ├─ telemetry/                 # catalog, samples, quality, resolver
+│  │  ├─ navigation/                # provider contracts and models
+│  │  ├─ dashboard/                 # layout, widgets, editor operations
+│  │  ├─ diagnostics/               # DTC models and use cases
+│  │  └─ recording/                 # sessions and export contracts
+│  ├─ data/
+│  │  ├─ repositories/              # domain repository implementations
+│  │  ├─ database/                  # Drift schema, migrations, DAOs
+│  │  ├─ profiles/                  # JSON Schema validation/import
+│  │  └─ export/                    # CSV/JSON/ZIP writers
+│  ├─ features/                     # connection, dashboard, editor, nav, DTC, logs, settings
+│  └─ platform/
+│     ├─ android_bridge/            # Pigeon generated API/adapters
+│     └─ simulator/                 # fake transport and nav fixtures
+├─ rust/                            # optional pure protocol/decoder core, phase 2
+├─ assets/                          # profiles, templates, icons
+├─ docs/
+└─ tool/                            # schema generation, fixtures, transcript tools
+```
+
+`domain/` 必须不依赖 Flutter；`features/` 依赖 domain interface，不直接依赖 Kotlin 实现。
+
+## 2. Runtime components
+
+### 2.1 Connection supervisor
+
+负责设备发现、用户选择、连接/断线/重连状态机、适配器生命周期、传输指标和一个序列化命令队列。不应知道哪些 dashboard widget 可见。
+
+### 2.2 Protocol engine
+
+负责 ELM 初始化、行/帧规范化、提示符/EOF、回显抑制、十六进制 token 化、响应关联和 decoder 调用。输出稳定错误码：`timeout`、`adapterBusy`、`malformedFrame`、`negativeResponse`、`unsupported`、`transportClosed`。
+
+### 2.3 Capability probe
+
+探测顺序：适配器身份/版本 → 协议 → 支持 PID 位图 → DTC 服务 → 用户确认后的 profile 私有探测。不要在普通轮询中重复探测不支持服务。
+
+### 2.4 Poll scheduler
+
+```text
+fast     目标 5 req/s，用户可见 gauge
+normal   目标 1 req/s，次要值
+slow     目标 1 req/5-10s，低变化值
+manual   用户触发，串行、可取消
+```
+
+请求有优先级、deadline、超时、重试和质量 TTL。飞行中请求不能重复；队列必须有界。若队列压力升高，依次降低 raw-response 保留、非关键采样、再停止记录并报错。
+
+### 2.5 Signal catalog/resolver
+
+`SignalDefinition` 独立描述信号：`id`、名称、语义类型、单位、标准/自定义、请求、decoder、范围、精度、轮询组、来源优先级、隐私级别和显示提示。
+
+`SignalResolver` 合并 OBD/GPS/手机传感器/导航来源，保留 source 和 quality。例如 OBD 质量良好时优先 OBD，失效时 GPS 可作为 `estimated` fallback。
+
+### 2.6 Recording writer
+
+消费有界队列，批量写入数据库。队列溢出策略必须可见：先减少 raw-response，随后降低非关键采样，仍不足则停止记录并产生持久化错误事件，不能静默丢关键数据。
+
+## 3. Native bridge
+
+### 3.1 Pigeon API groups
+
+保持小而版本化：
+
+- `DeviceDiscoveryApi`
+- `TransportConnectionApi`
+- `AndroidPermissionsApi`
+- `BackgroundRecordingApi`
+- `NavigationBridgeApi`
+
+优先传输类型化记录；初始化诊断中包含 `apiVersion`。早期使用 MethodChannel 也必须遵守同一消息契约。
+
+### 3.2 Kotlin adapters
+
+统一生命周期：`create -> open -> configure -> read/write -> metrics -> close`。
+
+- **SPP：** RFCOMM socket + 有界 read loop；
+- **BLE：** GATT service/characteristic discovery + MTU 分帧；
+- **USB：** `UsbManager`、用户授权、interface/endpoint、worker thread；
+- **Wi-Fi：** TCP host/port、keep-alive、网络丢失处理。
+
+适配器只输出 raw bytes；ELM 行解析在协议层，以便 simulator/Rust 复用。
+
+## 4. Navigation integration
+
+### 4.1 Provider contract
+
+```dart
+abstract interface class NavigationProvider {
+  String get id;
+  Future<NavigationAvailability> checkAvailability();
+  Stream<NavigationState> get states;
+  Future<void> start();
+  Future<void> stop();
+}
+```
+
+provider 必须声明隐私要求、权限、地图/许可证、可提供字段和 degraded 行为。
+
+### 4.2 Official embedded SDK path
+
+只有在 SDK 许可证和需求允许时才使用 Android platform view/native-owned view。Native adapter 把 SDK callback 归一化为 `NavigationState`，不把 SDK route class 泄漏到 Flutter domain。
+
+仪表盘可只显示导航摘要，不强制渲染完整地图，这样在只有 turn metadata 的 provider 上仍可工作。
+
+### 4.3 External app observation path
+
+只作为实验性集成：记录目标包名/版本/设备，捕获公开且可验证的 intent/broadcast/notification 字段，增加契约测试，显示 last update/provider health，连续 schema mismatch 后自动禁用。不使用私有 API 或 Accessibility 自动化作为生产依赖。
+
+## 5. Rust boundary
+
+### 5.1 适合 Rust 的部分
+
+等真实适配器与 simulator transcript 稳定后，再迁移：byte/frame normalization、OBD decoder、受限公式 AST、聚合/降采样、日志 replay。这些都应是纯函数，使用 JSON/CBOR fixture。
+
+### 5.2 FFI rules
+
+- Rust 不把 async runtime 直接暴露给 widget；
+- 长阻塞调用不在 UI isolate；
+- 明确 ownership/cancellation；
+- 输入有界；
+- FFI API 版本化；
+- Dart/Rust golden parity tests；
+- panic/FFI error 转成 typed failure；
+- 保留 Dart fallback，便于分架构降级。
+
+## 6. Flutter UI
+
+### 6.1 Routes
+
+```text
+/boot
+/home/dashboard
+/dashboard/edit
+/connections
+/diagnostics
+/recordings
+/recordings/:id
+/profiles
+/settings
+```
+
+### 6.2 Render pipeline
+
+```text
+DashboardLayout JSON
+  -> validator
+  -> component registry
+  -> binding resolver
+  -> WidgetModel
+  -> renderer
+```
+
+每个 widget 接收 `WidgetContext`：telemetry snapshot、navigation snapshot、theme token、layout constraints、权限、`drivingMode`、clock。Widget 不直接读取连接 provider/数据库，保证 preview、replay、截图测试可重复。
+
+### 6.3 Driving mode
+
+作为 UI policy：锁编辑、隐藏危险操作、常亮、增大文字/触控区域、降低动画、突出连接和质量状态。它不是安全边界，不能用来开启 CAN 写入。
+
+## 7. Error taxonomy
+
+稳定错误码：
+
+```text
+permissionDenied
+adapterNotFound
+adapterUnsupported
+connectTimeout
+handshakeFailed
+protocolNotDetected
+pidUnsupported
+responseTimeout
+malformedResponse
+databaseFull
+profileInvalid
+profileIncompatible
+navigationUnavailable
+dtcClearRejected
+unsafeOperationBlocked
+```
+
+错误同时包含开发诊断 payload，但默认脱敏 raw data。
+
+## 8. Observability
+
+本地诊断包可包含 app build/OS/API、适配器类型/固件、传输指标、脱敏初始化 transcript、能力探测结果、profile ID/version、最近 typed errors、数据库迁移版本。默认不包含 API key、token、完整 VIN 或精确坐标。
+
+## 9. Localization architecture
+
+The repository now includes the localization baseline:
+
+```text
+l10n.yaml
+lib/l10n/
+├─ app_en.arb
+└─ app_zh_Hans.arb
+```
+
+The Flutter app should use generated `AppLocalizations` from `gen_l10n`. A `LocaleController` owns the persisted `system`/`manual` preference and exposes the effective locale. Feature view models should expose domain values and semantic units; presentation widgets format them through localized services.
+
+Recommended dependency flow:
+
+```text
+LocaleController -> MaterialApp.locale
+AppLocalizations -> feature widgets
+Telemetry value + unit -> localized formatter -> widget
+Profile localizedLabels -> locale fallback resolver -> component
+```
+
+Do not put translated strings in domain entities, SQLite telemetry samples, or protocol transcripts. Keep stable technical identifiers for logs/export and attach localized display labels only at the presentation boundary.
+
+The localization rules, ARB conventions, profile fallback chain, testing matrix, and translation workflow are documented in `docs/LOCALIZATION.md`.
+
+### 当前框架实现偏差与兼容点
+
+- Spec 推荐 Riverpod（或等价状态管理方案）；当前最小工程使用 Flutter 内置 `InheritedWidget`、`ChangeNotifier` 和 `AnimatedBuilder`，以降低第一版框架的依赖和平台耦合，后续可替换为 Riverpod 而不改变 domain contract；
+- 语言偏好通过 `LocalePreferenceStore` 抽象实现，Android 使用 `MethodChannel` 对接原生 `SharedPreferences`，非 Android 平台使用内存 fallback；
+- `app_zh.arb` 是 `zh_Hans` 的基础 fallback，生成文件位于 `lib/l10n/generated/`，不得手工编辑；
+- simulator 直接产生规范化 `TelemetrySample`，真实 ELM/OBD byte-oriented protocol engine 和 Kotlin transport provider 按路线图继续接入。
+
+## 10. Open-source dependency policy
+
+Library selection is documented in `docs/OPEN_SOURCE_STACK.md`. The project intentionally separates:
+
+- Flutter libraries for routing, state, SQLite, serialization, permissions, charts and file/export workflows;
+- native Kotlin for Bluetooth Classic RFCOMM, USB Host/serial and Android foreground services;
+- custom/protected domain boundaries for ELM/OBD parsing and navigation providers;
+- Rust only for stable pure protocol/decoder logic after fixture parity.
+
+Do not add a transport or OBD plugin directly to a feature widget. Every external library must pass platform compatibility, license, security, and replacement-path review.

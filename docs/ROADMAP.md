@@ -1,0 +1,220 @@
+# Roadmap, milestones, and release gates
+
+## 1. Delivery strategy
+
+Use vertical slices. Every milestone leaves the app runnable with `SimulatorTransport`; hardware work cannot be the only validation path. Estimates assume one Flutter/Android developer with occasional hardware testing.
+
+## 2. Phases
+
+### Phase 0 — Feasibility and hardware matrix（1 week）
+
+- Choose representative Bluetooth SPP, Wi-Fi TCP and USB serial adapters;
+- capture sanitized transcripts for connect, common PID, timeout, DTC;
+- verify target phones' USB host and Bluetooth permissions;
+- verify the exact target 高德/车机 integration path and what is public/documented;
+- create decision log and sample profile.
+
+**Exit gate:** simulator can reproduce the happy path and at least three failure paths.
+
+### Phase 1 — App shell and transport（2–3 weeks）
+
+- Flutter shell, Material 3 + Fluent tokens;
+- dashboard/connections/diagnostics/recordings/settings routes;
+- Kotlin transport bridge;
+- Bluetooth SPP, Wi-Fi TCP and simulator;
+- connection state machine and diagnostics page.
+
+**Exit gate:** simulator and one real adapter connect without blocking UI.
+
+### Phase 2 — OBD telemetry vertical slice（3–4 weeks）
+
+- ELM initialization and response normalization;
+- capability probe;
+- Mode 01 common decoders;
+- fast/normal/slow scheduler;
+- quality states;
+- speed/RPM/coolant/load/voltage widgets;
+- transcript and decoder golden tests.
+
+**Exit gate:** 20–30 minutes of simulated and real sampling with bounded queues, no unhandled parser errors, and visible stale/unsupported states.
+
+### Phase 3 — Recording and diagnostics（2–3 weeks）
+
+- SQLite/Drift migrations;
+- session start/stop/recovery;
+- batch writer;
+- CSV/JSON/ZIP export;
+- DTC read/clear with confirmation and audit;
+- retention and deletion settings.
+
+**Exit gate:** kill/reopen preserves committed samples; DTC clear cannot be triggered by widget/profile.
+
+### Phase 4 — Custom dashboard editor（3–4 weeks）
+
+- Versioned layout schema;
+- component registry;
+- drag/resize/copy/delete/undo/redo;
+- signal bindings and thresholds;
+- driving mode and responsive landscape layout;
+- preview/replay from fixtures.
+
+**Exit gate:** user can create a page without source edits; migrations pass.
+
+### Phase 5 — Navigation provider（2–4 weeks）
+
+- provider contract and simulator;
+- preferred official Android embedded navigation path, if licensed/viable;
+- navigation summary widget;
+- external-app experiment only if a stable public contract is verified;
+- permission/error/degraded states.
+
+**Exit gate:** navigation data is never fabricated; provider failure is visible; vehicle telemetry works without navigation.
+
+### Phase 6 — USB/BLE hardening and release candidate（3–4 weeks）
+
+- USB serial, hotplug and permission UX;
+- BLE only for documented adapter profiles;
+- reconnection/network transition tests;
+- battery/thermal profiling;
+- accessibility, localization, privacy and license review;
+- release checklist and crash/ANR monitoring.
+
+**Exit gate:** hardware matrix and release gates are complete.
+
+### Phase 7 — Rust core migration（可选，2–4 weeks）
+
+- pure Rust protocol/decoder crate;
+- versioned FFI boundary;
+- Dart/Rust fixture parity;
+- benchmark and failure containment;
+- fallback for unsupported architectures.
+
+**Exit gate:** Rust improves determinism/performance without changing observable domain results.
+
+### Phase 8 — OSM map（独立项目）
+
+Possible scope: MapLibre/OSM provider, offline region packages, route/turn geometry, track overlays, replay, attribution and tile/routing service agreements. This must not block core dashboard release.
+
+### Phase 9 — CAN write/control（独立安全发布）
+
+Only start after written safety review. Requires test bench, command allowlist, threat model, vehicle-state gating, audit design and controlled pilot. Never enable via profile import or remote flag.
+
+## 3. Suggested issue labels
+
+- `area:transport`, `area:protocol`, `area:telemetry`, `area:profile`
+- `area:dashboard`, `area:navigation`, `area:diagnostics`, `area:recording`
+- `area:android`, `area:rust`
+- `risk:safety`, `risk:privacy`
+- `type:contract`, `type:fixture`, `type:hardware`
+
+## 4. First backlog
+
+1. Add Flutter project shell and CI test command.
+2. Define Dart domain contracts from `PROJECT_SPEC.md`.
+3. Add simulator transcript format and fixtures.
+4. Implement fake dashboard with generated telemetry.
+5. Add Kotlin `DeviceDiscoveryApi` and `TransportConnectionApi`.
+6. Implement Bluetooth SPP connect/read/write/close.
+7. Implement ELM initialization transcript.
+8. Implement Mode 01 RPM/speed/coolant/load decoders.
+9. Add scheduler metrics and quality state.
+10. Add first Drift migration and session writer.
+11. Add profile JSON Schema and importer.
+12. Add DTC read-only flow, then guarded clear.
+13. Add dashboard layout schema and component registry.
+14. Evaluate navigation provider on the exact target device/app build.
+
+## 5. Release checklist
+
+### Product
+
+- [ ] MVP acceptance criteria complete
+- [ ] supported adapters and vehicles documented
+- [ ] unsupported capabilities visible
+- [ ] default dashboard safe for glanceable use
+
+### Android/platform
+
+- [ ] permissions tested on supported API levels
+- [ ] USB host and Bluetooth behavior verified on target phones
+- [ ] foreground collection notification and stop path verified
+- [ ] rotation/process death/reconnect tested
+
+### Data/safety
+
+- [ ] profile import is atomic and sandboxed
+- [ ] exports redact or warn about sensitive data
+- [ ] DTC clear has confirmation and audit
+- [ ] no CAN write/control surface in MVP build
+
+### Navigation
+
+- [ ] SDK key/license/privacy configuration reviewed
+- [ ] provider contract tests pass
+- [ ] no undocumented broadcast is a release dependency
+- [ ] unavailable state is usable
+
+### Quality
+
+- [ ] unit/integration/golden tests pass
+- [ ] hardware matrix attached
+- [ ] no known ANR or unbounded queue
+- [ ] database migration and recovery tested
+- [ ] third-party licenses/attribution reviewed
+
+## 6. Definition of done
+
+- domain contract exists;
+- simulator fixture exists;
+- success and failure states represented;
+- UI has loading/empty/error/stale states;
+- logs and sensitive fields reviewed;
+- unit/integration tests pass;
+- docs and supported-version notes updated;
+- feature does not bypass connection, profile, safety or permission boundaries.
+
+## Localization workstream
+
+Localization is part of the foundation, not a post-release copy-editing step.
+
+### Phase 1 additions
+
+- Keep `l10n.yaml` and initial ARB resources in source control;
+- add `flutter_localizations` and `intl` when the Flutter shell is initialized;
+- wire `MaterialApp` to generated `AppLocalizations`;
+- add `LocaleController` with persisted system/manual preference;
+- use localized strings for shell routes, connection states and dashboard labels.
+
+### Phase 2 additions
+
+- localize telemetry quality, units and diagnostic errors;
+- add locale-aware number/date/duration formatters;
+- add `en`/`zh_Hans` widget and golden tests;
+- add CI key/placeholder completeness checks.
+
+### Phase 3 additions
+
+- localize recording/export/diagnostic flows;
+- add profile `localizedLabels` and fallback tests;
+- test locale changes while a drive session is recording;
+- run pseudo-localization and long-text layout checks.
+
+### Release gates
+
+- [ ] English and Simplified Chinese resources have matching keys/placeholders
+- [ ] generated localization code is reproducible in CI
+- [ ] system/manual locale preference persists across restart
+- [ ] runtime language switching does not interrupt OBD/recording services
+- [ ] numbers, dates, durations and units are locale-aware
+- [ ] dashboard and safety dialogs pass long-text/dynamic-type checks
+- [ ] missing translations fall back deterministically
+
+### 当前工程状态
+
+已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。当前状态管理使用 Flutter 内置 `ChangeNotifier`/`InheritedWidget`；这符合“Riverpod 或等价方案”的边界要求，待 domain contract 稳定后再决定是否引入更重的依赖。
+
+## Open-source dependency evaluation milestone
+
+Before adding a production dependency, record its version, license, platform support, minimum SDK/toolchain, native transitive dependencies, security/privacy impact and replacement plan in `docs/OPEN_SOURCE_STACK.md`.
+
+The first dependency migration order is: go_router → shared_preferences → Freezed/json_serializable → Drift → permission_handler → BLE/USB providers → charts/export → Riverpod → Rust bridge → MapLibre.

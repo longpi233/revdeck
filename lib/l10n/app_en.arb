@@ -1,0 +1,268 @@
+{
+  "@@locale": "en",
+  "appTitle": "OBD Dashboard",
+  "@appTitle": {
+    "description": "Application title shown in the app bar and launcher context."
+  },
+  "systemDefault": "System default",
+  "@systemDefault": {
+    "description": "Locale option that follows the operating system locale."
+  },
+  "english": "English",
+  "@english": {
+    "description": "English language name shown in the language picker."
+  },
+  "simplifiedChinese": "Simplified Chinese",
+  "@simplifiedChinese": {
+    "description": "Simplified Chinese language name shown in the language picker."
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Settings label for language selection."
+  },
+  "dashboard": "Dashboard",
+  "@dashboard": {
+    "description": "Main driving dashboard route label."
+  },
+  "dashboardEditor": "Dashboard editor",
+  "@dashboardEditor": {
+    "description": "Dashboard layout editor route label."
+  },
+  "connections": "Connections",
+  "@connections": {
+    "description": "Connection management route label."
+  },
+  "diagnostics": "Diagnostics",
+  "@diagnostics": {
+    "description": "Vehicle diagnostics route label."
+  },
+  "recordings": "Recordings",
+  "@recordings": {
+    "description": "Drive recordings route label."
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Application settings route label."
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "Action to connect to an OBD adapter."
+  },
+  "disconnect": "Disconnect",
+  "@disconnect": {
+    "description": "Action to close the OBD adapter connection."
+  },
+  "reconnect": "Reconnect",
+  "@reconnect": {
+    "description": "Action to reconnect to the last adapter."
+  },
+  "startRecording": "Start recording",
+  "@startRecording": {
+    "description": "Action to start recording a drive session."
+  },
+  "stopRecording": "Stop recording",
+  "@stopRecording": {
+    "description": "Action to stop recording a drive session."
+  },
+  "engineRpm": "Engine RPM",
+  "@engineRpm": {
+    "description": "Display label for engine speed."
+  },
+  "vehicleSpeed": "Vehicle speed",
+  "@vehicleSpeed": {
+    "description": "Display label for vehicle speed."
+  },
+  "coolantTemperature": "Coolant temperature",
+  "@coolantTemperature": {
+    "description": "Display label for engine coolant temperature."
+  },
+  "engineLoad": "Engine load",
+  "@engineLoad": {
+    "description": "Display label for calculated engine load."
+  },
+  "intakeAirTemperature": "Intake air temperature",
+  "@intakeAirTemperature": {
+    "description": "Display label for intake air temperature."
+  },
+  "batteryVoltage": "Control module voltage",
+  "@batteryVoltage": {
+    "description": "Display label for control module or adapter voltage."
+  },
+  "navigation": "Navigation",
+  "@navigation": {
+    "description": "Navigation summary widget label."
+  },
+  "nextTurn": "Next turn",
+  "@nextTurn": {
+    "description": "Navigation label for the next maneuver."
+  },
+  "distanceRemaining": "Distance remaining",
+  "@distanceRemaining": {
+    "description": "Navigation label for remaining route distance."
+  },
+  "timeRemaining": "Time remaining",
+  "@timeRemaining": {
+    "description": "Navigation label for remaining route duration."
+  },
+  "dataStale": "Data is stale",
+  "@dataStale": {
+    "description": "Status shown when the last telemetry sample is older than its freshness threshold."
+  },
+  "dataUnavailable": "Data unavailable",
+  "@dataUnavailable": {
+    "description": "Status shown when no usable telemetry sample is available."
+  },
+  "unsupported": "Unsupported",
+  "@unsupported": {
+    "description": "Status shown when the adapter or vehicle does not support a signal."
+  },
+  "readDtc": "Read fault codes",
+  "@readDtc": {
+    "description": "Action to read diagnostic trouble codes."
+  },
+  "clearDtc": "Clear fault codes",
+  "@clearDtc": {
+    "description": "Action to request clearing diagnostic trouble codes."
+  },
+  "clearDtcWarning": "Clearing codes may turn off the warning lamp, but it does not repair the underlying fault. Continue only when the vehicle is safely stopped.",
+  "@clearDtcWarning": {
+    "description": "Safety warning shown before a diagnostic trouble code clear operation."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Generic cancel action."
+  },
+  "confirm": "Confirm",
+  "@confirm": {
+    "description": "Generic confirmation action."
+  },
+  "profileImport": "Import vehicle profile",
+  "@profileImport": {
+    "description": "Action and page title for importing a vehicle profile."
+  },
+  "profileImportSuccess": "Profile imported successfully",
+  "@profileImportSuccess": {
+    "description": "Message shown after an atomic profile import succeeds."
+  },
+  "profileImportFailed": "Profile import failed",
+  "@profileImportFailed": {
+    "description": "Message shown when profile validation or installation fails."
+  },
+  "samplesRecorded": "{count, plural, =0 {No samples} =1 {1 sample} other {{count} samples}}",
+  "@samplesRecorded": {
+    "description": "Number of telemetry samples in a drive session.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "connected": "Connected",
+  "@connected": {
+    "description": "Connection status when the adapter is ready."
+  },
+  "disconnected": "Disconnected",
+  "@disconnected": {
+    "description": "Connection status when no adapter is connected."
+  },
+  "connecting": "Connecting",
+  "@connecting": {
+    "description": "Connection status while opening the adapter."
+  },
+  "handshaking": "Initializing adapter",
+  "@handshaking": {
+    "description": "Connection status while initializing the adapter."
+  },
+  "simulatorAdapter": "Simulator adapter",
+  "@simulatorAdapter": {
+    "description": "Label for the development simulator adapter."
+  },
+  "lastUpdated": "Last updated",
+  "@lastUpdated": {
+    "description": "Label before the last telemetry update time."
+  },
+  "navigationUnavailable": "Navigation data unavailable",
+  "@navigationUnavailable": {
+    "description": "Navigation provider has no usable state."
+  },
+  "providerNotConfigured": "No navigation provider configured",
+  "@providerNotConfigured": {
+    "description": "No production navigation provider is configured yet."
+  },
+  "tripSummary": "Trip summary",
+  "@tripSummary": {
+    "description": "Trip summary widget title."
+  },
+  "recordingNotStarted": "Recording has not started",
+  "@recordingNotStarted": {
+    "description": "Empty state before recording begins."
+  },
+  "readOnlySimulator": "Read-only simulator mode",
+  "@readOnlySimulator": {
+    "description": "The simulator does not send vehicle commands."
+  },
+  "noFaultCodes": "No fault codes reported",
+  "@noFaultCodes": {
+    "description": "Empty state when no DTCs are available."
+  },
+  "clearDtcDisabled": "Clearing codes is disabled in the scaffold",
+  "@clearDtcDisabled": {
+    "description": "Clear DTC is intentionally disabled in this scaffold."
+  },
+  "connectionReady": "Adapter ready",
+  "@connectionReady": {
+    "description": "Short connection-ready status message."
+  },
+  "connectionFailed": "Connection failed",
+  "@connectionFailed": {
+    "description": "Short connection-failed status message."
+  },
+  "languageSystem": "Follow system",
+  "@languageSystem": {
+    "description": "Language preference that follows the operating system."
+  },
+  "languageManual": "Use app language",
+  "@languageManual": {
+    "description": "Language preference that uses a selected app locale."
+  },
+  "currentLanguage": "Current language",
+  "@currentLanguage": {
+    "description": "Current language setting label."
+  },
+  "architecturePreview": "Architecture preview",
+  "@architecturePreview": {
+    "description": "Architecture preview card title."
+  },
+  "architecturePreviewBody": "This scaffold uses a simulator while Android transport and OBD protocol providers are implemented.",
+  "@architecturePreviewBody": {
+    "description": "Description of the current simulator-based scaffold."
+  },
+  "connectionNotImplemented": "Provider scaffold pending",
+  "@connectionNotImplemented": {
+    "description": "Transport provider is not implemented in this scaffold."
+  },
+  "diagnosticsScaffoldBody": "DTC read/clear use cases are isolated behind the diagnostics boundary.",
+  "@diagnosticsScaffoldBody": {
+    "description": "Description of the diagnostics scaffold boundary."
+  },
+  "recordingsScaffoldBody": "SQLite session storage and export writers are planned behind the recording boundary.",
+  "@recordingsScaffoldBody": {
+    "description": "Description of the recordings scaffold boundary."
+  },
+  "exportData": "Export data",
+  "@exportData": {
+    "description": "Action to export recorded data."
+  },
+  "materialFluentTheme": "Material 3 + Fluent-inspired theme",
+  "@materialFluentTheme": {
+    "description": "Theme implementation label."
+  },
+  "materialFluentThemeBody": "Material components provide the foundation; dashboard tokens add acrylic depth and glanceable contrast.",
+  "@materialFluentThemeBody": {
+    "description": "Description of the Material 3 and Fluent-inspired theme approach."
+  },
+  "dashboardEditorScaffoldBody": "Layout editor boundary is ready for grid, drag, resize, binding, undo and redo operations.",
+  "@dashboardEditorScaffoldBody": {
+    "description": "Description shown in the dashboard editor scaffold."
+  }
+}

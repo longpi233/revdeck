@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "default-driving",
+  "name": "Default driving",
+  "canvas": {
+    "columns": 12,
+    "rowHeight": 72,
+    "gap": 12,
+    "aspectPolicy": "responsive"
+  },
+  "theme": "dark-fluent-m3",
+  "items": [
+    {
+      "id": "speed",
+      "type": "numeric_value",
+      "rect": { "x": 0, "y": 0, "w": 4, "h": 3 },
+      "bindings": { "value": "vehicle_speed" },
+      "settings": { "labelKey": "vehicleSpeed", "unit": "km/h", "precision": 0 }
+    },
+    {
+      "id": "rpm",
+      "type": "arc_gauge",
+      "rect": { "x": 4, "y": 0, "w": 8, "h": 5 },
+      "bindings": { "value": "engine_rpm" },
+      "settings": { "labelKey": "engineRpm", "min": 0, "max": 8000, "redline": 6500 }
+    },
+    {
+      "id": "coolant",
+      "type": "linear_bar",
+      "rect": { "x": 0, "y": 3, "w": 4, "h": 2 },
+      "bindings": { "value": "coolant_temperature" },
+      "settings": { "labelKey": "coolantTemperature", "min": -40, "max": 130 }
+    },
+    {
+      "id": "navigation",
+      "type": "navigation_summary",
+      "rect": { "x": 0, "y": 5, "w": 6, "h": 3 },
+      "bindings": { "source": "navigation" },
+      "settings": { "showRouteSteps": true }
+    },
+    {
+      "id": "trip",
+      "type": "trip_summary",
+      "rect": { "x": 6, "y": 5, "w": 6, "h": 3 },
+      "bindings": { "source": "recording" },
+      "settings": { "showSampleCount": true }
+    }
+  ]
+}
