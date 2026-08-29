@@ -222,6 +222,81 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get waitingForTelemetry => '等待遥测数据';
+
+  @override
+  String get exportDashboard => '复制仪表盘 JSON';
+
+  @override
+  String get importDashboard => '导入仪表盘 JSON';
+
+  @override
+  String get renameDashboardPage => '重命名页面';
+
+  @override
+  String get dashboardJsonInput => '仪表盘 JSON';
+
+  @override
+  String get gridCellSize => '网格单元格尺寸';
+
+  @override
+  String get widgetMin => '最小值';
+
+  @override
+  String get widgetMax => '最大值';
+
+  @override
+  String get widgetPrecision => '精度';
+
+  @override
+  String get widgetAccent => '强调色';
+
+  @override
+  String get editDashboard => '编辑仪表盘';
+
+  @override
+  String get resetDashboard => '重置仪表盘';
+
+  @override
+  String get exitFullscreen => '退出全屏';
+
+  @override
+  String get dashboardRuntimeMenu => '仪表盘操作';
+
+  @override
+  String get saveDashboard => '保存仪表盘';
+
+  @override
+  String get addWidget => '添加组件';
+
+  @override
+  String get removeWidget => '删除组件';
+
+  @override
+  String get undo => '撤销';
+
+  @override
+  String get redo => '重做';
+
+  @override
+  String get newDashboardPage => '新建页面';
+
+  @override
+  String get deleteDashboardPage => '删除页面';
+
+  @override
+  String get selectWidget => '请选择组件';
+
+  @override
+  String get widgetType => '组件类型';
+
+  @override
+  String get binding => '数据绑定';
+
+  @override
+  String get dashboardGridOverlay => '网格辅助线';
+
+  @override
+  String get dashboardNoWidgets => '此页面暂无组件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -442,4 +517,79 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get waitingForTelemetry => '等待遥测数据';
+
+  @override
+  String get exportDashboard => '复制仪表盘 JSON';
+
+  @override
+  String get importDashboard => '导入仪表盘 JSON';
+
+  @override
+  String get renameDashboardPage => '重命名页面';
+
+  @override
+  String get dashboardJsonInput => '仪表盘 JSON';
+
+  @override
+  String get gridCellSize => '网格单元格尺寸';
+
+  @override
+  String get widgetMin => '最小值';
+
+  @override
+  String get widgetMax => '最大值';
+
+  @override
+  String get widgetPrecision => '精度';
+
+  @override
+  String get widgetAccent => '强调色';
+
+  @override
+  String get editDashboard => '编辑仪表盘';
+
+  @override
+  String get resetDashboard => '重置仪表盘';
+
+  @override
+  String get exitFullscreen => '退出全屏';
+
+  @override
+  String get dashboardRuntimeMenu => '仪表盘操作';
+
+  @override
+  String get saveDashboard => '保存仪表盘';
+
+  @override
+  String get addWidget => '添加组件';
+
+  @override
+  String get removeWidget => '删除组件';
+
+  @override
+  String get undo => '撤销';
+
+  @override
+  String get redo => '重做';
+
+  @override
+  String get newDashboardPage => '新建页面';
+
+  @override
+  String get deleteDashboardPage => '删除页面';
+
+  @override
+  String get selectWidget => '请选择组件';
+
+  @override
+  String get widgetType => '组件类型';
+
+  @override
+  String get binding => '数据绑定';
+
+  @override
+  String get dashboardGridOverlay => '网格辅助线';
+
+  @override
+  String get dashboardNoWidgets => '此页面暂无组件';
 }

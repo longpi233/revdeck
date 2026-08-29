@@ -5,9 +5,14 @@ import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 class AppShell extends ConsumerWidget {
-  const AppShell({required this.navigationShell, super.key});
+  const AppShell({
+    required this.navigationShell,
+    this.isDashboardRuntime = false,
+    super.key,
+  });
 
   final StatefulNavigationShell navigationShell;
+  final bool isDashboardRuntime;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,33 +47,39 @@ class AppShell extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Chip(
-                avatar: Icon(
-                  connection.isReady ? Icons.link : Icons.developer_mode,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.primary,
+      appBar: isDashboardRuntime
+          ? null
+          : AppBar(
+              title: Text(l10n.appTitle),
+              actions: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: Chip(
+                      avatar: Icon(
+                        connection.isReady ? Icons.link : Icons.developer_mode,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      label: Text(
+                        connection.isReady ? l10n.connectionReady : 'SIM',
+                      ),
+                    ),
+                  ),
                 ),
-                label: Text(connection.isReady ? l10n.connectionReady : 'SIM'),
+              ],
+            ),
+      body: navigationShell,
+      bottomNavigationBar: isDashboardRuntime
+          ? null
+          : NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              destinations: destinations,
+              onDestinationSelected: (index) => navigationShell.goBranch(
+                index,
+                initialLocation: index == navigationShell.currentIndex,
               ),
             ),
-          ),
-        ],
-      ),
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        destinations: destinations,
-        onDestinationSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
-      ),
     );
   }
 }

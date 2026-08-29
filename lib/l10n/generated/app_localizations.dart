@@ -506,6 +506,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for telemetry'**
   String get waitingForTelemetry;
+
+  /// Copy the current dashboard preset JSON to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy dashboard JSON'**
+  String get exportDashboard;
+
+  /// Import a dashboard preset from pasted JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'Import dashboard JSON'**
+  String get importDashboard;
+
+  /// Rename the active dashboard page.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename page'**
+  String get renameDashboardPage;
+
+  /// Multiline dashboard JSON input field.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard JSON'**
+  String get dashboardJsonInput;
+
+  /// Grid cell size property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell size'**
+  String get gridCellSize;
+
+  /// Minimum widget value property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get widgetMin;
+
+  /// Maximum widget value property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get widgetMax;
+
+  /// Widget decimal precision property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Precision'**
+  String get widgetPrecision;
+
+  /// Widget accent color property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get widgetAccent;
+
+  /// Enter the dashboard layout editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit dashboard'**
+  String get editDashboard;
+
+  /// Restore the bundled dashboard preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset dashboard'**
+  String get resetDashboard;
+
+  /// Leave immersive dashboard mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit fullscreen'**
+  String get exitFullscreen;
+
+  /// Runtime dashboard actions tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard actions'**
+  String get dashboardRuntimeMenu;
+
+  /// Save the current dashboard preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save dashboard'**
+  String get saveDashboard;
+
+  /// Add a widget to the dashboard page.
+  ///
+  /// In en, this message translates to:
+  /// **'Add widget'**
+  String get addWidget;
+
+  /// Remove the selected dashboard widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove widget'**
+  String get removeWidget;
+
+  /// Undo the last dashboard edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// Redo the last dashboard edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redo;
+
+  /// Create a dashboard page.
+  ///
+  /// In en, this message translates to:
+  /// **'New page'**
+  String get newDashboardPage;
+
+  /// Delete the active dashboard page.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete page'**
+  String get deleteDashboardPage;
+
+  /// Prompt shown when no widget is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a widget'**
+  String get selectWidget;
+
+  /// Widget type property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget type'**
+  String get widgetType;
+
+  /// Data binding property label.
+  ///
+  /// In en, this message translates to:
+  /// **'Data binding'**
+  String get binding;
+
+  /// Toggle the editor grid overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid overlay'**
+  String get dashboardGridOverlay;
+
+  /// Empty dashboard page message.
+  ///
+  /// In en, this message translates to:
+  /// **'No widgets on this page'**
+  String get dashboardNoWidgets;
 }
 
 class _AppLocalizationsDelegate

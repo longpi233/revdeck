@@ -38,28 +38,42 @@ Map<String, dynamic> _$$DashboardCanvasImplToJson(
   'gap': instance.gap,
 };
 
-_$DashboardItemImpl _$$DashboardItemImplFromJson(Map<String, dynamic> json) =>
-    _$DashboardItemImpl(
-      id: json['id'] as String,
-      type: json['type'] as String,
-      rect: DashboardRect.fromJson(json['rect'] as Map<String, dynamic>),
-      bindings:
-          (json['bindings'] as Map<String, dynamic>?)?.map(
-            (k, e) => MapEntry(k, e as String),
-          ) ??
-          const <String, String>{},
-      settings:
-          json['settings'] as Map<String, dynamic>? ??
-          const <String, dynamic>{},
-    );
+_$DashboardItemImpl _$$DashboardItemImplFromJson(
+  Map<String, dynamic> json,
+) => _$DashboardItemImpl(
+  id: json['id'] as String,
+  type: json['type'] as String,
+  rect: DashboardRect.fromJson(json['rect'] as Map<String, dynamic>),
+  zIndex: (json['zIndex'] as num?)?.toInt() ?? 0,
+  bindings:
+      (json['bindings'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as String),
+      ) ??
+      const <String, String>{},
+  settings:
+      json['settings'] as Map<String, dynamic>? ?? const <String, dynamic>{},
+  style: json['style'] as Map<String, dynamic>? ?? const <String, dynamic>{},
+  visible: json['visible'] as bool? ?? true,
+  locked: json['locked'] as bool? ?? false,
+  children:
+      (json['children'] as List<dynamic>?)
+          ?.map((e) => DashboardItem.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <DashboardItem>[],
+);
 
 Map<String, dynamic> _$$DashboardItemImplToJson(_$DashboardItemImpl instance) =>
     <String, dynamic>{
       'id': instance.id,
       'type': instance.type,
       'rect': instance.rect,
+      'zIndex': instance.zIndex,
       'bindings': instance.bindings,
       'settings': instance.settings,
+      'style': instance.style,
+      'visible': instance.visible,
+      'locked': instance.locked,
+      'children': instance.children,
     };
 
 _$DashboardLayoutImpl _$$DashboardLayoutImplFromJson(

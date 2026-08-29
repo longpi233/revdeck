@@ -436,8 +436,13 @@ mixin _$DashboardItem {
   String get id => throw _privateConstructorUsedError;
   String get type => throw _privateConstructorUsedError;
   DashboardRect get rect => throw _privateConstructorUsedError;
+  int get zIndex => throw _privateConstructorUsedError;
   Map<String, String> get bindings => throw _privateConstructorUsedError;
   Map<String, dynamic> get settings => throw _privateConstructorUsedError;
+  Map<String, dynamic> get style => throw _privateConstructorUsedError;
+  bool get visible => throw _privateConstructorUsedError;
+  bool get locked => throw _privateConstructorUsedError;
+  List<DashboardItem> get children => throw _privateConstructorUsedError;
 
   /// Serializes this DashboardItem to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -460,8 +465,13 @@ abstract class $DashboardItemCopyWith<$Res> {
     String id,
     String type,
     DashboardRect rect,
+    int zIndex,
     Map<String, String> bindings,
     Map<String, dynamic> settings,
+    Map<String, dynamic> style,
+    bool visible,
+    bool locked,
+    List<DashboardItem> children,
   });
 
   $DashboardRectCopyWith<$Res> get rect;
@@ -485,8 +495,13 @@ class _$DashboardItemCopyWithImpl<$Res, $Val extends DashboardItem>
     Object? id = null,
     Object? type = null,
     Object? rect = null,
+    Object? zIndex = null,
     Object? bindings = null,
     Object? settings = null,
+    Object? style = null,
+    Object? visible = null,
+    Object? locked = null,
+    Object? children = null,
   }) {
     return _then(
       _value.copyWith(
@@ -502,6 +517,10 @@ class _$DashboardItemCopyWithImpl<$Res, $Val extends DashboardItem>
                 ? _value.rect
                 : rect // ignore: cast_nullable_to_non_nullable
                       as DashboardRect,
+            zIndex: null == zIndex
+                ? _value.zIndex
+                : zIndex // ignore: cast_nullable_to_non_nullable
+                      as int,
             bindings: null == bindings
                 ? _value.bindings
                 : bindings // ignore: cast_nullable_to_non_nullable
@@ -510,6 +529,22 @@ class _$DashboardItemCopyWithImpl<$Res, $Val extends DashboardItem>
                 ? _value.settings
                 : settings // ignore: cast_nullable_to_non_nullable
                       as Map<String, dynamic>,
+            style: null == style
+                ? _value.style
+                : style // ignore: cast_nullable_to_non_nullable
+                      as Map<String, dynamic>,
+            visible: null == visible
+                ? _value.visible
+                : visible // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            locked: null == locked
+                ? _value.locked
+                : locked // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            children: null == children
+                ? _value.children
+                : children // ignore: cast_nullable_to_non_nullable
+                      as List<DashboardItem>,
           )
           as $Val,
     );
@@ -539,8 +574,13 @@ abstract class _$$DashboardItemImplCopyWith<$Res>
     String id,
     String type,
     DashboardRect rect,
+    int zIndex,
     Map<String, String> bindings,
     Map<String, dynamic> settings,
+    Map<String, dynamic> style,
+    bool visible,
+    bool locked,
+    List<DashboardItem> children,
   });
 
   @override
@@ -564,8 +604,13 @@ class __$$DashboardItemImplCopyWithImpl<$Res>
     Object? id = null,
     Object? type = null,
     Object? rect = null,
+    Object? zIndex = null,
     Object? bindings = null,
     Object? settings = null,
+    Object? style = null,
+    Object? visible = null,
+    Object? locked = null,
+    Object? children = null,
   }) {
     return _then(
       _$DashboardItemImpl(
@@ -581,6 +626,10 @@ class __$$DashboardItemImplCopyWithImpl<$Res>
             ? _value.rect
             : rect // ignore: cast_nullable_to_non_nullable
                   as DashboardRect,
+        zIndex: null == zIndex
+            ? _value.zIndex
+            : zIndex // ignore: cast_nullable_to_non_nullable
+                  as int,
         bindings: null == bindings
             ? _value._bindings
             : bindings // ignore: cast_nullable_to_non_nullable
@@ -589,6 +638,22 @@ class __$$DashboardItemImplCopyWithImpl<$Res>
             ? _value._settings
             : settings // ignore: cast_nullable_to_non_nullable
                   as Map<String, dynamic>,
+        style: null == style
+            ? _value._style
+            : style // ignore: cast_nullable_to_non_nullable
+                  as Map<String, dynamic>,
+        visible: null == visible
+            ? _value.visible
+            : visible // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        locked: null == locked
+            ? _value.locked
+            : locked // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        children: null == children
+            ? _value._children
+            : children // ignore: cast_nullable_to_non_nullable
+                  as List<DashboardItem>,
       ),
     );
   }
@@ -601,10 +666,17 @@ class _$DashboardItemImpl implements _DashboardItem {
     required this.id,
     required this.type,
     required this.rect,
+    this.zIndex = 0,
     final Map<String, String> bindings = const <String, String>{},
     final Map<String, dynamic> settings = const <String, dynamic>{},
+    final Map<String, dynamic> style = const <String, dynamic>{},
+    this.visible = true,
+    this.locked = false,
+    final List<DashboardItem> children = const <DashboardItem>[],
   }) : _bindings = bindings,
-       _settings = settings;
+       _settings = settings,
+       _style = style,
+       _children = children;
 
   factory _$DashboardItemImpl.fromJson(Map<String, dynamic> json) =>
       _$$DashboardItemImplFromJson(json);
@@ -615,6 +687,9 @@ class _$DashboardItemImpl implements _DashboardItem {
   final String type;
   @override
   final DashboardRect rect;
+  @override
+  @JsonKey()
+  final int zIndex;
   final Map<String, String> _bindings;
   @override
   @JsonKey()
@@ -633,9 +708,33 @@ class _$DashboardItemImpl implements _DashboardItem {
     return EqualUnmodifiableMapView(_settings);
   }
 
+  final Map<String, dynamic> _style;
+  @override
+  @JsonKey()
+  Map<String, dynamic> get style {
+    if (_style is EqualUnmodifiableMapView) return _style;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(_style);
+  }
+
+  @override
+  @JsonKey()
+  final bool visible;
+  @override
+  @JsonKey()
+  final bool locked;
+  final List<DashboardItem> _children;
+  @override
+  @JsonKey()
+  List<DashboardItem> get children {
+    if (_children is EqualUnmodifiableListView) return _children;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_children);
+  }
+
   @override
   String toString() {
-    return 'DashboardItem(id: $id, type: $type, rect: $rect, bindings: $bindings, settings: $settings)';
+    return 'DashboardItem(id: $id, type: $type, rect: $rect, zIndex: $zIndex, bindings: $bindings, settings: $settings, style: $style, visible: $visible, locked: $locked, children: $children)';
   }
 
   @override
@@ -646,8 +745,13 @@ class _$DashboardItemImpl implements _DashboardItem {
             (identical(other.id, id) || other.id == id) &&
             (identical(other.type, type) || other.type == type) &&
             (identical(other.rect, rect) || other.rect == rect) &&
+            (identical(other.zIndex, zIndex) || other.zIndex == zIndex) &&
             const DeepCollectionEquality().equals(other._bindings, _bindings) &&
-            const DeepCollectionEquality().equals(other._settings, _settings));
+            const DeepCollectionEquality().equals(other._settings, _settings) &&
+            const DeepCollectionEquality().equals(other._style, _style) &&
+            (identical(other.visible, visible) || other.visible == visible) &&
+            (identical(other.locked, locked) || other.locked == locked) &&
+            const DeepCollectionEquality().equals(other._children, _children));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -657,8 +761,13 @@ class _$DashboardItemImpl implements _DashboardItem {
     id,
     type,
     rect,
+    zIndex,
     const DeepCollectionEquality().hash(_bindings),
     const DeepCollectionEquality().hash(_settings),
+    const DeepCollectionEquality().hash(_style),
+    visible,
+    locked,
+    const DeepCollectionEquality().hash(_children),
   );
 
   /// Create a copy of DashboardItem
@@ -680,8 +789,13 @@ abstract class _DashboardItem implements DashboardItem {
     required final String id,
     required final String type,
     required final DashboardRect rect,
+    final int zIndex,
     final Map<String, String> bindings,
     final Map<String, dynamic> settings,
+    final Map<String, dynamic> style,
+    final bool visible,
+    final bool locked,
+    final List<DashboardItem> children,
   }) = _$DashboardItemImpl;
 
   factory _DashboardItem.fromJson(Map<String, dynamic> json) =
@@ -694,9 +808,19 @@ abstract class _DashboardItem implements DashboardItem {
   @override
   DashboardRect get rect;
   @override
+  int get zIndex;
+  @override
   Map<String, String> get bindings;
   @override
   Map<String, dynamic> get settings;
+  @override
+  Map<String, dynamic> get style;
+  @override
+  bool get visible;
+  @override
+  bool get locked;
+  @override
+  List<DashboardItem> get children;
 
   /// Create a copy of DashboardItem
   /// with the given fields replaced by the non-null parameter values.

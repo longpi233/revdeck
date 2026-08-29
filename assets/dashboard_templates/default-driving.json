@@ -1,49 +1,107 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "type": "dashboard_preset",
   "id": "default-driving",
   "name": "Default driving",
-  "canvas": {
-    "columns": 12,
-    "rowHeight": 72,
-    "gap": 12,
-    "aspectPolicy": "responsive"
+  "source": "bundled",
+  "grid": {
+    "sizingMode": "adaptive_target_density",
+    "targetShortAxisCells": 80,
+    "cellShape": "square",
+    "centering": "symmetric_clip",
+    "gap": 0,
+    "designSpace": { "columns": 80, "rows": 40 }
   },
-  "theme": "dark-fluent-m3",
-  "items": [
+  "theme": {
+    "id": "dark-fluent-m3",
+    "background": "#080B10"
+  },
+  "activePageId": "main",
+  "pages": [
     {
-      "id": "speed",
-      "type": "numeric_value",
-      "rect": { "x": 0, "y": 0, "w": 4, "h": 3 },
-      "bindings": { "value": "vehicle_speed" },
-      "settings": { "labelKey": "vehicleSpeed", "unit": "km/h", "precision": 0 }
+      "id": "main",
+      "name": "Main",
+      "order": 0,
+      "items": [
+        {
+          "id": "speed",
+          "type": "numeric_value",
+          "rect": { "x": 2, "y": 2, "w": 20, "h": 12 },
+          "zIndex": 1,
+          "bindings": { "value": "vehicle_speed" },
+          "settings": {
+            "labelKey": "vehicleSpeed",
+            "min": 0,
+            "max": 240,
+            "precision": 0
+          },
+          "style": { "accent": "#6BD6FF" }
+        },
+        {
+          "id": "rpm",
+          "type": "arc_gauge",
+          "rect": { "x": 24, "y": 2, "w": 34, "h": 30 },
+          "zIndex": 2,
+          "bindings": { "value": "engine_rpm" },
+          "settings": {
+            "labelKey": "engineRpm",
+            "min": 0,
+            "max": 8000,
+            "redline": 6500,
+            "precision": 0
+          },
+          "style": {
+            "accent": "#7EA2FF",
+            "warning": "#FFC857",
+            "critical": "#FF5C70"
+          }
+        },
+        {
+          "id": "coolant",
+          "type": "horizontal_bar",
+          "rect": { "x": 2, "y": 16, "w": 24, "h": 8 },
+          "zIndex": 3,
+          "bindings": { "value": "coolant_temperature" },
+          "settings": {
+            "labelKey": "coolantTemperature",
+            "min": -40,
+            "max": 130,
+            "precision": 0
+          },
+          "style": { "accent": "#62D7A6", "warningAt": 105, "criticalAt": 115 }
+        },
+        {
+          "id": "load",
+          "type": "vertical_bar",
+          "rect": { "x": 60, "y": 2, "w": 12, "h": 30 },
+          "zIndex": 4,
+          "bindings": { "value": "engine_load" },
+          "settings": { "labelKey": "engineLoad", "min": 0, "max": 100, "precision": 0 },
+          "style": { "accent": "#C69BFF" }
+        },
+        {
+          "id": "navigation",
+          "type": "navigation_summary",
+          "rect": { "x": 2, "y": 26, "w": 36, "h": 10 },
+          "zIndex": 5,
+          "bindings": { "source": "navigation" },
+          "settings": { "showRouteSteps": true }
+        },
+        {
+          "id": "trip",
+          "type": "trip_summary",
+          "rect": { "x": 40, "y": 26, "w": 32, "h": 10 },
+          "zIndex": 6,
+          "bindings": { "source": "recording" },
+          "settings": { "showSampleCount": true }
+        }
+      ]
     },
     {
-      "id": "rpm",
-      "type": "arc_gauge",
-      "rect": { "x": 4, "y": 0, "w": 8, "h": 5 },
-      "bindings": { "value": "engine_rpm" },
-      "settings": { "labelKey": "engineRpm", "min": 0, "max": 8000, "redline": 6500 }
-    },
-    {
-      "id": "coolant",
-      "type": "linear_bar",
-      "rect": { "x": 0, "y": 3, "w": 4, "h": 2 },
-      "bindings": { "value": "coolant_temperature" },
-      "settings": { "labelKey": "coolantTemperature", "min": -40, "max": 130 }
-    },
-    {
-      "id": "navigation",
-      "type": "navigation_summary",
-      "rect": { "x": 0, "y": 5, "w": 6, "h": 3 },
-      "bindings": { "source": "navigation" },
-      "settings": { "showRouteSteps": true }
-    },
-    {
-      "id": "trip",
-      "type": "trip_summary",
-      "rect": { "x": 6, "y": 5, "w": 6, "h": 3 },
-      "bindings": { "source": "recording" },
-      "settings": { "showSampleCount": true }
+      "id": "diagnostics",
+      "name": "Diagnostics",
+      "order": 1,
+      "items": []
     }
   ]
 }

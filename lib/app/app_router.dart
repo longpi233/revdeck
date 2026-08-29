@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/app_shell.dart';
 import 'package:obd_dashboard/features/connections/connections_page.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_page.dart';
+import 'package:obd_dashboard/features/dashboard/dashboard_presets_page.dart';
 import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_page.dart';
 import 'package:obd_dashboard/features/diagnostics/diagnostics_page.dart';
 import 'package:obd_dashboard/features/recordings/recordings_page.dart';
@@ -11,8 +12,10 @@ final appRouter = GoRouter(
   initialLocation: '/dashboard',
   routes: <RouteBase>[
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          AppShell(navigationShell: navigationShell),
+      builder: (context, state, navigationShell) => AppShell(
+        navigationShell: navigationShell,
+        isDashboardRuntime: state.uri.path == '/dashboard',
+      ),
       branches: <StatefulShellBranch>[
         StatefulShellBranch(
           routes: <RouteBase>[
@@ -23,6 +26,10 @@ final appRouter = GoRouter(
                 GoRoute(
                   path: 'editor',
                   builder: (context, state) => const DashboardEditorPage(),
+                ),
+                GoRoute(
+                  path: 'presets',
+                  builder: (context, state) => const DashboardPresetsPage(),
                 ),
               ],
             ),

@@ -7,6 +7,11 @@ class TelemetryController extends ChangeNotifier {
   TelemetryController(this._source) {
     _subscription = _source.samples.listen((sample) {
       _latest[sample.signalId] = sample;
+      if (sample.value != null) {
+        final values = _history.putIfAbsent(sample.signalId, () => <double>[]);
+        values.add(sample.value!);
+        if (values.length > 64) values.removeAt(0);
+      }
       _lastUpdated = sample.timestamp;
       notifyListeners();
     });
@@ -14,12 +19,15 @@ class TelemetryController extends ChangeNotifier {
 
   final TelemetrySource _source;
   final Map<String, TelemetrySample> _latest = <String, TelemetrySample>{};
+  final Map<String, List<double>> _history = <String, List<double>>{};
   late final StreamSubscription<TelemetrySample> _subscription;
   DateTime? _lastUpdated;
 
   TelemetrySnapshot get snapshot =>
       TelemetrySnapshot(Map.unmodifiable(_latest));
   DateTime? get lastUpdated => _lastUpdated;
+  List<double> history(String signalId) =>
+      List<double>.unmodifiable(_history[signalId] ?? const <double>[]);
 
   @override
   void dispose() {

@@ -36,8 +36,13 @@ class DashboardItem with _$DashboardItem {
     required String id,
     required String type,
     required DashboardRect rect,
+    @Default(0) int zIndex,
     @Default(<String, String>{}) Map<String, String> bindings,
     @Default(<String, dynamic>{}) Map<String, dynamic> settings,
+    @Default(<String, dynamic>{}) Map<String, dynamic> style,
+    @Default(true) bool visible,
+    @Default(false) bool locked,
+    @Default(<DashboardItem>[]) List<DashboardItem> children,
   }) = _DashboardItem;
 
   factory DashboardItem.fromJson(Map<String, dynamic> json) =>

@@ -227,4 +227,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get waitingForTelemetry => 'Waiting for telemetry';
+
+  @override
+  String get exportDashboard => 'Copy dashboard JSON';
+
+  @override
+  String get importDashboard => 'Import dashboard JSON';
+
+  @override
+  String get renameDashboardPage => 'Rename page';
+
+  @override
+  String get dashboardJsonInput => 'Dashboard JSON';
+
+  @override
+  String get gridCellSize => 'Cell size';
+
+  @override
+  String get widgetMin => 'Minimum';
+
+  @override
+  String get widgetMax => 'Maximum';
+
+  @override
+  String get widgetPrecision => 'Precision';
+
+  @override
+  String get widgetAccent => 'Accent color';
+
+  @override
+  String get editDashboard => 'Edit dashboard';
+
+  @override
+  String get resetDashboard => 'Reset dashboard';
+
+  @override
+  String get exitFullscreen => 'Exit fullscreen';
+
+  @override
+  String get dashboardRuntimeMenu => 'Dashboard actions';
+
+  @override
+  String get saveDashboard => 'Save dashboard';
+
+  @override
+  String get addWidget => 'Add widget';
+
+  @override
+  String get removeWidget => 'Remove widget';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get newDashboardPage => 'New page';
+
+  @override
+  String get deleteDashboardPage => 'Delete page';
+
+  @override
+  String get selectWidget => 'Select a widget';
+
+  @override
+  String get widgetType => 'Widget type';
+
+  @override
+  String get binding => 'Data binding';
+
+  @override
+  String get dashboardGridOverlay => 'Grid overlay';
+
+  @override
+  String get dashboardNoWidgets => 'No widgets on this page';
 }
