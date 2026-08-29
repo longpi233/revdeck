@@ -159,10 +159,12 @@ provider 必须声明隐私要求、权限、地图/许可证、可提供字段�
 ```text
 DashboardPreset / DashboardDeck JSON
   -> schema migration (v1 -> v2)
-  -> layout validator
+  -> structural layout validator
   -> DashboardDeckController
   -> horizontal pager (current + adjacent page)
-  -> GridTransform (logical 80 × 40 -> square cells)
+  -> GridPolicyResolver (viewport -> square cellSize -> derived columns/rows)
+  -> runtime layout validator (bounds against derived grid)
+  -> GridTransform (centered grid -> pixel rects with symmetric clipping)
   -> WidgetRegistry
   -> binding resolver -> WidgetContext
   -> WidgetRenderer / CustomPainter geometry
@@ -186,8 +188,9 @@ Dashboard 运行时与普通设置页面分离：
      -> DashboardDeckController
         -> horizontal pager
            -> DashboardPageCanvas
-              -> GridTransform
-              -> LayoutValidator
+               -> GridPolicyResolver
+               -> runtime GridTransform
+               -> LayoutValidator
               -> WidgetRegistry
               -> WidgetRenderer
      -> transient gesture HUD
@@ -200,7 +203,7 @@ Dashboard 运行时与普通设置页面分离：
      -> component palette / property sheet
 ```
 
-运行时画布使用逻辑 `80 × 40` 方格基准。`GridTransform` 根据安全区域内的 `W × H` 计算正方形 cell size，并将每个 `DashboardItem.rect` 转换为像素矩形；布局文件绝不保存设备相关像素。
+运行时画布使用 `GridPolicy` 驱动的正方形 cell 网格，不固定为逻辑 `80 × 40`。`GridPolicyResolver` 先根据安全区域内的 `W × H` 和目标密度/固定 dp 求出唯一的 `cellSize`，再派生 runtime `columns` / `rows`，并计算居中的 `originX` / `originY`。`GridTransform` 使用同一标量 cell size 将每个 `DashboardItem.rect` 转换为像素矩形；当网格总尺寸超过 viewport 时允许两侧/上下对称裁切，不能做 X/Y 独立缩放。布局文件绝不保存设备相关像素或 runtime 行列快照。
 
 运行时使用水平 pager 管理同一 preset 的多个 page。只构建当前页和必要的相邻页，切换页面不停止遥测、记录或导航服务。AppShell 的连接、诊断和设置页面不嵌入运行时画布，运行时通过单击 HUD、长按菜单或系统返回进入/退出。
 

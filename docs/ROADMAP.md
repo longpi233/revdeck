@@ -55,7 +55,7 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 
 - `DashboardPreset` / `DashboardDeck` / `DashboardPage` model;
 - v1 single-layout → v2 multi-page migration;
-- default logical `80 × 40` square grid;
+- adaptive square-cell grid with short-axis target density around `80`; runtime `columns` / `rows` are derived per viewport;
 - validator, unknown-widget placeholder and compatibility report;
 - preset/page repository and draft recovery contract.
 
@@ -204,7 +204,8 @@ Only start after written safety review. Requires test bench, command allowlist, 
 - [ ] no known ANR or unbounded queue
 - [ ] database migration and recovery tested
 - [ ] grid transform, widget rendering and editor commands have unit/golden coverage;
-- [ ] 80 × 40 runtime and editor performance tested on target Android devices;
+- [ ] adaptive square-cell runtime/editor performance tested across portrait, landscape and multiple aspect ratios;
+- [ ] `cellWidth == cellHeight`, centered origin and symmetric edge clipping covered by unit/golden tests;
 - [ ] third-party licenses/attribution reviewed
 
 ## 6. Definition of done

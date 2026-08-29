@@ -16,7 +16,7 @@
 
 1. **运行时优先全屏。** 正常驾驶时隐藏 AppBar、底部导航和编辑控件，把可用屏幕全部交给仪表；
 2. **逻辑网格而非像素布局。** 布局文件只保存网格坐标和组件配置，不保存绝对像素；
-3. **方格自适应。** 默认逻辑网格约为 `80 × 40`，每个单元格在渲染时根据可用屏幕区域计算为正方形；
+3. **正方形 cell 优先。** 默认只规定短边目标密度约为 `80` 个正方形 cell；实际 `columns` / `rows` 由设备 viewport 和网格策略运行时派生，`80 × 40` 不是固定运行时尺寸；
 4. **组件声明式。** 内置组件和第三方组件都通过稳定类型、输入槽位、设置 schema 和渲染能力描述；
 5. **组合优先。** 复杂仪表由多个子组件组成，而不是为每一种外观单独硬编码一个页面；
 6. **数据与视觉解耦。** 组件只消费 `WidgetContext`，不直接访问 OBD transport、数据库、MethodChannel 或导航 SDK；
@@ -75,56 +75,90 @@ DashboardDeck
 
 ## 3. 逻辑网格和自适应布局
 
-### 3.1 网格模型
+### 3.1 网格模型与策略
 
-布局采用二维整数网格：
+仪表盘使用二维整数 cell 坐标放置组件，但**运行时网格的行列数不再固定**。必须先确定正方形 cell 的实际逻辑尺寸，再根据 viewport 推导可见的 `columns` / `rows`。
 
-```text
-x, y      左上角单元格坐标
-w, h      占用的列数和行数
-columns   网格总列数
-rows      网格总行数
-```
+`GridPolicy` 至少包含以下字段：
 
-默认配置：
+| 字段 | 含义 | 默认/约束 |
+|---|---|---|
+| `sizingMode` | cell 尺寸策略 | `adaptive_target_density` 或 `fixed_logical_cell` |
+| `targetShortAxisCells` | 短边目标 cell 数，仅用于自适应计算 | 默认 `80`；这是目标密度，不是固定网格尺寸 |
+| `cellSizeDp` | 固定逻辑 cell 边长，仅在 fixed 模式使用 | 例如 `6`、`8`、`10`、`12` dp |
+| `minCellSizeDp` / `maxCellSizeDp` | 对极端屏幕和可用空间的保护 | 可选，必须满足 `min <= max` |
+| `cellShape` | cell 形状 | 只能是 `square`，是硬约束 |
+| `centering` | 网格居中和边缘处理方式 | 只能是 `symmetric_clip` |
+| `gap` | 相邻 cell 之间的间距 | 默认 `0`；间距在 X/Y 方向必须一致 |
 
-```json
-{
-  "columns": 80,
-  "rows": 40,
-  "cellShape": "square",
-  "aspectPolicy": "fit",
-  "gap": 0
-}
-```
+`columns` / `rows` 是运行时派生值，不应被当作设备无关的固定配置。布局文件保存 `GridPolicy` 与组件的逻辑设计坐标；如需保存编辑参考范围，应使用 `designSpace.columns` / `designSpace.rows`，但这两个字段只是坐标域元数据，不能被解释为当前设备的物理列数/行数。
 
-`80 × 40` 是设计基准，不是固定像素，也不是强制每台设备必须显示完全相同的物理网格。组件坐标、大小、吸附、碰撞和迁移都基于该逻辑网格。
+### 3.2 正方形 cell 尺寸与居中裁切
 
-### 3.2 方格尺寸计算
+先从系统 inset、刘海/挖孔和应用安全区中得到可用 viewport `W × H`，其中 `W`、`H` 使用 Flutter logical pixels / dp，不使用真实物理像素作为布局单位。然后执行以下解析：
 
-给定去除系统 inset 后的可用画布尺寸 `W × H`、列数 `C`、行数 `R`、单元间距 `G`，方格边长为：
+#### 自适应目标密度模式
 
 ```text
-cell = min(
-  (W - (C - 1) * G) / C,
-  (H - (R - 1) * G) / R
-)
+shortAxis = min(W, H)
+cellSize = shortAxis / targetShortAxisCells
+cellSize = clamp(cellSize, minCellSizeDp, maxCellSizeDp)  // 若配置了上下限
 ```
 
-实际渲染时：
+#### 固定逻辑 cell 模式
 
-- `cell` 向下取整到合理的逻辑像素，避免边缘出现半像素模糊；
-- 画布保持方格，不能因为屏幕比例而把单元格拉伸成矩形；
-- 如果屏幕比例与设计比例不同，使用 `fit` 策略居中留白，背景仍可铺满整个屏幕；
-- 组件内部使用相对约束和 `FittedBox`/自定义绘制，不能依赖某个手机的绝对尺寸；
-- 运行时可提供 `responsive` 策略，在预先声明的 breakpoint 上选择 compact/normal/wide 页面变体，但第一版只要求 `fit`；
-- 编辑器允许缩放和拖动画布，不能因为 80 × 40 的网格太密而降低编辑可用性。
+```text
+cellSize = clamp(cellSizeDp, minCellSizeDp, maxCellSizeDp)
+```
+
+两种模式都使用同一个 `cellSize` 标量，禁止分别计算 `cellWidth` 和 `cellHeight`。若启用间距，`gap` 也必须是 X/Y 共用的标量。随后推导运行时网格覆盖范围：
+
+```text
+cellPitch = cellSize + gap
+columns = max(1, round((W + gap) / cellPitch))
+rows    = max(1, round((H + gap) / cellPitch))
+
+gridWidth  = columns * cellSize + max(0, columns - 1) * gap
+gridHeight = rows * cellSize + max(0, rows - 1) * gap
+originX = (W - gridWidth) / 2
+originY = (H - gridHeight) / 2
+```
+
+`gap = 0` 时上述公式退化为 `round(W / cellSize)` 和 `round(H / cellSize)`。正式实现必须以 `originX` / `originY` 为网格原点，并保持以下变换对称：
+
+```text
+originX = (W - gridWidth) / 2
+originY = (H - gridHeight) / 2
+```
+
+因此：
+
+- `originX` / `originY` 为正时，表示两侧/上下对称留白；
+- `originX` / `originY` 为负时，表示边缘 cell 被 viewport 对称裁切；
+- 两侧或上下裁切长度始终相同，网格整体居中；
+- cell 的宽和高始终等于同一个 `cellSize`，绝不能通过 X/Y 独立缩放来填满屏幕；
+- 允许边缘显示不完整 cell，但不允许出现一侧多裁切、另一侧少裁切的非对称偏移；
+- `gap` 若启用，必须作为统一的 cell 间距处理，不能改变 cell 的正方形几何。
+
+组件像素矩形由以下变换得到：
+
+```text
+left   = originX + x * (cellSize + gap)
+top    = originY + y * (cellSize + gap)
+width  = w * cellSize + max(0, w - 1) * gap
+height = h * cellSize + max(0, h - 1) * gap
+```
+
+布局和运行时解析必须使用同一套变换，保证编辑器所见即所得。`columns` / `rows`、`cellSize`、`originX` / `originY` 都属于 runtime-only 派生数据，不能写回 preset 作为设备像素快照。
+
+`80 × 40` 只可以作为某个横屏设计参考或文档示例；例如短边目标为 `80` 时，16:9 设备可能得到约 `142 × 80`，20:9 设备可能得到约 `160 × 80`。实际数量必须由当前 viewport 重新计算，而不是沿用示例数字。
 
 ### 3.3 编辑器网格
 
 编辑模式显示可选网格 overlay：
 
-- 默认开启吸附到整数单元格；
+- 默认开启吸附到整数 cell；
+- overlay 使用解析后的正方形 cell 绘制，不能用非等比缩放的假网格；
 - 支持显示/隐藏网格线；
 - 选中组件显示边框、四角/四边 resize handles、坐标和尺寸；
 - 拖动时显示占用区域和碰撞预览；
@@ -137,7 +171,9 @@ cell = min(
 渲染前和保存前都要执行 validator：
 
 - `x >= 0`、`y >= 0`、`w > 0`、`h > 0`；
-- `x + w <= columns`、`y + h <= rows`；
+- 保存的顶层 `rect` 使用逻辑 cell 坐标，`designSpace` 只描述编辑/迁移时的参考坐标域；
+- 运行时先由 `GridPolicyResolver` 派生 `runtimeColumns` / `runtimeRows`，再检查 `x + w <= runtimeColumns`、`y + h <= runtimeRows`；无 viewport 的离线 schema 校验只做结构和正值检查；
+- 跨设备导致 item 超出当前运行时覆盖范围时，必须按预设的 overflow/variant 策略处理并给出可见警告，不能静默删除或按当前像素永久改写坐标；
 - ID 在同一页面内唯一；
 - 组件类型存在且当前版本支持；
 - 绑定槽位满足组件声明的 semantic type；
@@ -501,7 +537,7 @@ MVP 不允许组件包：
 - 遥测更新只刷新受影响的组件；
 - 不在 build 中做 JSON 解析、数据库查询或昂贵颜色/字体计算；
 - 页面切换期间不暂停采集、记录和导航监听；
-- 80 × 40 网格线在运行时默认不绘制，编辑器才绘制；
+- 运行时默认不绘制网格线，编辑器才绘制解析后的正方形 cell overlay；
 - 单页建议不超过 80 个顶层组件，超出时显示性能提示而不是直接拒绝。
 
 ### 10.2 数据和布局稳定性
@@ -583,7 +619,7 @@ DashboardEditorController
 
 1. 将现有单页 `DashboardLayout` 抽象为 `DashboardDeck` + `DashboardPage`；
 2. 设计 schema v2 与 v1 → v2 migration；
-3. 增加 `rows`、`cellShape`、`aspectPolicy`、`zIndex`、`style`、`visibility` 字段；
+3. 增加 `GridPolicy`（`sizingMode`、目标密度/固定 dp、`cellShape`、`centering`、`gap`）、`designSpace`、`zIndex`、`style`、`visibility` 字段；
 4. 建立 validator、默认值和 unknown widget placeholder；
 5. 增加 preset repository，先使用本地 JSON/SharedPreferences，后续切 Drift。
 
@@ -591,7 +627,7 @@ DashboardEditorController
 
 1. 从普通 AppShell 进入独立 `DashboardRuntimeScreen`；
 2. 实现 immersive/edge-to-edge policy；
-3. 实现 80 × 40 方格坐标到像素的 `GridTransform`；
+3. 实现由 `GridPolicyResolver` 驱动的 square-cell `GridTransform`：先求 `cellSize`，再派生 `columns` / `rows`，最后计算居中 origin 与对称裁切；
 4. 实现 PageView 水平切换和页码 HUD；
 5. 从默认固定卡片迁移到 layout 驱动渲染；
 6. 实现当前页/相邻页按需构建和数据质量显示。
@@ -640,9 +676,10 @@ DashboardEditorController
 
 ### 14.2 网格和组件
 
-- [ ] 默认布局使用约 80 × 40 的逻辑方格；
-- [ ] 保存文件不含设备相关绝对像素；
-- [ ] 方格在不同分辨率下保持正方形；
+- [ ] 默认策略使用短边约 80 个正方形 cell 的目标密度，而不是固定 `80 × 40` 运行时网格；
+- [ ] 保存文件只含网格策略和逻辑设计坐标，不含设备相关绝对像素或 runtime `columns` / `rows` 快照；
+- [ ] `cellWidth == cellHeight` 在不同分辨率、宽高比、横竖屏和 fractional cell 情况下都成立；
+- [ ] 网格整体居中，边缘不完整 cell 的裁切在两侧/上下对称；
 - [ ] 至少支持纯数字、圆弧指针、半圆指针、横向条、纵向条和趋势图；
 - [ ] 组件支持数据、单位、精度、最小值、最大值、阈值和颜色配置；
 - [ ] 复合组件能在一个组件中显示至少两组数据；
@@ -668,7 +705,7 @@ DashboardEditorController
 
 ## 15. 待决策项
 
-1. 初版是否固定 `80 × 40`，还是允许用户选择 `40 × 20`、`60 × 30`、`80 × 40` 三档；
+1. 初版是否只开放 `adaptive_target_density`，还是同时开放 `fixed_logical_cell` 的 fine/normal/coarse 三档；默认采用短边目标约 `80` 个正方形 cell；
 2. 页面切换是否支持循环；
 3. 是否允许顶层组件重叠，以及默认 z-index 规则；
 4. 复合组件的局部坐标采用 local grid 还是 normalized rect；
@@ -677,4 +714,4 @@ DashboardEditorController
 7. preset 是否同时存储页面背景/主题，还是主题独立为全局设置；
 8. 是否在 Phase D 同时加入 fl_chart，还是先实现轻量 sparkline CustomPainter。
 
-在这些问题没有明确决定前，建议默认采用：`80 × 40`、不循环、允许显式分层重叠、local grid、声明式 primitive-only、系统返回可用、preset 自带页面级主题、sparkline 使用自绘轻量实现。
+在这些问题没有明确决定前，建议默认采用：`adaptive_target_density`、短边目标约 `80` 个正方形 cell、`symmetric_clip` 居中策略、不循环、允许显式分层重叠、local grid、声明式 primitive-only、系统返回可用、preset 自带页面级主题、sparkline 使用自绘轻量实现。`columns` / `rows` 只在运行时派生，不能再把 `80 × 40` 当作固定设备网格。

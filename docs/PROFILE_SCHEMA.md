@@ -125,6 +125,15 @@ Profile 描述如何发现、请求和解码车辆信号；它是数据，不是
 
 编辑操作必须可确定：`addItem`、`removeItem`、`moveItem`、`resizeItem`、`updateBinding`、`updateSettings`、`duplicateItem`、`undo`、`redo`。渲染器将 item 限制在画布内；异常时显示校验错误，不静默丢弃。
 
+Dashboard v2 的 `grid` 规则如下：
+
+- `sizingMode: adaptive_target_density` 先按安全 viewport 短边和 `targetShortAxisCells` 求唯一的 square `cellSize`，再运行时派生 `columns` / `rows`；
+- `sizingMode: fixed_logical_cell` 使用 `cellSizeDp`，仍然只允许一个统一的 cell 边长；例如 `{ "sizingMode": "fixed_logical_cell", "cellSizeDp": 8, "cellShape": "square", "centering": "symmetric_clip" }`；
+- `cellShape` 必须为 `square`，`centering` 必须为 `symmetric_clip`；
+- `designSpace.columns` / `designSpace.rows` 仅表示编辑/迁移使用的逻辑坐标域，不能被当作设备 runtime 行列数；
+- runtime `columns`、`rows`、`cellSize`、`originX` 和 `originY` 都是派生值，不写回 preset；
+- 允许边缘出现不完整 cell，但裁切必须以网格中心为基准对称发生；禁止通过独立缩放 X/Y 填充屏幕。
+
 ## 6.1 Multi-page dashboard deck schema v2
 
 单页 `DashboardLayout` v1 继续作为兼容输入；新的用户预设使用 `DashboardPreset`/`DashboardDeck`，一个 deck 可以包含多个左右滑动的页面。推荐结构：
@@ -137,11 +146,12 @@ Profile 描述如何发现、请求和解码车辆信号；它是数据，不是
   "name": "Daily driving",
   "source": "user",
   "grid": {
-    "columns": 80,
-    "rows": 40,
+    "sizingMode": "adaptive_target_density",
+    "targetShortAxisCells": 80,
     "cellShape": "square",
-    "aspectPolicy": "fit",
-    "gap": 0
+    "centering": "symmetric_clip",
+    "gap": 0,
+    "designSpace": { "columns": 80, "rows": 40 }
   },
   "theme": {
     "id": "dark-fluent-m3",
@@ -219,9 +229,10 @@ Profile 描述如何发现、请求和解码车辆信号；它是数据，不是
 ### 6.2 v1 到 v2 迁移规则
 
 - v1 单页 layout 自动包装为一个 preset、一个 deck 和一个 page；
-- v1 的 `canvas.columns` 转为 `grid.columns`；
-- v1 没有 `rows` 时，根据最大 item 的 `y + h` 与默认最小值 `40` 推导，不能根据当前设备像素推导；
-- v1 `rowHeight` 仅作为旧版显示提示保留，不参与 v2 的物理像素布局；
+- v1 的 `canvas.columns` 转为 v2 的 `grid.designSpace.columns`，表示旧布局的设计坐标域，不表示当前设备的 runtime 列数；
+- v1 没有 `rows` 时，根据最大 item 的 `y + h` 与默认最小值 `40` 推导 `grid.designSpace.rows`，不能根据当前设备像素推导；
+- v2 默认新增 `sizingMode: adaptive_target_density`、`targetShortAxisCells: 80`、`cellShape: square` 和 `centering: symmetric_clip`；
+- v1 `rowHeight` 仅作为旧版显示提示保留，不参与 v2 的物理像素布局，也不能转换为 `cellWidth` 或 `cellHeight`；
 - `linear_bar` 映射为 `horizontal_bar`，若旧配置声明方向则按方向映射为 `vertical_bar`；
 - 旧组件没有 `zIndex/style/visibility` 时使用默认值；
 - 未知旧组件迁移为 `unknown` placeholder，保留原始 `type` 和 `settings`；

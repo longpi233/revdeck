@@ -483,6 +483,6 @@ json_serializable: 6.9.5
 - Freezed/json_serializable：Dashboard Deck v2、组件设置和第三方 manifest 的声明式模型；
 - Drift：preset、草稿、页面和历史数据的持久化边界。
 
-`fl_chart` 可以在后续历史回放/复杂趋势图阶段加入，但不是圆表、半圆表和进度条的基础依赖。避免使用仅提供固定 widget 集合的第三方 dashboard builder，以保留 80 × 40 网格、复合组件、声明式扩展和页面迁移的控制权。
+`fl_chart` 可以在后续历史回放/复杂趋势图阶段加入，但不是圆表、半圆表和进度条的基础依赖。避免使用仅提供固定 widget 集合的第三方 dashboard builder，以保留自适应正方形 cell 网格、复合组件、声明式扩展和页面迁移的控制权。
 
 第三方组件首版只允许 primitive/composite 声明式描述；不因“插件化”引入动态执行代码、文件系统、网络或车辆控制权限。
