@@ -125,6 +125,126 @@ Profile 描述如何发现、请求和解码车辆信号；它是数据，不是
 
 编辑操作必须可确定：`addItem`、`removeItem`、`moveItem`、`resizeItem`、`updateBinding`、`updateSettings`、`duplicateItem`、`undo`、`redo`。渲染器将 item 限制在画布内；异常时显示校验错误，不静默丢弃。
 
+## 6.1 Multi-page dashboard deck schema v2
+
+单页 `DashboardLayout` v1 继续作为兼容输入；新的用户预设使用 `DashboardPreset`/`DashboardDeck`，一个 deck 可以包含多个左右滑动的页面。推荐结构：
+
+```json
+{
+  "schemaVersion": 2,
+  "type": "dashboard_preset",
+  "id": "user.daily-driving",
+  "name": "Daily driving",
+  "source": "user",
+  "grid": {
+    "columns": 80,
+    "rows": 40,
+    "cellShape": "square",
+    "aspectPolicy": "fit",
+    "gap": 0
+  },
+  "theme": {
+    "id": "dark-fluent-m3",
+    "background": "#080B10"
+  },
+  "activePageId": "main",
+  "pages": [
+    {
+      "id": "main",
+      "name": "Main",
+      "order": 0,
+      "items": [
+        {
+          "id": "speed",
+          "type": "numeric_value",
+          "rect": { "x": 2, "y": 4, "w": 20, "h": 12 },
+          "zIndex": 1,
+          "bindings": { "value": "vehicle_speed" },
+          "settings": {
+            "labelKey": "vehicleSpeed",
+            "unitMode": "profile",
+            "min": 0,
+            "max": 240,
+            "precision": 0
+          },
+          "style": {
+            "accent": "#6BD6FF",
+            "warning": "#FFC857",
+            "critical": "#FF5C70"
+          }
+        },
+        {
+          "id": "engine-composite",
+          "type": "composite_gauge",
+          "rect": { "x": 24, "y": 2, "w": 52, "h": 34 },
+          "bindings": {
+            "primary": "engine_rpm",
+            "secondary": "engine_load",
+            "coolant": "coolant_temperature"
+          },
+          "settings": {
+            "localColumns": 100,
+            "localRows": 100,
+            "maxNestingDepth": 2
+          },
+          "children": [
+            {
+              "id": "rpm-arc",
+              "type": "arc_gauge",
+              "rect": { "left": 0.04, "top": 0.04, "width": 0.92, "height": 0.92 },
+              "bindings": { "value": "$parent.primary" },
+              "settings": { "min": 0, "max": 8000, "redline": 6500 }
+            },
+            {
+              "id": "rpm-number",
+              "type": "numeric_value",
+              "rect": { "left": 0.28, "top": 0.38, "width": 0.44, "height": 0.20 },
+              "bindings": { "value": "$parent.primary" },
+              "settings": { "unitMode": "custom", "unit": "rpm", "precision": 0 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagnostics",
+      "name": "Diagnostics",
+      "order": 1,
+      "items": []
+    }
+  ]
+}
+```
+
+### 6.2 v1 到 v2 迁移规则
+
+- v1 单页 layout 自动包装为一个 preset、一个 deck 和一个 page；
+- v1 的 `canvas.columns` 转为 `grid.columns`；
+- v1 没有 `rows` 时，根据最大 item 的 `y + h` 与默认最小值 `40` 推导，不能根据当前设备像素推导；
+- v1 `rowHeight` 仅作为旧版显示提示保留，不参与 v2 的物理像素布局；
+- `linear_bar` 映射为 `horizontal_bar`，若旧配置声明方向则按方向映射为 `vertical_bar`；
+- 旧组件没有 `zIndex/style/visibility` 时使用默认值；
+- 未知旧组件迁移为 `unknown` placeholder，保留原始 `type` 和 `settings`；
+- 迁移结果先校验再启用，原始 JSON、迁移报告和失败原因都要保留。
+
+### 6.3 Dashboard item 通用字段
+
+```text
+id             页面内唯一的实例 ID
+type           WidgetRegistry 中的稳定组件类型
+rect           顶层逻辑网格坐标
+zIndex         绘制/命中顺序
+bindings       命名输入槽位到 signal/source ID
+settings       经组件 schema 校验的类型配置
+style          颜色、字体和装饰 token
+visibility     受限表达式，可选
+locked/hidden  编辑器状态
+children       仅 container/composite 使用
+```
+
+`children` 使用父级局部坐标。顶层组件和子组件都必须通过 validator；禁止组件通过 JSON 直接引用数据库、文件路径、网络地址、权限或可执行代码。
+
+
 ## 7. 第三方组件 manifest
 
 ```json

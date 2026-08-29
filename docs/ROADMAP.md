@@ -49,17 +49,54 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 
 **Exit gate:** kill/reopen preserves committed samples; DTC clear cannot be triggered by widget/profile.
 
-### Phase 4 — Custom dashboard editor（3–4 weeks）
+### Phase 4 — Custom dashboard runtime and editor（5–7 weeks）
 
-- Versioned layout schema;
-- component registry;
-- drag/resize/copy/delete/undo/redo;
-- signal bindings and thresholds;
-- driving mode and responsive landscape layout;
-- preview/replay from fixtures.
+#### Phase 4A — Dashboard Deck and schema v2（1 week）
 
-**Exit gate:** user can create a page without source edits; migrations pass.
+- `DashboardPreset` / `DashboardDeck` / `DashboardPage` model;
+- v1 single-layout → v2 multi-page migration;
+- default logical `80 × 40` square grid;
+- validator, unknown-widget placeholder and compatibility report;
+- preset/page repository and draft recovery contract.
 
+#### Phase 4B — Full-screen runtime（1 week）
+
+- immersive/edge-to-edge `DashboardRuntimeScreen`;
+- current-page and adjacent-page lazy construction;
+- horizontal swipe between pages;
+- tap HUD and long-press runtime menu;
+- page switching without stopping telemetry, recording or navigation;
+- system back and safe exit behavior.
+
+#### Phase 4C — Built-in widget registry（1–2 weeks）
+
+- numeric value;
+- circular arc gauge and semi gauge;
+- horizontal and vertical bars;
+- sparkline/status/text/navigation/trip/DTC summaries;
+- container and composite gauge;
+- binding slots, min/max, precision, units, thresholds, colors and quality states;
+- `CustomPainter` geometry with Flutter semantic layers.
+
+#### Phase 4D — Visual editor（2 weeks）
+
+- scalable/pannable grid canvas and snap-to-grid;
+- add/move/resize/copy/delete/group/layer/lock/hide;
+- binding picker and property bottom/side sheet;
+- normal/warning/critical/stale/no-data preview;
+- command reducer with undo/redo;
+- page and preset management.
+
+#### Phase 4E — Import/export and declarative extensions（1 week）
+
+- layout/preset JSON import/export;
+- migration report and rollback;
+- declared third-party widget manifests and primitive allowlist;
+- localization, resource validation and performance test fixtures.
+
+**Exit gate:** user can create at least three swipeable full-screen pages without source edits; each page can contain numeric, gauge, horizontal/vertical bar and composite widgets; the preset survives restart; migration, validator, golden and gesture tests pass.
+
+详细要求见 `CUSTOM_DASHBOARD_SPEC.md`。
 ### Phase 5 — Navigation provider（2–4 weeks）
 
 - provider contract and simulator;
@@ -121,8 +158,10 @@ Only start after written safety review. Requires test bench, command allowlist, 
 10. Add first Drift migration and session writer.
 11. Add profile JSON Schema and importer.
 12. Add DTC read-only flow, then guarded clear.
-13. Add dashboard layout schema and component registry.
-14. Evaluate navigation provider on the exact target device/app build.
+13. Add Dashboard Deck v2 schema, migration and validator.
+14. Add full-screen runtime, swipeable pages and built-in widget registry.
+15. Add scalable editor, command reducer, preset persistence and declarative extension manifest.
+16. Evaluate navigation provider on the exact target device/app build.
 
 ## 5. Release checklist
 
@@ -132,6 +171,10 @@ Only start after written safety review. Requires test bench, command allowlist, 
 - [ ] supported adapters and vehicles documented
 - [ ] unsupported capabilities visible
 - [ ] default dashboard safe for glanceable use
+- [ ] runtime dashboard is full-screen by default;
+- [ ] at least three pages switch by horizontal swipe;
+- [ ] custom preset and page edits survive restart;
+- [ ] component states cover normal/warning/stale/unsupported/no-data;
 
 ### Android/platform
 
@@ -160,6 +203,8 @@ Only start after written safety review. Requires test bench, command allowlist, 
 - [ ] hardware matrix attached
 - [ ] no known ANR or unbounded queue
 - [ ] database migration and recovery tested
+- [ ] grid transform, widget rendering and editor commands have unit/golden coverage;
+- [ ] 80 × 40 runtime and editor performance tested on target Android devices;
 - [ ] third-party licenses/attribution reviewed
 
 ## 6. Definition of done

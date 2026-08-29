@@ -20,6 +20,7 @@ Android-first automotive dashboard built with Flutter + Material 3 visual primit
 - [Profile and dashboard schema](docs/PROFILE_SCHEMA.md)
 - [Roadmap and release gates](docs/ROADMAP.md)
 - [Migration status](docs/MIGRATION_STATUS.md)
+- [Custom dashboard specification](docs/CUSTOM_DASHBOARD_SPEC.md)
 
 ## First implementation slice
 

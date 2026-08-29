@@ -265,7 +265,22 @@ profile.localizedLabels[effectiveLocale]
 
 ## Scaffold implementation notes
 
-当前工程已经初始化为可运行的 Flutter Android 应用。由于本机缓存中未提供 `shared_preferences` 核心包，语言偏好暂时通过 `LocalePreferenceStore` 抽象和 Android `MethodChannel`/原生 `SharedPreferences` 实现；非 Android 环境自动回退到内存存储。后续若引入 `shared_preferences` plugin，可以替换 store 而不改变 `LocaleController` 或页面契约。
+当前工程已经初始化为可运行的 Flutter Android 应用。语言偏好通过 `LocalePreferenceStore` 抽象和官方 `shared_preferences` 实现，生产路径使用 `SharedPreferencesAsync`；在没有注册平台插件的测试/预览环境自动回退到内存存储。
 
-`app_zh.arb` 是 Flutter `gen_l10n` 对 `zh_Hans` 要求的基础 fallback 资源；`app_zh_Hans.arb` 提供简体中文脚本变体。两个资源必须保持 key 和 ICU placeholder 一致。
+`app_zh.arb` 是 Flutter `gen_l10n` 对 `zh_Hans` 要求的基础 fallback 资源；`app_zh_Hans.arb` 提供简体中文脚本变体。两个资源必须保持 key 和 ICU placeholder 一致，生成文件不得手工编辑。
 
+自定义仪表盘的页面名、preset 名、组件名称、编辑器属性、HUD 和错误状态均属于 presentation 文案，不能写入 domain 的稳定技术标识。详细规则见 `CUSTOM_DASHBOARD_SPEC.md`。
+## Custom dashboard localization
+
+自定义仪表盘新增以下本地化边界：
+
+- `widget type`、`signal ID`、schema 字段和导出列名保持稳定，不翻译；
+- 用户可见的组件名称、属性面板、HUD、页面名和 preset 名称允许本地化；
+- profile/第三方 manifest 使用 `localizedLabels` / `localizedNames`，回退顺序为精确 locale → language code → 默认 label → 内置 catalog；
+- 单位和数字不直接拼接字符串，由 presentation formatter 根据 locale 与用户单位制生成；
+- 复合组件的子组件语义标签也必须本地化，例如“发动机转速，当前 1500 rpm”；
+- editor 的 warning、stale、unsupported、binding error 和 migration report 必须使用生成的 `AppLocalizations`；
+- 全屏运行时的 HUD 和页面指示器默认短文本，长文本说明放到长按菜单或编辑器面板；
+- 第三方翻译资源按不可信输入校验长度、字符和 placeholder，不能改变稳定技术标识。
+
+新增语言时必须为内置 widget 类型、属性枚举和错误状态补齐资源，并通过长文本、动态字号和伪本地化布局测试。

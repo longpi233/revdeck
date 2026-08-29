@@ -50,6 +50,7 @@
 - **US-006 自定义仪表：** 用户复制默认页面、拖拽组件、改绑定/阈值并保存。
 - **US-007 导航摘要：** 用户看到下一动作、距离、剩余里程/时间、道路与路线步骤。
 - **US-008 回放/导出：** 用户按时间轴回放历史信号并导出 CSV/JSON/ZIP。
+- **US-009 多页面仪表：** 用户在全屏运行时左右滑动切换多个仪表页面；单击显示临时 HUD，长按打开页面/预设操作。
 
 ## 4. 范围与优先级
 
@@ -241,27 +242,74 @@ OSM 作为独立地图 provider 后续实现。矢量瓦片、离线包、路由
 
 #### FR-UI-001 组件注册表
 
-组件按稳定 `WidgetType` 注册，只能读取 `SignalCatalog`/`NavigationState`，不能直接访问 Transport、数据库或平台 API。首版内置：
+组件按稳定 `WidgetType` 注册，只能读取 `WidgetContext` 中已经解析的 `SignalCatalog`、导航和记录快照，不能直接访问 Transport、数据库或平台 API。组件定义必须声明输入槽位、semantic type、settings/style schema、默认值、无数据状态和可访问性语义。
 
-- `numeric_value`
-- `arc_gauge`
-- `linear_bar`
-- `sparkline`
-- `status_badge`
-- `trip_summary`
-- `dtc_summary`
-- `navigation_summary`
-- `text_label`
-- `spacer`
+首版内置组件：
 
-#### FR-UI-002 布局编辑
+- `numeric_value`：纯数字；
+- `arc_gauge`：圆表/圆弧指针；
+- `semi_gauge`：半圆指针；
+- `horizontal_bar`：横向进度条；
+- `vertical_bar`：纵向进度条；
+- `sparkline`：趋势线；
+- `status_badge`、`text_label`、`navigation_summary`、`trip_summary`、`dtc_summary`；
+- `container`、`composite_gauge`、`spacer`。
 
-支持新增、删除、复制、拖拽、缩放、绑定信号、单位/精度/阈值、主题、撤销/重做。布局保存为版本化逻辑网格 JSON，不保存绝对像素。
+#### FR-UI-002 逻辑网格
 
-#### FR-UI-003 第三方扩展
+整个仪表画布使用逻辑二维网格，默认约 `80 × 40`。布局只保存 `x/y/w/h` 网格坐标、页面和组件配置，不保存绝对像素。运行时根据可用屏幕区域计算正方形单元格尺寸；不同分辨率和宽高比下必须保持组件相对位置和方格形状。
 
-MVP 仅允许声明式组件包：manifest + schema + 图标/资源 + 配置。不得动态执行代码。未来原生/Dart 插件需要签名、兼容性、权限、审核、隔离和回滚设计。
+默认采用 `aspectPolicy: fit`：方格画布按可用区域等比缩放并允许留白，背景可以铺满屏幕。未来可增加声明式 compact/normal/wide breakpoint 变体，但不能把设备像素写回布局文件。
 
+#### FR-UI-003 组件属性和数据绑定
+
+用户可以为每个组件配置：
+
+- 显示的数据和具名输入槽位；
+- 单位模式（profile/default/custom/hidden）；
+- 最小值、最大值、精度、步进和刻度；
+- 正常、警告、严重/红线阈值；
+- 背景、前景、指针、刻度、阈值区颜色；
+- 标签、字体、对齐、边距、装饰和 stale/unsupported 显示策略；
+- 层级、可见性、锁定和隐藏。
+
+`bindings` 是稳定数据 ID 到命名槽位的映射，例如 `value -> engine_rpm`。组件不得自行猜测单位或从全局 controller 读取数据。
+
+#### FR-UI-004 复合组件
+
+复杂真实仪表通过 `container`/`composite_gauge` 组合多个子组件。子组件使用父组件的 local grid 或 normalized rect，不引用屏幕绝对坐标。复合组件可以声明多个共享输入槽位，例如 `primary`、`secondary`、`load` 和 `coolant`，并将槽位传给子组件。
+
+首版限制复合嵌套深度，禁止递归无限组合。复合组件中的每个子组件仍需经过类型、绑定、设置和边界校验。
+
+#### FR-UI-005 全屏多页面运行时
+
+运行时必须进入独立的全屏 Dashboard Runtime：
+
+- 默认隐藏 AppBar、底部导航、抽屉和常驻工具栏；
+- 左右滑动切换同一预设中的多个页面；
+- 页面切换不得停止遥测、记录或导航 provider；
+- 单击显示短暂页名、页码、连接和质量 HUD；
+- 长按显示进入编辑、切换预设、锁定和退出全屏等菜单；
+- 系统返回仍可退出全屏，布局不得拦截系统级退出路径；
+- 驾驶模式下锁定编辑和危险操作。
+
+#### FR-UI-006 布局编辑
+
+编辑器必须支持可缩放/平移的网格画布、吸附、网格线、选择框、移动、缩放、复制、删除、层级、锁定、隐藏、分组、绑定、属性编辑和撤销/重做。小组件的逻辑尺寸可以小于触控推荐尺寸，但编辑器必须提供放大后的操作 hit target。
+
+编辑操作采用确定性命令：`addItem`、`removeItem`、`moveItem`、`resizeItem`、`updateBinding`、`updateSettings`、`updateStyle`、`duplicateItem`、`reorderLayer`、`groupItems`、`undo`、`redo`。
+
+#### FR-UI-007 预设和页面保存
+
+一个 `DashboardPreset` 包含一个 `DashboardDeck`，Deck 包含多个 `DashboardPage`。用户可以新建、复制、重命名、排序和删除预设/页面，编辑后保存草稿和正式版本。内置预设不可直接覆盖，编辑内置预设必须复制为用户预设。
+
+布局保存前必须经过 schema validator；有错误不能启用，有警告必须明确确认。损坏布局回退到安全内置预设，并保留原始 JSON 和迁移报告。
+
+#### FR-UI-008 第三方扩展
+
+MVP 仅允许声明式组件包：manifest + schema + 资源 + 本地化文本 + primitive/composite allowlist。第三方组件不能执行任意代码，不能访问数据库、文件、网络、MethodChannel、原始 OBD 连接、DTC clear 或 CAN write。未来动态 Dart/native 插件需要另行设计签名、审核、沙箱、权限和回滚。
+
+详细网格、组件、复合组件、编辑器和预设规格见 `CUSTOM_DASHBOARD_SPEC.md`。
 ### 5.8 CAN 写入与控制（延期）
 
 所有控制能力默认不可用，不能由 profile、组件或远程配置开启。未来必须另行设计：命令白名单、车型/ECU 精确匹配、测试台模式、静止检测、速率限制、二次确认、审计、急停、权限分级和故障回滚。MVP 不发送控制帧。
@@ -272,6 +320,8 @@ MVP 仅允许声明式组件包：manifest + schema + 图标/资源 + 配置。�
 
 - 中端 Android 设备目标 60 fps；
 - 数据更新不能触发整页无差别 rebuild；
+- 全屏仪表只构建当前页和必要的相邻页；
+- 仪表几何绘制必须支持 60 fps 目标，不能因 80 × 40 网格线导致运行时持续开销；
 - 采集、解析、数据库写入与 UI 分离；
 - 连接异常必须快速显示明确状态；
 - 所有队列有容量、指标和溢出策略。
@@ -302,6 +352,8 @@ VIN、车辆别名、位置和行程按敏感数据处理。默认仅本地存�
 - 触控区域符合平台建议；
 - 颜色不是唯一状态表达；
 - 支持夜间模式、常亮策略、横屏优先与动态字号。
+- 运行时默认无常驻工具栏，HUD、编辑入口和页面指示器按手势临时出现；
+- 页面切换、编辑和保存不应中断数据采集或记录服务。
 
 ## 7. 推荐实现形式
 
@@ -559,6 +611,8 @@ Android MVP 后审计：传输链路可访问性（特别是 Classic SPP/USB）�
 - **ADR-003 Rust deferred core：** Rust 只承接稳定纯逻辑，通过 fixture 做一致性测试；
 - **ADR-004 Declarative extensions：** 首版第三方组件不执行动态代码；
 - **ADR-005 No CAN write in MVP：** 先闭环读/记/诊断，控制功能需要独立安全发布。
+
+- `CUSTOM_DASHBOARD_SPEC.md`：可自定义多页面全屏网格仪表盘设计。
 
 ## 16. 外部依据与实现前复核
 

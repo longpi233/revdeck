@@ -143,8 +143,9 @@ provider 必须声明隐私要求、权限、地图/许可证、可提供字段�
 
 ```text
 /boot
-/home/dashboard
-/dashboard/edit
+/dashboard                         # full-screen dashboard runtime
+/dashboard/editor                  # visual editor for the active page
+/dashboard/presets                 # preset/deck management
 /connections
 /diagnostics
 /recordings
@@ -156,19 +157,74 @@ provider 必须声明隐私要求、权限、地图/许可证、可提供字段�
 ### 6.2 Render pipeline
 
 ```text
-DashboardLayout JSON
-  -> validator
-  -> component registry
-  -> binding resolver
-  -> WidgetModel
-  -> renderer
+DashboardPreset / DashboardDeck JSON
+  -> schema migration (v1 -> v2)
+  -> layout validator
+  -> DashboardDeckController
+  -> horizontal pager (current + adjacent page)
+  -> GridTransform (logical 80 × 40 -> square cells)
+  -> WidgetRegistry
+  -> binding resolver -> WidgetContext
+  -> WidgetRenderer / CustomPainter geometry
+  -> transient HUD and gesture layer
 ```
 
-每个 widget 接收 `WidgetContext`：telemetry snapshot、navigation snapshot、theme token、layout constraints、权限、`drivingMode`、clock。Widget 不直接读取连接 provider/数据库，保证 preview、replay、截图测试可重复。
+每个 widget 接收 `WidgetContext`：telemetry snapshot、navigation snapshot、recording snapshot、resolved bindings、theme token、layout constraints、权限、`drivingMode`、clock 和本地化 formatter。Widget 不直接读取连接 provider/数据库，保证 preview、replay、截图测试可重复。
 
+编辑器复用同一个 `DashboardPageCanvas`，但开启网格 overlay、选择框、拖拽/缩放 handles 和命令 reducer；编辑器的 grid/selection/tooling 不进入运行时渲染树。
 ### 6.3 Driving mode
 
 作为 UI policy：锁编辑、隐藏危险操作、常亮、增大文字/触控区域、降低动画、突出连接和质量状态。它不是安全边界，不能用来开启 CAN 写入。
+
+### 6.4 Dashboard runtime architecture
+
+Dashboard 运行时与普通设置页面分离：
+
+```text
+/dashboard
+  -> DashboardRuntimeScreen
+     -> DashboardDeckController
+        -> horizontal pager
+           -> DashboardPageCanvas
+              -> GridTransform
+              -> LayoutValidator
+              -> WidgetRegistry
+              -> WidgetRenderer
+     -> transient gesture HUD
+
+/dashboard/editor
+  -> DashboardEditorScreen
+     -> same DashboardPageCanvas(editMode: true)
+     -> grid overlay / selection / handles
+     -> command reducer / undo / redo
+     -> component palette / property sheet
+```
+
+运行时画布使用逻辑 `80 × 40` 方格基准。`GridTransform` 根据安全区域内的 `W × H` 计算正方形 cell size，并将每个 `DashboardItem.rect` 转换为像素矩形；布局文件绝不保存设备相关像素。
+
+运行时使用水平 pager 管理同一 preset 的多个 page。只构建当前页和必要的相邻页，切换页面不停止遥测、记录或导航服务。AppShell 的连接、诊断和设置页面不嵌入运行时画布，运行时通过单击 HUD、长按菜单或系统返回进入/退出。
+
+### 6.5 Widget registry and composite rendering
+
+`WidgetRegistry` 返回不可变的 `WidgetDefinition`：
+
+```text
+id/version
+accepted binding slots and semantic types
+settings/style schema and defaults
+render function or primitive composition
+empty/stale/error semantics
+accessibility label builder
+```
+
+圆弧、半圆、横向条、纵向条和趋势线的几何部分优先使用 `CustomPainter`；文本、语义和可交互部分使用 Flutter widget。复合组件只在声明的 local grid/normalized rect 中渲染子组件，建议限制嵌套深度为 2。
+
+### 6.6 Dashboard editor state
+
+编辑器不直接修改 widget tree，而是派发确定性 `DashboardCommand`：`addItem`、`moveItem`、`resizeItem`、`updateBinding`、`updateSettings`、`updateStyle`、`duplicateItem`、`groupItems`、`undo`、`redo`。命令 reducer 产出新的 `DashboardDeck`，并由 `DashboardPresetRepository` 持久化草稿/正式版本。
+
+组件属性面板使用 bottom sheet/可收起 side sheet。编辑器需要 simulator snapshot 预览正常、警告、无数据、过期和超范围状态；任何预览或编辑操作都不能调用 DTC clear、CAN write 或原始 transport。
+
 
 ## 7. Error taxonomy
 
