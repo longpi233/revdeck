@@ -264,5 +264,11 @@
   "dashboardEditorScaffoldBody": "布局编辑器边界已准备好，后续接入网格、拖拽、缩放、绑定、撤销和重做操作。",
   "@dashboardEditorScaffoldBody": {
     "description": "Description shown in the dashboard editor scaffold."
-  }
+  },
+  "@navigationPreview": {"description": "Navigation preview label."},
+  "@navigationPreviewBody": {"description": "Navigation preview explanation."},
+  "@waitingForTelemetry": {"description": "Status shown before the first telemetry sample."},
+  "navigationPreview": "导航预览",
+  "navigationPreviewBody": "后续导航提供方将显示下个路口距离、剩余时间和路线详情。",
+  "waitingForTelemetry": "等待遥测数据"
 }

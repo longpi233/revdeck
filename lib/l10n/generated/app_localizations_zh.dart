@@ -213,6 +213,15 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get dashboardEditorScaffoldBody =>
       '布局编辑器边界已准备好，后续接入网格、拖拽、缩放、绑定、撤销和重做操作。';
+
+  @override
+  String get navigationPreview => '导航预览';
+
+  @override
+  String get navigationPreviewBody => '后续导航提供方将显示下个路口距离、剩余时间和路线详情。';
+
+  @override
+  String get waitingForTelemetry => '等待遥测数据';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -424,4 +433,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get dashboardEditorScaffoldBody =>
       '布局编辑器边界已准备好，后续接入网格、拖拽、缩放、绑定、撤销和重做操作。';
+
+  @override
+  String get navigationPreview => '导航预览';
+
+  @override
+  String get navigationPreviewBody => '后续导航提供方将显示下个路口距离、剩余时间和路线详情。';
+
+  @override
+  String get waitingForTelemetry => '等待遥测数据';
 }

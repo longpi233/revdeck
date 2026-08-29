@@ -16,7 +16,6 @@ class LocaleController extends ChangeNotifier {
   Locale get manualLocale => _manualLocale;
   bool get isLoaded => _loaded;
 
-  /// Null means MaterialApp should resolve the operating system locale.
   Locale? get effectiveLocale =>
       _mode == LocaleMode.system ? null : _manualLocale;
 

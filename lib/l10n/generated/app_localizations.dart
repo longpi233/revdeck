@@ -488,6 +488,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Layout editor boundary is ready for grid, drag, resize, binding, undo and redo operations.'**
   String get dashboardEditorScaffoldBody;
+
+  /// Navigation preview label.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation preview'**
+  String get navigationPreview;
+
+  /// Navigation preview explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'A future provider will show next-turn distance, remaining time, and route details.'**
+  String get navigationPreviewBody;
+
+  /// Status shown before the first telemetry sample.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for telemetry'**
+  String get waitingForTelemetry;
 }
 
 class _AppLocalizationsDelegate

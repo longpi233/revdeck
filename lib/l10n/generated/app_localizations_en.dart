@@ -217,4 +217,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dashboardEditorScaffoldBody =>
       'Layout editor boundary is ready for grid, drag, resize, binding, undo and redo operations.';
+
+  @override
+  String get navigationPreview => 'Navigation preview';
+
+  @override
+  String get navigationPreviewBody =>
+      'A future provider will show next-turn distance, remaining time, and route details.';
+
+  @override
+  String get waitingForTelemetry => 'Waiting for telemetry';
 }

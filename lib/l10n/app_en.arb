@@ -264,5 +264,11 @@
   "dashboardEditorScaffoldBody": "Layout editor boundary is ready for grid, drag, resize, binding, undo and redo operations.",
   "@dashboardEditorScaffoldBody": {
     "description": "Description shown in the dashboard editor scaffold."
-  }
+  },
+  "@navigationPreview": {"description": "Navigation preview label."},
+  "@navigationPreviewBody": {"description": "Navigation preview explanation."},
+  "@waitingForTelemetry": {"description": "Status shown before the first telemetry sample."},
+  "navigationPreview": "Navigation preview",
+  "navigationPreviewBody": "A future provider will show next-turn distance, remaining time, and route details.",
+  "waitingForTelemetry": "Waiting for telemetry"
 }

@@ -1,29 +1,26 @@
-import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 abstract interface class LocalePreferenceStore {
   Future<String?> getString(String key);
   Future<void> setString(String key, String value);
 }
 
-/// Android-backed storage for the language preference. A memory fallback keeps
-/// previews and non-Android development builds usable until their native store
-/// is implemented.
-class PlatformLocalePreferenceStore implements LocalePreferenceStore {
-  PlatformLocalePreferenceStore({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel('obd_dashboard/preferences');
+/// Cross-platform locale storage backed by the official async preferences API.
+/// A small in-memory fallback keeps widget tests, previews, and platforms that
+/// have not registered a SharedPreferences plugin usable.
+class SharedPreferencesLocalePreferenceStore implements LocalePreferenceStore {
+  SharedPreferencesLocalePreferenceStore({SharedPreferencesAsync? preferences})
+    : _preferences = preferences;
 
-  final MethodChannel _channel;
+  SharedPreferencesAsync? _preferences;
   final Map<String, String> _fallback = <String, String>{};
 
   @override
   Future<String?> getString(String key) async {
     try {
-      return await _channel.invokeMethod<String>('getString', <String, Object?>{
-        'key': key,
-      });
-    } on MissingPluginException {
-      return _fallback[key];
-    } on PlatformException {
+      final preferences = _preferences ??= SharedPreferencesAsync();
+      return await preferences.getString(key) ?? _fallback[key];
+    } on StateError {
       return _fallback[key];
     }
   }
@@ -32,14 +29,23 @@ class PlatformLocalePreferenceStore implements LocalePreferenceStore {
   Future<void> setString(String key, String value) async {
     _fallback[key] = value;
     try {
-      await _channel.invokeMethod<void>('setString', <String, Object?>{
-        'key': key,
-        'value': value,
-      });
-    } on MissingPluginException {
-      // Keep the in-memory value for previews/non-Android platforms.
-    } on PlatformException {
-      // Keep the in-memory value if the platform store is unavailable.
+      final preferences = _preferences ??= SharedPreferencesAsync();
+      await preferences.setString(key, value);
+    } on StateError {
+      // Keep the in-memory value when no platform implementation is registered.
     }
+  }
+}
+
+/// In-memory implementation for unit tests and deterministic previews.
+class MemoryLocalePreferenceStore implements LocalePreferenceStore {
+  final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<String?> getString(String key) async => _values[key];
+
+  @override
+  Future<void> setString(String key, String value) async {
+    _values[key] = value;
   }
 }
