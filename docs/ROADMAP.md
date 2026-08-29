@@ -211,10 +211,10 @@ Localization is part of the foundation, not a post-release copy-editing step.
 
 ### 当前工程状态
 
-已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。当前状态管理使用 Flutter 内置 `ChangeNotifier`/`InheritedWidget`；这符合“Riverpod 或等价方案”的边界要求，待 domain contract 稳定后再决定是否引入更重的依赖。
+已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v1、`permission_handler` 和 Riverpod provider graph 已落地；真实 Bluetooth SPP、USB serial、OBD parser、导航监听和 CAN 写入仍按后续里程碑推进。详见 `docs/MIGRATION_STATUS.md`。
 
 ## Open-source dependency evaluation milestone
 
 Before adding a production dependency, record its version, license, platform support, minimum SDK/toolchain, native transitive dependencies, security/privacy impact and replacement plan in `docs/OPEN_SOURCE_STACK.md`.
 
-The first dependency migration order is: go_router → shared_preferences → Freezed/json_serializable → Drift → permission_handler → BLE/USB providers → charts/export → Riverpod → Rust bridge → MapLibre.
+The first dependency migration order was adjusted after the baseline: go_router → shared_preferences → Freezed/json_serializable → Drift → permission_handler → Riverpod foundation → BLE/USB providers → charts/export → Rust bridge → MapLibre.
