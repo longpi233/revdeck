@@ -75,12 +75,16 @@ class DashboardLayout with _$DashboardLayout {
 enum DashboardWidgetType {
   numericValue,
   arcGauge,
-  linearBar,
+  semiGauge,
+  horizontalBar,
+  verticalBar,
   sparkline,
   statusBadge,
   tripSummary,
   dtcSummary,
   navigationSummary,
   textLabel,
+  container,
+  compositeGauge,
   spacer,
 }

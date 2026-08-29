@@ -229,6 +229,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waitingForTelemetry => 'Waiting for telemetry';
 
   @override
+  String get lockWidget => 'Lock widget';
+
+  @override
+  String get showWidget => 'Show widget';
+
+  @override
+  String get bringToFront => 'Bring to front';
+
+  @override
+  String get sendToBack => 'Send to back';
+
+  @override
   String get exportDashboard => 'Copy dashboard JSON';
 
   @override

@@ -287,6 +287,12 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
                 selected.id,
                 style: <String, dynamic>{...selected.style, ...changes},
               ),
+              onVisibilityChanged: (visible) =>
+                  controller.updateItem(selected.id, visible: visible),
+              onLockedChanged: (locked) =>
+                  controller.updateItem(selected.id, locked: locked),
+              onReorder: (forward) =>
+                  controller.reorderItem(selected.id, forward: forward),
               onDuplicate: () {
                 controller.duplicateItem(selected.id);
                 setState(() => _selectedItemId = null);
@@ -416,49 +422,54 @@ class _EditorCanvas extends StatelessWidget {
           ..sort((a, b) => a.zIndex.compareTo(b.zIndex));
         return Padding(
           padding: padding,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  if (showGrid)
-                    CustomPaint(painter: _EditorGridPainter(metrics)),
-                  ...items.map((item) {
-                    final rect = transform.rectFor(item.rect, metrics);
-                    final widgetContext = DashboardWidgetContext(
-                      item: item,
-                      telemetry: telemetry.snapshot,
-                      historyFor: telemetry.history,
-                      l10n: l10n,
-                    );
-                    return Positioned.fromRect(
-                      rect: rect,
-                      child: _EditorItem(
+          child: InteractiveViewer(
+            minScale: 0.25,
+            maxScale: 4,
+            boundaryMargin: const EdgeInsets.all(160),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    if (showGrid)
+                      CustomPaint(painter: _EditorGridPainter(metrics)),
+                    ...items.map((item) {
+                      final rect = transform.rectFor(item.rect, metrics);
+                      final widgetContext = DashboardWidgetContext(
                         item: item,
-                        preview: const DashboardWidgetRegistry().build(
-                          context,
-                          widgetContext,
+                        telemetry: telemetry.snapshot,
+                        historyFor: telemetry.history,
+                        l10n: l10n,
+                      );
+                      return Positioned.fromRect(
+                        rect: rect,
+                        child: _EditorItem(
+                          item: item,
+                          preview: const DashboardWidgetRegistry().build(
+                            context,
+                            widgetContext,
+                          ),
+                          selected: item.id == selectedItemId,
+                          metrics: metrics,
+                          onTap: () => onSelect(item.id),
+                          onMove: onMove,
+                          onResize: onResize,
                         ),
-                        selected: item.id == selectedItemId,
-                        metrics: metrics,
-                        onTap: () => onSelect(item.id),
-                        onMove: onMove,
-                        onResize: onResize,
+                      );
+                    }),
+                    if (items.isEmpty)
+                      Center(
+                        child: Text(
+                          AppLocalizations.of(context).dashboardNoWidgets,
+                        ),
                       ),
-                    );
-                  }),
-                  if (items.isEmpty)
-                    Center(
-                      child: Text(
-                        AppLocalizations.of(context).dashboardNoWidgets,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -541,45 +552,50 @@ class _EditorItemState extends State<_EditorItem> {
           onTap: widget.onTap,
           onPanStart: _startDrag,
           onPanUpdate: _drag,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withAlpha(140),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: widget.selected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outlineVariant,
-                width: widget.selected ? 2 : 1,
-              ),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                IgnorePointer(child: widget.preview),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: widget.selected
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.outlineVariant,
-                      width: widget.selected ? 2 : 1,
-                    ),
-                  ),
+          child: InteractiveViewer(
+            minScale: 0.25,
+            maxScale: 4,
+            boundaryMargin: const EdgeInsets.all(160),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withAlpha(140),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: widget.selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                  width: widget.selected ? 2 : 1,
                 ),
-                if (widget.item.locked)
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.lock,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  IgnorePointer(child: widget.preview),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: widget.selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.outlineVariant,
+                        width: widget.selected ? 2 : 1,
                       ),
                     ),
                   ),
-              ],
+                  if (widget.item.locked)
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.lock,
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -678,6 +694,9 @@ class _InspectorPanel extends StatelessWidget {
     required this.onBindingChanged,
     required this.onSettingsChanged,
     required this.onStyleChanged,
+    required this.onVisibilityChanged,
+    required this.onLockedChanged,
+    required this.onReorder,
     required this.onDuplicate,
     required this.onRemove,
   });
@@ -690,6 +709,9 @@ class _InspectorPanel extends StatelessWidget {
   final ValueChanged<String> onBindingChanged;
   final ValueChanged<Map<String, dynamic>> onSettingsChanged;
   final ValueChanged<Map<String, dynamic>> onStyleChanged;
+  final ValueChanged<bool> onVisibilityChanged;
+  final ValueChanged<bool> onLockedChanged;
+  final ValueChanged<bool> onReorder;
   final VoidCallback onDuplicate;
   final VoidCallback onRemove;
 
@@ -767,6 +789,26 @@ class _InspectorPanel extends StatelessWidget {
                 label: l10n.widgetAccent,
                 value: item.style['accent'] as String? ?? '',
                 onSubmitted: (value) => onStyleChanged({'accent': value}),
+              ),
+              FilterChip(
+                selected: item.visible,
+                label: Text(l10n.showWidget),
+                onSelected: onVisibilityChanged,
+              ),
+              FilterChip(
+                selected: item.locked,
+                label: Text(l10n.lockWidget),
+                onSelected: onLockedChanged,
+              ),
+              IconButton(
+                tooltip: l10n.sendToBack,
+                onPressed: () => onReorder(false),
+                icon: const Icon(Icons.vertical_align_bottom),
+              ),
+              IconButton(
+                tooltip: l10n.bringToFront,
+                onPressed: () => onReorder(true),
+                icon: const Icon(Icons.vertical_align_top),
               ),
               IconButton(
                 tooltip: l10n.redo,

@@ -170,6 +170,23 @@ class DashboardPresetController extends ChangeNotifier {
     );
   }
 
+  void reorderItem(String itemId, {required bool forward}) {
+    final ordered = <DashboardItem>[...activePage.items]
+      ..sort((a, b) => a.zIndex.compareTo(b.zIndex));
+    final index = ordered.indexWhere((item) => item.id == itemId);
+    if (index < 0) return;
+    final target = forward ? index + 1 : index - 1;
+    if (target < 0 || target >= ordered.length) return;
+    final item = ordered.removeAt(index);
+    ordered.insert(target, item);
+    final normalized = ordered
+        .asMap()
+        .entries
+        .map((entry) => entry.value.copyWith(zIndex: entry.key))
+        .toList(growable: false);
+    _updateActivePage(normalized);
+  }
+
   void duplicateItem(String itemId) {
     final item = _findItem(itemId);
     if (item == null) return;

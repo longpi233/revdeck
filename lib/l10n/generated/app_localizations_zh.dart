@@ -224,6 +224,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waitingForTelemetry => '等待遥测数据';
 
   @override
+  String get lockWidget => '锁定组件';
+
+  @override
+  String get showWidget => '显示组件';
+
+  @override
+  String get bringToFront => '置于顶层';
+
+  @override
+  String get sendToBack => '置于底层';
+
+  @override
   String get exportDashboard => '复制仪表盘 JSON';
 
   @override
@@ -517,6 +529,18 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get waitingForTelemetry => '等待遥测数据';
+
+  @override
+  String get lockWidget => '锁定组件';
+
+  @override
+  String get showWidget => '显示组件';
+
+  @override
+  String get bringToFront => '置于顶层';
+
+  @override
+  String get sendToBack => '置于底层';
 
   @override
   String get exportDashboard => '复制仪表盘 JSON';

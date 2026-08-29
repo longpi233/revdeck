@@ -269,18 +269,11 @@ class _BarWidget extends StatelessWidget {
                 reading,
               ],
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(child: label),
-                    reading,
-                  ],
-                ),
-                const Spacer(),
-                SizedBox(
-                  height: 18,
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 44;
+                final bar = SizedBox(
+                  height: compact ? 12 : 18,
                   child: CustomPaint(
                     painter: _BarPainter(
                       progress: normalized.toDouble(),
@@ -288,8 +281,22 @@ class _BarWidget extends StatelessWidget {
                       trackColor: theme.colorScheme.surfaceContainerLow,
                     ),
                   ),
-                ),
-              ],
+                );
+                if (compact) return bar;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(child: label),
+                        reading,
+                      ],
+                    ),
+                    const Spacer(),
+                    bar,
+                  ],
+                );
+              },
             ),
     );
   }

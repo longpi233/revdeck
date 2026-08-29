@@ -37,4 +37,51 @@ void main() {
     expect(restored.toJson()['grid'], isNot(contains('columns')));
     expect(restored.toJson()['grid'], isNot(contains('rows')));
   });
+
+  test('normalizes composite children from normalized rectangles', () {
+    final preset = DashboardPreset.fromJson(<String, dynamic>{
+      'schemaVersion': 2,
+      'type': 'dashboard_preset',
+      'id': 'composite',
+      'name': 'Composite',
+      'grid': <String, dynamic>{
+        'sizingMode': 'adaptive_target_density',
+        'targetShortAxisCells': 80,
+        'cellShape': 'square',
+        'centering': 'symmetric_clip',
+        'designSpace': <String, dynamic>{'columns': 80, 'rows': 40},
+      },
+      'pages': <dynamic>[
+        <String, dynamic>{
+          'id': 'main',
+          'name': 'Main',
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'composite',
+              'type': 'composite_gauge',
+              'rect': <String, dynamic>{'x': 0, 'y': 0, 'w': 40, 'h': 20},
+              'children': <dynamic>[
+                <String, dynamic>{
+                  'id': 'inner',
+                  'type': 'numeric_value',
+                  'rect': <String, dynamic>{
+                    'left': 0.25,
+                    'top': 0.2,
+                    'width': 0.5,
+                    'height': 0.3,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    final child = preset.activePage.items.single.children.single;
+    expect(child.rect.x, 25);
+    expect(child.rect.y, 20);
+    expect(child.rect.w, 50);
+    expect(child.rect.h, 30);
+  });
 }

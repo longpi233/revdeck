@@ -507,6 +507,30 @@ abstract class AppLocalizations {
   /// **'Waiting for telemetry'**
   String get waitingForTelemetry;
 
+  /// Lock or unlock widget editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock widget'**
+  String get lockWidget;
+
+  /// Show or hide a dashboard widget.
+  ///
+  /// In en, this message translates to:
+  /// **'Show widget'**
+  String get showWidget;
+
+  /// Move the selected widget to the front layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring to front'**
+  String get bringToFront;
+
+  /// Move the selected widget to the back layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to back'**
+  String get sendToBack;
+
   /// Copy the current dashboard preset JSON to the clipboard.
   ///
   /// In en, this message translates to:
