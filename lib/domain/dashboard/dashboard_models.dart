@@ -1,88 +1,70 @@
 import 'dart:convert';
 
-class DashboardRect {
-  const DashboardRect({
-    required this.x,
-    required this.y,
-    required this.w,
-    required this.h,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final int x;
-  final int y;
-  final int w;
-  final int h;
+part 'dashboard_models.freezed.dart';
+part 'dashboard_models.g.dart';
 
-  factory DashboardRect.fromJson(Map<String, Object?> json) => DashboardRect(
-    x: json['x'] as int,
-    y: json['y'] as int,
-    w: json['w'] as int,
-    h: json['h'] as int,
-  );
+@freezed
+class DashboardRect with _$DashboardRect {
+  const factory DashboardRect({
+    required int x,
+    required int y,
+    required int w,
+    required int h,
+  }) = _DashboardRect;
+
+  factory DashboardRect.fromJson(Map<String, dynamic> json) =>
+      _$DashboardRectFromJson(json);
 }
 
-class DashboardItem {
-  const DashboardItem({
-    required this.id,
-    required this.type,
-    required this.rect,
-    required this.bindings,
-    required this.settings,
-  });
+@freezed
+class DashboardCanvas with _$DashboardCanvas {
+  const factory DashboardCanvas({
+    required int columns,
+    required int rowHeight,
+    required int gap,
+  }) = _DashboardCanvas;
 
-  final String id;
-  final String type;
-  final DashboardRect rect;
-  final Map<String, String> bindings;
-  final Map<String, Object?> settings;
+  factory DashboardCanvas.fromJson(Map<String, dynamic> json) =>
+      _$DashboardCanvasFromJson(json);
 }
 
-class DashboardLayout {
-  const DashboardLayout({
-    required this.schemaVersion,
-    required this.id,
-    required this.name,
-    required this.columns,
-    required this.rowHeight,
-    required this.gap,
-    required this.items,
-  });
+@freezed
+class DashboardItem with _$DashboardItem {
+  const factory DashboardItem({
+    required String id,
+    required String type,
+    required DashboardRect rect,
+    @Default(<String, String>{}) Map<String, String> bindings,
+    @Default(<String, dynamic>{}) Map<String, dynamic> settings,
+  }) = _DashboardItem;
 
-  final int schemaVersion;
-  final String id;
-  final String name;
-  final int columns;
-  final int rowHeight;
-  final int gap;
-  final List<DashboardItem> items;
+  factory DashboardItem.fromJson(Map<String, dynamic> json) =>
+      _$DashboardItemFromJson(json);
+}
 
-  factory DashboardLayout.fromJson(String source) {
-    final json = jsonDecode(source) as Map<String, Object?>;
-    final canvas = json['canvas']! as Map<String, Object?>;
-    final rawItems = json['items']! as List<Object?>;
-    return DashboardLayout(
-      schemaVersion: json['schemaVersion']! as int,
-      id: json['id']! as String,
-      name: json['name']! as String,
-      columns: canvas['columns']! as int,
-      rowHeight: canvas['rowHeight']! as int,
-      gap: canvas['gap']! as int,
-      items: rawItems
-          .map((raw) {
-            final item = raw! as Map<String, Object?>;
-            return DashboardItem(
-              id: item['id']! as String,
-              type: item['type']! as String,
-              rect: DashboardRect.fromJson(
-                item['rect']! as Map<String, Object?>,
-              ),
-              bindings: Map<String, String>.from(item['bindings']! as Map),
-              settings: Map<String, Object?>.from(item['settings']! as Map),
-            );
-          })
-          .toList(growable: false),
-    );
-  }
+@freezed
+class DashboardLayout with _$DashboardLayout {
+  const factory DashboardLayout({
+    required int schemaVersion,
+    required String id,
+    required String name,
+    required DashboardCanvas canvas,
+    required List<DashboardItem> items,
+  }) = _DashboardLayout;
+
+  factory DashboardLayout.fromJson(Map<String, dynamic> json) =>
+      _$DashboardLayoutFromJson(json);
+
+  factory DashboardLayout.fromJsonString(String source) =>
+      DashboardLayout.fromJson(jsonDecode(source) as Map<String, dynamic>);
+
+  const DashboardLayout._();
+
+  int get columns => canvas.columns;
+  int get rowHeight => canvas.rowHeight;
+  int get gap => canvas.gap;
 }
 
 enum DashboardWidgetType {

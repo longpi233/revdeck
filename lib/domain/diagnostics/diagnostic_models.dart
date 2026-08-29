@@ -1,15 +1,19 @@
-class DiagnosticTroubleCode {
-  const DiagnosticTroubleCode({
-    required this.code,
-    required this.status,
-    required this.readAt,
-    this.description,
-  });
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final String code;
-  final String status;
-  final DateTime readAt;
-  final String? description;
+part 'diagnostic_models.freezed.dart';
+part 'diagnostic_models.g.dart';
+
+@freezed
+class DiagnosticTroubleCode with _$DiagnosticTroubleCode {
+  const factory DiagnosticTroubleCode({
+    required String code,
+    required String status,
+    required DateTime readAt,
+    String? description,
+  }) = _DiagnosticTroubleCode;
+
+  factory DiagnosticTroubleCode.fromJson(Map<String, dynamic> json) =>
+      _$DiagnosticTroubleCodeFromJson(json);
 }
 
 abstract interface class DiagnosticsRepository {

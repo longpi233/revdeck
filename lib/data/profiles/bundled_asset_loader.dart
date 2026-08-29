@@ -8,7 +8,7 @@ class BundledAssetLoader {
     final source = await rootBundle.loadString(
       'assets/dashboard_templates/default-driving.json',
     );
-    return DashboardLayout.fromJson(source);
+    return DashboardLayout.fromJsonString(source);
   }
 
   Future<Map<String, Object?>> loadDemoProfile() async {

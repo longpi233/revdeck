@@ -1,6 +1,11 @@
 import 'dart:typed_data';
 
-/// Data quality attached to every normalized telemetry sample.
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'telemetry_models.freezed.dart';
+part 'telemetry_models.g.dart';
+
+@JsonEnum(alwaysCreate: true)
 enum SignalQuality {
   good,
   stale,
@@ -11,47 +16,28 @@ enum SignalQuality {
   estimated,
 }
 
+@JsonEnum(alwaysCreate: true)
 enum SignalSource { obd, gps, phone, simulator }
 
-class TelemetrySample {
-  const TelemetrySample({
-    required this.signalId,
-    required this.value,
-    required this.unit,
-    required this.timestamp,
-    required this.source,
-    required this.quality,
-    this.rawResponse,
-    required this.sequence,
-  });
+@freezed
+class TelemetrySample with _$TelemetrySample {
+  const factory TelemetrySample({
+    required String signalId,
+    required double? value,
+    required String unit,
+    required DateTime timestamp,
+    required SignalSource source,
+    required SignalQuality quality,
+    String? rawResponse,
+    required int sequence,
+  }) = _TelemetrySample;
 
-  final String signalId;
-  final double? value;
-  final String unit;
-  final DateTime timestamp;
-  final SignalSource source;
-  final SignalQuality quality;
-  final String? rawResponse;
-  final int sequence;
+  const TelemetrySample._();
+
+  factory TelemetrySample.fromJson(Map<String, dynamic> json) =>
+      _$TelemetrySampleFromJson(json);
 
   bool get isUsable => value != null && quality == SignalQuality.good;
-
-  TelemetrySample copyWith({
-    double? value,
-    SignalQuality? quality,
-    DateTime? timestamp,
-  }) {
-    return TelemetrySample(
-      signalId: signalId,
-      value: value ?? this.value,
-      unit: unit,
-      timestamp: timestamp ?? this.timestamp,
-      source: source,
-      quality: quality ?? this.quality,
-      rawResponse: rawResponse,
-      sequence: sequence,
-    );
-  }
 }
 
 class TelemetrySnapshot {
@@ -76,7 +62,6 @@ class SignalDefinition {
   final String updateGroup;
 }
 
-/// Initial catalog. The request/decoder details will be supplied by profiles.
 abstract final class SignalCatalog {
   static const engineRpm = SignalDefinition(
     id: 'engine_rpm',
@@ -125,8 +110,6 @@ abstract final class SignalCatalog {
   ];
 }
 
-/// Transport is intentionally byte-oriented so the real adapters and simulator
-/// can share the same protocol layer.
 enum TransportType { bluetoothSpp, wifiTcp, usbSerial, bleGatt, simulator }
 
 enum ConnectionStatus {
