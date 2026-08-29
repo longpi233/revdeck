@@ -1,0 +1,66 @@
+import 'package:go_router/go_router.dart';
+import 'package:obd_dashboard/app/app_shell.dart';
+import 'package:obd_dashboard/features/connections/connections_page.dart';
+import 'package:obd_dashboard/features/dashboard/dashboard_page.dart';
+import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_page.dart';
+import 'package:obd_dashboard/features/diagnostics/diagnostics_page.dart';
+import 'package:obd_dashboard/features/recordings/recordings_page.dart';
+import 'package:obd_dashboard/features/settings/settings_page.dart';
+
+final appRouter = GoRouter(
+  initialLocation: '/dashboard',
+  routes: <RouteBase>[
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: <StatefulShellBranch>[
+        StatefulShellBranch(
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/dashboard',
+              builder: (context, state) => const DashboardPage(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'editor',
+                  builder: (context, state) => const DashboardEditorPage(),
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/connections',
+              builder: (context, state) => const ConnectionsPage(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/diagnostics',
+              builder: (context, state) => const DiagnosticsPage(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/recordings',
+              builder: (context, state) => const RecordingsPage(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/settings',
+              builder: (context, state) => const SettingsPage(),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);
