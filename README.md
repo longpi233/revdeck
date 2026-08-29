@@ -19,6 +19,7 @@ Android-first automotive dashboard built with Flutter + Material 3 visual primit
 - [Architecture](docs/ARCHITECTURE.md)
 - [Profile and dashboard schema](docs/PROFILE_SCHEMA.md)
 - [Roadmap and release gates](docs/ROADMAP.md)
+- [Migration status](docs/MIGRATION_STATUS.md)
 
 ## First implementation slice
 
@@ -43,7 +44,7 @@ The planned app defaults to the system locale and supports an in-app override fo
 
 ## Current scaffold
 
-The Flutter Android shell is now initialized. It includes Material 3 + Fluent-inspired theme tokens, generated localization resources, a simulator telemetry stream, connection state UI, diagnostics/recordings placeholders, an Android preference bridge, and unit/widget tests. Real Bluetooth/Wi-Fi/USB OBD transport providers remain on the roadmap.
+The Flutter Android shell is now initialized. It includes Material 3 + Fluent-inspired theme tokens, generated localization resources, a simulator telemetry stream, connection state UI, diagnostics/recordings placeholders, a typed Android transport bridge boundary, Drift session persistence, a centralized permission service, and unit/widget/database tests. Real Bluetooth/Wi-Fi/USB OBD transport providers remain on the roadmap.
 
 
 - [Open-source dependency recommendations](docs/OPEN_SOURCE_STACK.md)

@@ -440,6 +440,30 @@ CI 建议增加：
 11. Rust bridge：协议纯逻辑通过 fixture parity 后再迁移；
 12. MapLibre：导航 provider 和地图授权/数据源确定后再实现。
 
+## 7.1 已落地版本（2026-08-29）
+
+第一阶段已在当前 Flutter 3.35.3 / Dart 3.9.2 工具链上完成并锁定：
+
+```yaml
+drift: 2.28.0
+drift_flutter: 0.2.5
+flutter_riverpod: 2.6.1
+freezed_annotation: 2.4.4
+go_router: 16.3.0
+json_annotation: 4.9.0
+logging: 1.3.0
+permission_handler: 12.0.3
+shared_preferences: 2.5.5
+
+build_runner: 2.5.4
+drift_dev: 2.28.0
+freezed: 2.5.8
+json_serializable: 6.9.5
+```
+
+`drift_flutter` 暂时精确固定为 `0.2.5`，避免 `0.2.7` 使用当前 Drift 2.28.0 不具备的 native API。后续升级必须同步验证 `drift`、`drift_flutter` 和 `drift_dev` 三者的版本约束。
+
+本轮已完成 `go_router`、`shared_preferences`、Freezed/json_serializable、Drift、permission_handler 和 Riverpod 的基础迁移；BLE、USB serial、图表/导出、Rust 和 MapLibre 仍按第 6 节顺序推进。
 ## 7. 选型决策摘要
 
 - **采用成熟通用库，拒绝全家桶。**

@@ -224,13 +224,15 @@ Do not put translated strings in domain entities, SQLite telemetry samples, or p
 
 The localization rules, ARB conventions, profile fallback chain, testing matrix, and translation workflow are documented in `docs/LOCALIZATION.md`.
 
-### 当前框架实现偏差与兼容点
+### 当前框架实现状态与兼容点
 
-- Spec 推荐 Riverpod（或等价状态管理方案）；当前最小工程使用 Flutter 内置 `InheritedWidget`、`ChangeNotifier` 和 `AnimatedBuilder`，以降低第一版框架的依赖和平台耦合，后续可替换为 Riverpod 而不改变 domain contract；
-- 语言偏好通过 `LocalePreferenceStore` 抽象实现，Android 使用 `MethodChannel` 对接原生 `SharedPreferences`，非 Android 平台使用内存 fallback；
+- 已采用 Riverpod 作为第一阶段依赖注入和状态迁移边界；连接、遥测、Locale、数据库、权限和记录仓储均通过 provider graph 提供；
+- 已采用 `go_router` 的 `StatefulShellRoute.indexedStack`，页面状态不会再由手写的整数索引管理；
+- 语言偏好通过 `LocalePreferenceStore` 抽象实现，生产实现使用官方 `SharedPreferencesAsync`，测试/预览环境在插件未注册时使用内存 fallback；
+- 已采用 Freezed/json_serializable 生成布局、遥测、导航、诊断和驾驶记录 DTO；schema version 仍由 profile/layout 数据显式携带；
+- 已建立 Drift schema v1 与 session/sample 批写入；真实 RFCOMM、USB serial、OBD parser、导航监听和 CAN 写入仍必须通过独立平台/安全评审后接入；
 - `app_zh.arb` 是 `zh_Hans` 的基础 fallback，生成文件位于 `lib/l10n/generated/`，不得手工编辑；
-- simulator 直接产生规范化 `TelemetrySample`，真实 ELM/OBD byte-oriented protocol engine 和 Kotlin transport provider 按路线图继续接入。
-
+- simulator 继续产生规范化 `TelemetrySample`，可通过 Riverpod override 替换为真实传输 provider。
 ## 10. Open-source dependency policy
 
 Library selection is documented in `docs/OPEN_SOURCE_STACK.md`. The project intentionally separates:
