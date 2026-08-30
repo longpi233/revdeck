@@ -680,6 +680,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No widgets on this page'**
   String get dashboardNoWidgets;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard projects'**
+  String get dashboardProjects;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and manage multiple dashboard projects, then start one in full-screen mode.'**
+  String get dashboardProjectsDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'New dashboard'**
+  String get newDashboardProject;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard name'**
+  String get projectName;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startDashboard;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename dashboard'**
+  String get renameDashboard;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete dashboard'**
+  String get deleteDashboard;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage pages'**
+  String get managePages;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'pages'**
+  String get pagesLabel;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'widgets'**
+  String get widgetsLabel;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get dashboardPage;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete dashboard?'**
+  String get confirmDeleteDashboardTitle;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'This dashboard project and all of its pages will be permanently deleted.'**
+  String get confirmDeleteDashboardBody;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete page?'**
+  String get confirmDeletePageTitle;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'This page and all widgets on it will be permanently deleted.'**
+  String get confirmDeletePageBody;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard JSON copied to the clipboard.'**
+  String get dashboardCopied;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard project imported.'**
+  String get dashboardImported;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import this dashboard JSON.'**
+  String get importFailed;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAction;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit dashboard'**
+  String get exitDashboard;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit editing'**
+  String get exitEditing;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restoreChanges;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved dashboard changes'**
+  String get unsavedChanges;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes before leaving the editor?'**
+  String get unsavedChangesDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChanges;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and exit'**
+  String get saveAndExit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard saved.'**
+  String get dashboardSaved;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard could not be saved.'**
+  String get saveFailed;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic widgets'**
+  String get basicWidgets;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Combination clusters'**
+  String get combinationClusters;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a complete vehicle cluster style in a second menu.'**
+  String get combinationClustersDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a cluster style'**
+  String get chooseClusterStyle;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic four-dial cluster'**
+  String get clusterClassicQuad;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Two large dials, two small dials, and a central digital speed display.'**
+  String get clusterClassicQuadDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Audi-inspired sport cluster'**
+  String get clusterAudiSport;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Two shaped side bars with central speed and engine RPM values.'**
+  String get clusterAudiSportDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Cluster style'**
+  String get clusterTemplate;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital value'**
+  String get widgetNumericValue;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Round needle gauge'**
+  String get widgetArcGauge;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Semicircle needle gauge'**
+  String get widgetSemiGauge;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal bar'**
+  String get widgetHorizontalBar;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical bar'**
+  String get widgetVerticalBar;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend chart'**
+  String get widgetSparkline;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Status indicator'**
+  String get widgetStatusBadge;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation summary'**
+  String get widgetNavigationSummary;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip summary'**
+  String get widgetTripSummary;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Text label'**
+  String get widgetTextLabel;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Combination cluster'**
+  String get widgetCompositeGauge;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get widgetContainer;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacer'**
+  String get widgetSpacer;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit widget'**
+  String get editWidget;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate widget'**
+  String get duplicateWidget;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom display name'**
+  String get customName;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom unit'**
+  String get customUnit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show name'**
+  String get showName;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show value'**
+  String get showValue;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show unit'**
+  String get showUnit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock position'**
+  String get lockPosition;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically scale chart range'**
+  String get chartAutoScale;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Out-of-range alert'**
+  String get alertEnabled;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the warning color when the value is outside the configured interval.'**
+  String get alertDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert minimum'**
+  String get alertMinimum;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert maximum'**
+  String get alertMaximum;
 }
 
 class _AppLocalizationsDelegate

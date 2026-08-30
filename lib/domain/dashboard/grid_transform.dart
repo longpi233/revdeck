@@ -83,14 +83,42 @@ class GridTransform {
     GridRuntimeMetrics metrics, {
     int minWidth = 1,
     int minHeight = 1,
+    bool keepFullyVisible = false,
   }) {
     final safeWidth = math.max(minWidth, math.min(rect.w, metrics.columns));
     final safeHeight = math.max(minHeight, math.min(rect.h, metrics.rows));
-    final maxX = math.max(0, metrics.columns - safeWidth);
-    final maxY = math.max(0, metrics.rows - safeHeight);
+    var minX = 0;
+    var minY = 0;
+    var maxX = math.max(0, metrics.columns - safeWidth);
+    var maxY = math.max(0, metrics.rows - safeHeight);
+
+    if (keepFullyVisible) {
+      final pitch = metrics.cellSize + metrics.gap;
+      final pixelWidth =
+          safeWidth * metrics.cellSize +
+          math.max(0, safeWidth - 1) * metrics.gap;
+      final pixelHeight =
+          safeHeight * metrics.cellSize +
+          math.max(0, safeHeight - 1) * metrics.gap;
+      minX = math.max(0, (-metrics.origin.dx / pitch).ceil());
+      minY = math.max(0, (-metrics.origin.dy / pitch).ceil());
+      maxX = math.min(
+        maxX,
+        ((metrics.viewport.width - metrics.origin.dx - pixelWidth) / pitch)
+            .floor(),
+      );
+      maxY = math.min(
+        maxY,
+        ((metrics.viewport.height - metrics.origin.dy - pixelHeight) / pitch)
+            .floor(),
+      );
+      maxX = math.max(minX, maxX);
+      maxY = math.max(minY, maxY);
+    }
+
     return rect.copyWith(
-      x: rect.x.clamp(0, maxX),
-      y: rect.y.clamp(0, maxY),
+      x: rect.x.clamp(minX, maxX),
+      y: rect.y.clamp(minY, maxY),
       w: safeWidth,
       h: safeHeight,
     );

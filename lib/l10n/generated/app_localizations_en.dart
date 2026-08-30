@@ -314,4 +314,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardNoWidgets => 'No widgets on this page';
+
+  @override
+  String get dashboardProjects => 'Dashboard projects';
+
+  @override
+  String get dashboardProjectsDescription =>
+      'Create and manage multiple dashboard projects, then start one in full-screen mode.';
+
+  @override
+  String get newDashboardProject => 'New dashboard';
+
+  @override
+  String get projectName => 'Dashboard name';
+
+  @override
+  String get startDashboard => 'Start';
+
+  @override
+  String get renameDashboard => 'Rename dashboard';
+
+  @override
+  String get deleteDashboard => 'Delete dashboard';
+
+  @override
+  String get managePages => 'Manage pages';
+
+  @override
+  String get pagesLabel => 'pages';
+
+  @override
+  String get widgetsLabel => 'widgets';
+
+  @override
+  String get dashboardPage => 'Page';
+
+  @override
+  String get confirmDeleteDashboardTitle => 'Delete dashboard?';
+
+  @override
+  String get confirmDeleteDashboardBody =>
+      'This dashboard project and all of its pages will be permanently deleted.';
+
+  @override
+  String get confirmDeletePageTitle => 'Delete page?';
+
+  @override
+  String get confirmDeletePageBody =>
+      'This page and all widgets on it will be permanently deleted.';
+
+  @override
+  String get dashboardCopied => 'Dashboard JSON copied to the clipboard.';
+
+  @override
+  String get dashboardImported => 'Dashboard project imported.';
+
+  @override
+  String get importFailed => 'Could not import this dashboard JSON.';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get exitDashboard => 'Exit dashboard';
+
+  @override
+  String get exitEditing => 'Exit editing';
+
+  @override
+  String get restoreChanges => 'Restore';
+
+  @override
+  String get unsavedChanges => 'Unsaved dashboard changes';
+
+  @override
+  String get unsavedChangesDescription =>
+      'Save your changes before leaving the editor?';
+
+  @override
+  String get discardChanges => 'Discard';
+
+  @override
+  String get saveAndExit => 'Save and exit';
+
+  @override
+  String get dashboardSaved => 'Dashboard saved.';
+
+  @override
+  String get saveFailed => 'Dashboard could not be saved.';
+
+  @override
+  String get basicWidgets => 'Basic widgets';
+
+  @override
+  String get combinationClusters => 'Combination clusters';
+
+  @override
+  String get combinationClustersDescription =>
+      'Choose a complete vehicle cluster style in a second menu.';
+
+  @override
+  String get chooseClusterStyle => 'Choose a cluster style';
+
+  @override
+  String get clusterClassicQuad => 'Classic four-dial cluster';
+
+  @override
+  String get clusterClassicQuadDescription =>
+      'Two large dials, two small dials, and a central digital speed display.';
+
+  @override
+  String get clusterAudiSport => 'Audi-inspired sport cluster';
+
+  @override
+  String get clusterAudiSportDescription =>
+      'Two shaped side bars with central speed and engine RPM values.';
+
+  @override
+  String get clusterTemplate => 'Cluster style';
+
+  @override
+  String get widgetNumericValue => 'Digital value';
+
+  @override
+  String get widgetArcGauge => 'Round needle gauge';
+
+  @override
+  String get widgetSemiGauge => 'Semicircle needle gauge';
+
+  @override
+  String get widgetHorizontalBar => 'Horizontal bar';
+
+  @override
+  String get widgetVerticalBar => 'Vertical bar';
+
+  @override
+  String get widgetSparkline => 'Trend chart';
+
+  @override
+  String get widgetStatusBadge => 'Status indicator';
+
+  @override
+  String get widgetNavigationSummary => 'Navigation summary';
+
+  @override
+  String get widgetTripSummary => 'Trip summary';
+
+  @override
+  String get widgetTextLabel => 'Text label';
+
+  @override
+  String get widgetCompositeGauge => 'Combination cluster';
+
+  @override
+  String get widgetContainer => 'Container';
+
+  @override
+  String get widgetSpacer => 'Spacer';
+
+  @override
+  String get editWidget => 'Edit widget';
+
+  @override
+  String get duplicateWidget => 'Duplicate widget';
+
+  @override
+  String get customName => 'Custom display name';
+
+  @override
+  String get customUnit => 'Custom unit';
+
+  @override
+  String get showName => 'Show name';
+
+  @override
+  String get showValue => 'Show value';
+
+  @override
+  String get showUnit => 'Show unit';
+
+  @override
+  String get lockPosition => 'Lock position';
+
+  @override
+  String get chartAutoScale => 'Automatically scale chart range';
+
+  @override
+  String get alertEnabled => 'Out-of-range alert';
+
+  @override
+  String get alertDescription =>
+      'Use the warning color when the value is outside the configured interval.';
+
+  @override
+  String get alertMinimum => 'Alert minimum';
+
+  @override
+  String get alertMaximum => 'Alert maximum';
 }

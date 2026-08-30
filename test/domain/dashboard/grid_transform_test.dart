@@ -67,4 +67,28 @@ void main() {
     expect(result.x + result.w, metrics.columns);
     expect(result.y + result.h, metrics.rows);
   });
+
+  test('visible clamping keeps the complete item inside a clipped grid', () {
+    const policy = DashboardGridPolicy(
+      sizingMode: DashboardSizingMode.fixedLogicalCell,
+      cellSizeDp: 10,
+      minCellSizeDp: 1,
+      maxCellSizeDp: 100,
+    );
+    final transform = GridTransform(policy);
+    final metrics = transform.resolve(const Size(106, 106));
+    expect(metrics.origin.dx, lessThan(0));
+
+    final result = transform.clampRect(
+      const DashboardRect(x: 0, y: 0, w: 3, h: 3),
+      metrics,
+      keepFullyVisible: true,
+    );
+    final pixelRect = transform.rectFor(result, metrics);
+
+    expect(pixelRect.left, greaterThanOrEqualTo(0));
+    expect(pixelRect.top, greaterThanOrEqualTo(0));
+    expect(pixelRect.right, lessThanOrEqualTo(metrics.viewport.width));
+    expect(pixelRect.bottom, lessThanOrEqualTo(metrics.viewport.height));
+  });
 }

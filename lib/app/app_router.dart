@@ -14,7 +14,9 @@ final appRouter = GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => AppShell(
         navigationShell: navigationShell,
-        isDashboardRuntime: state.uri.path == '/dashboard',
+        isDashboardRuntime:
+            state.uri.path.startsWith('/dashboard/runtime') ||
+            state.uri.path.startsWith('/dashboard/editor'),
       ),
       branches: <StatefulShellBranch>[
         StatefulShellBranch(
@@ -23,6 +25,10 @@ final appRouter = GoRouter(
               path: '/dashboard',
               builder: (context, state) => const DashboardPage(),
               routes: <RouteBase>[
+                GoRoute(
+                  path: 'runtime',
+                  builder: (context, state) => const DashboardRuntimeScreen(),
+                ),
                 GoRoute(
                   path: 'editor',
                   builder: (context, state) => const DashboardEditorPage(),
