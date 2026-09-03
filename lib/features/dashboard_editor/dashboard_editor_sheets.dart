@@ -194,407 +194,462 @@ class _ClusterPreview extends StatelessWidget {
 Future<DashboardItemEditResult?> showDashboardItemEditor(
   BuildContext context,
   DashboardItem item,
-) async {
-  final l10n = AppLocalizations.of(context);
-  final labelController = TextEditingController(
-    text: item.settings['label'] as String? ?? '',
+) {
+  return showModalBottomSheet<DashboardItemEditResult>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _DashboardItemEditorSheet(item: item),
   );
-  final unitController = TextEditingController(
-    text: item.settings['unit'] as String? ?? '',
-  );
-  final minController = TextEditingController(
-    text: (item.settings['min'] ?? '').toString(),
-  );
-  final maxController = TextEditingController(
-    text: (item.settings['max'] ?? '').toString(),
-  );
-  final precisionController = TextEditingController(
-    text: (item.settings['precision'] ?? 0).toString(),
-  );
-  final alertMinController = TextEditingController(
-    text: (item.settings['alertMin'] ?? '').toString(),
-  );
-  final alertMaxController = TextEditingController(
-    text: (item.settings['alertMax'] ?? '').toString(),
-  );
-  final accentController = TextEditingController(
-    text: item.style['accent'] as String? ?? '',
-  );
-  var type = item.type;
-  var binding = item.bindings['value'] ?? 'engine_rpm';
-  var rpmBinding = item.bindings['rpm'] ?? 'engine_rpm';
-  var speedBinding = item.bindings['speed'] ?? 'vehicle_speed';
-  var coolantBinding = item.bindings['coolant'] ?? 'coolant_temperature';
-  var loadBinding = item.bindings['load'] ?? 'engine_load';
-  var template = item.settings['template'] as String? ?? 'classic_quad';
-  var showName = item.settings['showName'] as bool? ?? true;
-  var showValue = item.settings['showValue'] as bool? ?? true;
-  var showUnit = item.settings['showUnit'] as bool? ?? true;
-  var alertEnabled = item.settings['alertEnabled'] as bool? ?? false;
-  var autoScale = item.settings['autoScale'] as bool? ?? true;
-  var locked = item.locked;
+}
 
-  try {
-    return await showModalBottomSheet<DashboardItemEditResult>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final knownTypes = <String>[
-            ...DashboardWidgetCatalog.basic.map(
-              (definition) => definition.type,
-            ),
-            'composite_gauge',
-          ];
-          if (!knownTypes.contains(type)) knownTypes.add(type);
-          return FractionallySizedBox(
-            heightFactor: 0.9,
-            child: Column(
+class _DashboardItemEditorSheet extends StatefulWidget {
+  const _DashboardItemEditorSheet({required this.item});
+
+  final DashboardItem item;
+
+  @override
+  State<_DashboardItemEditorSheet> createState() =>
+      _DashboardItemEditorSheetState();
+}
+
+class _DashboardItemEditorSheetState extends State<_DashboardItemEditorSheet> {
+  late final TextEditingController _labelController;
+  late final TextEditingController _unitController;
+  late final TextEditingController _minController;
+  late final TextEditingController _maxController;
+  late final TextEditingController _precisionController;
+  late final TextEditingController _alertMinController;
+  late final TextEditingController _alertMaxController;
+  late final TextEditingController _accentController;
+
+  late String _type;
+  late String _binding;
+  late String _rpmBinding;
+  late String _speedBinding;
+  late String _coolantBinding;
+  late String _loadBinding;
+  late String _template;
+  late bool _showName;
+  late bool _showValue;
+  late bool _showUnit;
+  late bool _alertEnabled;
+  late bool _autoScale;
+  late bool _locked;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    _labelController = TextEditingController(
+      text: item.settings['label'] as String? ?? '',
+    );
+    _unitController = TextEditingController(
+      text: item.settings['unit'] as String? ?? '',
+    );
+    _minController = TextEditingController(
+      text: (item.settings['min'] ?? '').toString(),
+    );
+    _maxController = TextEditingController(
+      text: (item.settings['max'] ?? '').toString(),
+    );
+    _precisionController = TextEditingController(
+      text: (item.settings['precision'] ?? 0).toString(),
+    );
+    _alertMinController = TextEditingController(
+      text: (item.settings['alertMin'] ?? '').toString(),
+    );
+    _alertMaxController = TextEditingController(
+      text: (item.settings['alertMax'] ?? '').toString(),
+    );
+    _accentController = TextEditingController(
+      text: item.style['accent'] as String? ?? '',
+    );
+
+    _type = item.type;
+    _binding = item.bindings['value'] ?? 'engine_rpm';
+    _rpmBinding = item.bindings['rpm'] ?? 'engine_rpm';
+    _speedBinding = item.bindings['speed'] ?? 'vehicle_speed';
+    _coolantBinding = item.bindings['coolant'] ?? 'coolant_temperature';
+    _loadBinding = item.bindings['load'] ?? 'engine_load';
+    _template = item.settings['template'] as String? ?? 'classic_quad';
+    _showName = item.settings['showName'] as bool? ?? true;
+    _showValue = item.settings['showValue'] as bool? ?? true;
+    _showUnit = item.settings['showUnit'] as bool? ?? true;
+    _alertEnabled = item.settings['alertEnabled'] as bool? ?? false;
+    _autoScale = item.settings['autoScale'] as bool? ?? true;
+    _locked = item.locked;
+  }
+
+  @override
+  void dispose() {
+    _labelController.dispose();
+    _unitController.dispose();
+    _minController.dispose();
+    _maxController.dispose();
+    _precisionController.dispose();
+    _alertMinController.dispose();
+    _alertMaxController.dispose();
+    _accentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final knownTypes = <String>[
+      ...DashboardWidgetCatalog.basic.map((definition) => definition.type),
+      'composite_gauge',
+    ];
+    if (!knownTypes.contains(_type)) knownTypes.add(_type);
+
+    return FractionallySizedBox(
+      heightFactor: 0.9,
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+            child: Row(
               children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          l10n.editWidget,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.sendToBack,
-                        onPressed: () => Navigator.of(context).pop(
-                          const DashboardItemEditResult(
-                            action: DashboardItemEditAction.sendToBack,
-                          ),
-                        ),
-                        icon: const Icon(Icons.vertical_align_bottom),
-                      ),
-                      IconButton(
-                        tooltip: l10n.bringToFront,
-                        onPressed: () => Navigator.of(context).pop(
-                          const DashboardItemEditResult(
-                            action: DashboardItemEditAction.bringToFront,
-                          ),
-                        ),
-                        icon: const Icon(Icons.vertical_align_top),
-                      ),
-                      IconButton(
-                        tooltip: l10n.duplicateWidget,
-                        onPressed: () => Navigator.of(context).pop(
-                          const DashboardItemEditResult(
-                            action: DashboardItemEditAction.duplicate,
-                          ),
-                        ),
-                        icon: const Icon(Icons.copy_outlined),
-                      ),
-                      IconButton(
-                        tooltip: l10n.removeWidget,
-                        onPressed: () => Navigator.of(context).pop(
-                          const DashboardItemEditResult(
-                            action: DashboardItemEditAction.delete,
-                          ),
-                        ),
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: <Widget>[
-                      DropdownButtonFormField<String>(
-                        initialValue: type,
-                        decoration: InputDecoration(labelText: l10n.widgetType),
-                        items: knownTypes
-                            .map(
-                              (candidate) => DropdownMenuItem<String>(
-                                value: candidate,
-                                child: Text(
-                                  DashboardWidgetCatalog.widgetName(
-                                    l10n,
-                                    candidate,
-                                  ),
-                                ),
-                              ),
-                            )
-                            .toList(growable: false),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setSheetState(() {
-                            type = value;
-                            if (type == 'composite_gauge') {
-                              template = 'classic_quad';
-                            }
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      if (type == 'composite_gauge') ...<Widget>[
-                        DropdownButtonFormField<String>(
-                          initialValue: template,
-                          decoration: InputDecoration(
-                            labelText: l10n.clusterTemplate,
-                          ),
-                          items: DashboardWidgetCatalog.compositeTemplates
-                              .map(
-                                (definition) => DropdownMenuItem<String>(
-                                  value: definition.id,
-                                  child: Text(
-                                    DashboardWidgetCatalog.templateName(
-                                      l10n,
-                                      definition.id,
-                                    ),
-                                  ),
-                                ),
-                              )
-                              .toList(growable: false),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setSheetState(() => template = value);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        _SignalPicker(
-                          label: l10n.engineRpm,
-                          value: rpmBinding,
-                          onChanged: (value) =>
-                              setSheetState(() => rpmBinding = value),
-                        ),
-                        const SizedBox(height: 12),
-                        _SignalPicker(
-                          label: l10n.vehicleSpeed,
-                          value: speedBinding,
-                          onChanged: (value) =>
-                              setSheetState(() => speedBinding = value),
-                        ),
-                        const SizedBox(height: 12),
-                        _SignalPicker(
-                          label: l10n.coolantTemperature,
-                          value: coolantBinding,
-                          onChanged: (value) =>
-                              setSheetState(() => coolantBinding = value),
-                        ),
-                        const SizedBox(height: 12),
-                        _SignalPicker(
-                          label: l10n.engineLoad,
-                          value: loadBinding,
-                          onChanged: (value) =>
-                              setSheetState(() => loadBinding = value),
-                        ),
-                      ] else
-                        _SignalPicker(
-                          label: l10n.binding,
-                          value: binding,
-                          onChanged: (value) =>
-                              setSheetState(() => binding = value),
-                        ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: labelController,
-                        decoration: InputDecoration(labelText: l10n.customName),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: unitController,
-                        decoration: InputDecoration(labelText: l10n.customUnit),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: <Widget>[
-                          FilterChip(
-                            selected: showName,
-                            label: Text(l10n.showName),
-                            onSelected: (value) =>
-                                setSheetState(() => showName = value),
-                          ),
-                          FilterChip(
-                            selected: showValue,
-                            label: Text(l10n.showValue),
-                            onSelected: (value) =>
-                                setSheetState(() => showValue = value),
-                          ),
-                          FilterChip(
-                            selected: showUnit,
-                            label: Text(l10n.showUnit),
-                            onSelected: (value) =>
-                                setSheetState(() => showUnit = value),
-                          ),
-                          FilterChip(
-                            selected: locked,
-                            label: Text(l10n.lockPosition),
-                            onSelected: (value) =>
-                                setSheetState(() => locked = value),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _NumberFields(
-                        minController: minController,
-                        maxController: maxController,
-                        precisionController: precisionController,
-                      ),
-                      if (type == 'sparkline')
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: autoScale,
-                          title: Text(l10n.chartAutoScale),
-                          onChanged: (value) =>
-                              setSheetState(() => autoScale = value),
-                        ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: alertEnabled,
-                        title: Text(l10n.alertEnabled),
-                        subtitle: Text(l10n.alertDescription),
-                        onChanged: (value) =>
-                            setSheetState(() => alertEnabled = value),
-                      ),
-                      if (alertEnabled)
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: TextField(
-                                controller: alertMinController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: l10n.alertMinimum,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextField(
-                                controller: alertMaxController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
-                                decoration: InputDecoration(
-                                  labelText: l10n.alertMaximum,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: accentController,
-                        decoration: InputDecoration(
-                          labelText: l10n.widgetAccent,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    l10n.editWidget,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(l10n.cancel),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.icon(
-                        onPressed: () {
-                          final settings = <String, dynamic>{
-                            ...item.settings,
-                            'label': labelController.text.trim(),
-                            'unit': unitController.text.trim(),
-                            'min': _parseNumber(minController.text, 0),
-                            'max': _parseNumber(maxController.text, 100),
-                            'precision':
-                                int.tryParse(precisionController.text) ?? 0,
-                            'showName': showName,
-                            'showValue': showValue,
-                            'showUnit': showUnit,
-                            'alertEnabled': alertEnabled,
-                            'autoScale': autoScale,
-                          };
-                          final alertMin = double.tryParse(
-                            alertMinController.text,
-                          );
-                          final alertMax = double.tryParse(
-                            alertMaxController.text,
-                          );
-                          if (alertMin == null) {
-                            settings.remove('alertMin');
-                          } else {
-                            settings['alertMin'] = alertMin;
-                          }
-                          if (alertMax == null) {
-                            settings.remove('alertMax');
-                          } else {
-                            settings['alertMax'] = alertMax;
-                          }
-                          if (type == 'composite_gauge') {
-                            settings['template'] = template;
-                          }
-                          final bindings = type == 'composite_gauge'
-                              ? <String, String>{
-                                  'rpm': rpmBinding,
-                                  'speed': speedBinding,
-                                  'coolant': coolantBinding,
-                                  'load': loadBinding,
-                                  'value': speedBinding,
-                                }
-                              : <String, String>{
-                                  ...item.bindings,
-                                  'value': binding,
-                                };
-                          Navigator.of(context).pop(
-                            DashboardItemEditResult(
-                              action: DashboardItemEditAction.save,
-                              item: item.copyWith(
-                                type: type,
-                                bindings: bindings,
-                                settings: settings,
-                                style: <String, dynamic>{
-                                  ...item.style,
-                                  'accent': accentController.text.trim(),
-                                },
-                                locked: locked,
-                                visible: true,
-                              ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        IconButton(
+                          tooltip: l10n.sendToBack,
+                          onPressed: () => Navigator.of(context).pop(
+                            const DashboardItemEditResult(
+                              action: DashboardItemEditAction.sendToBack,
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.check),
-                        label: Text(l10n.saveDashboard),
-                      ),
-                    ],
+                          ),
+                          icon: const Icon(Icons.vertical_align_bottom),
+                        ),
+                        IconButton(
+                          tooltip: l10n.bringToFront,
+                          onPressed: () => Navigator.of(context).pop(
+                            const DashboardItemEditResult(
+                              action: DashboardItemEditAction.bringToFront,
+                            ),
+                          ),
+                          icon: const Icon(Icons.vertical_align_top),
+                        ),
+                        IconButton(
+                          tooltip: l10n.duplicateWidget,
+                          onPressed: () => Navigator.of(context).pop(
+                            const DashboardItemEditResult(
+                              action: DashboardItemEditAction.duplicate,
+                            ),
+                          ),
+                          icon: const Icon(Icons.copy_outlined),
+                        ),
+                        IconButton(
+                          tooltip: l10n.removeWidget,
+                          onPressed: () => Navigator.of(context).pop(
+                            const DashboardItemEditResult(
+                              action: DashboardItemEditAction.delete,
+                            ),
+                          ),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              key: const ValueKey<String>('dashboard-item-editor-form'),
+              padding: const EdgeInsets.all(20),
+              children: <Widget>[
+                DropdownButtonFormField<String>(
+                  initialValue: _type,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l10n.widgetType),
+                  items: knownTypes
+                      .map(
+                        (candidate) => DropdownMenuItem<String>(
+                          value: candidate,
+                          child: Text(
+                            DashboardWidgetCatalog.widgetName(l10n, candidate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _type = value;
+                      if (_type == 'composite_gauge') {
+                        _template = 'classic_quad';
+                      }
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (_type == 'composite_gauge') ...<Widget>[
+                  DropdownButtonFormField<String>(
+                    initialValue: _template,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.clusterTemplate,
+                    ),
+                    items: DashboardWidgetCatalog.compositeTemplates
+                        .map(
+                          (definition) => DropdownMenuItem<String>(
+                            value: definition.id,
+                            child: Text(
+                              DashboardWidgetCatalog.templateName(
+                                l10n,
+                                definition.id,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _template = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _SignalPicker(
+                    label: l10n.engineRpm,
+                    value: _rpmBinding,
+                    onChanged: (value) => setState(() => _rpmBinding = value),
+                  ),
+                  const SizedBox(height: 12),
+                  _SignalPicker(
+                    label: l10n.vehicleSpeed,
+                    value: _speedBinding,
+                    onChanged: (value) => setState(() => _speedBinding = value),
+                  ),
+                  const SizedBox(height: 12),
+                  _SignalPicker(
+                    label: l10n.coolantTemperature,
+                    value: _coolantBinding,
+                    onChanged: (value) =>
+                        setState(() => _coolantBinding = value),
+                  ),
+                  const SizedBox(height: 12),
+                  _SignalPicker(
+                    label: l10n.engineLoad,
+                    value: _loadBinding,
+                    onChanged: (value) => setState(() => _loadBinding = value),
+                  ),
+                ] else
+                  _SignalPicker(
+                    label: l10n.binding,
+                    value: _binding,
+                    onChanged: (value) => setState(() => _binding = value),
+                  ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _labelController,
+                  decoration: InputDecoration(labelText: l10n.customName),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _unitController,
+                  decoration: InputDecoration(labelText: l10n.customUnit),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    FilterChip(
+                      selected: _showName,
+                      label: Text(l10n.showName),
+                      onSelected: (value) => setState(() => _showName = value),
+                    ),
+                    FilterChip(
+                      selected: _showValue,
+                      label: Text(l10n.showValue),
+                      onSelected: (value) => setState(() => _showValue = value),
+                    ),
+                    FilterChip(
+                      selected: _showUnit,
+                      label: Text(l10n.showUnit),
+                      onSelected: (value) => setState(() => _showUnit = value),
+                    ),
+                    FilterChip(
+                      selected: _locked,
+                      label: Text(l10n.lockPosition),
+                      onSelected: (value) => setState(() => _locked = value),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _NumberFields(
+                  minController: _minController,
+                  maxController: _maxController,
+                  precisionController: _precisionController,
+                ),
+                if (_type == 'sparkline')
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _autoScale,
+                    title: Text(l10n.chartAutoScale),
+                    onChanged: (value) => setState(() => _autoScale = value),
+                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _alertEnabled,
+                  title: Text(l10n.alertEnabled),
+                  subtitle: Text(l10n.alertDescription),
+                  onChanged: (value) => setState(() => _alertEnabled = value),
+                ),
+                if (_alertEnabled)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final fields = <Widget>[
+                        TextField(
+                          controller: _alertMinController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                            signed: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: l10n.alertMinimum,
+                          ),
+                        ),
+                        TextField(
+                          controller: _alertMaxController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                            signed: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: l10n.alertMaximum,
+                          ),
+                        ),
+                      ];
+                      if (constraints.maxWidth < 420) {
+                        return Column(
+                          children: <Widget>[
+                            fields[0],
+                            const SizedBox(height: 12),
+                            fields[1],
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: <Widget>[
+                          Expanded(child: fields[0]),
+                          const SizedBox(width: 12),
+                          Expanded(child: fields[1]),
+                        ],
+                      );
+                    },
+                  ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _accentController,
+                  decoration: InputDecoration(labelText: l10n.widgetAccent),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.check),
+                  label: Text(l10n.saveDashboard),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
-  } finally {
-    labelController.dispose();
-    unitController.dispose();
-    minController.dispose();
-    maxController.dispose();
-    precisionController.dispose();
-    alertMinController.dispose();
-    alertMaxController.dispose();
-    accentController.dispose();
+  }
+
+  void _save() {
+    final item = widget.item;
+    final settings = <String, dynamic>{
+      ...item.settings,
+      'label': _labelController.text.trim(),
+      'unit': _unitController.text.trim(),
+      'min': _parseNumber(_minController.text, 0),
+      'max': _parseNumber(_maxController.text, 100),
+      'precision': int.tryParse(_precisionController.text) ?? 0,
+      'showName': _showName,
+      'showValue': _showValue,
+      'showUnit': _showUnit,
+      'alertEnabled': _alertEnabled,
+      'autoScale': _autoScale,
+    };
+    final alertMin = double.tryParse(_alertMinController.text);
+    final alertMax = double.tryParse(_alertMaxController.text);
+    if (alertMin == null) {
+      settings.remove('alertMin');
+    } else {
+      settings['alertMin'] = alertMin;
+    }
+    if (alertMax == null) {
+      settings.remove('alertMax');
+    } else {
+      settings['alertMax'] = alertMax;
+    }
+    if (_type == 'composite_gauge') {
+      settings['template'] = _template;
+    }
+    final bindings = _type == 'composite_gauge'
+        ? <String, String>{
+            'rpm': _rpmBinding,
+            'speed': _speedBinding,
+            'coolant': _coolantBinding,
+            'load': _loadBinding,
+            'value': _speedBinding,
+          }
+        : <String, String>{...item.bindings, 'value': _binding};
+    Navigator.of(context).pop(
+      DashboardItemEditResult(
+        action: DashboardItemEditAction.save,
+        item: item.copyWith(
+          type: _type,
+          bindings: bindings,
+          settings: settings,
+          style: <String, dynamic>{
+            ...item.style,
+            'accent': _accentController.text.trim(),
+          },
+          locked: _locked,
+          visible: true,
+        ),
+      ),
+    );
   }
 }
 
@@ -623,12 +678,17 @@ class _SignalPicker extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return DropdownButtonFormField<String>(
       initialValue: signals.contains(value) ? value : signals.first,
+      isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: signals
           .map(
             (signal) => DropdownMenuItem<String>(
               value: signal,
-              child: Text(DashboardWidgetCatalog.signalName(l10n, signal)),
+              child: Text(
+                DashboardWidgetCatalog.signalName(l10n, signal),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           )
           .toList(growable: false),
@@ -657,32 +717,54 @@ class _NumberFields extends StatelessWidget {
       decimal: true,
       signed: true,
     );
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: TextField(
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fields = <Widget>[
+          TextField(
             controller: minController,
             keyboardType: numberType,
             decoration: InputDecoration(labelText: l10n.widgetMin),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TextField(
+          TextField(
+            key: const ValueKey<String>('dashboard-item-max-field'),
             controller: maxController,
             keyboardType: numberType,
             decoration: InputDecoration(labelText: l10n.widgetMax),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TextField(
+          TextField(
             controller: precisionController,
             keyboardType: numberType,
             decoration: InputDecoration(labelText: l10n.widgetPrecision),
           ),
-        ),
-      ],
+        ];
+
+        // Three decorated text fields do not have enough horizontal room on
+        // narrow phones. Stack them before Flutter has to negotiate an
+        // intrinsic width, so editing a value such as 10000 cannot produce a
+        // RenderFlex overflow.
+        if (constraints.maxWidth < 420) {
+          return Column(
+            children: <Widget>[
+              fields[0],
+              const SizedBox(height: 12),
+              fields[1],
+              const SizedBox(height: 12),
+              fields[2],
+            ],
+          );
+        }
+
+        return Row(
+          children: <Widget>[
+            Expanded(child: fields[0]),
+            const SizedBox(width: 12),
+            Expanded(child: fields[1]),
+            const SizedBox(width: 12),
+            Expanded(child: fields[2]),
+          ],
+        );
+      },
     );
   }
 }
