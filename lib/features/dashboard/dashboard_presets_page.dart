@@ -15,36 +15,11 @@ class DashboardPresetsPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
-  Future<String?> _askForName({required String title, String? initial}) async {
-    final controller = TextEditingController(text: initial ?? '');
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).projectName,
-            ),
-            onSubmitted: (value) => Navigator.of(context).pop(value),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(AppLocalizations.of(context).cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(controller.text),
-              child: Text(AppLocalizations.of(context).confirm),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+  Future<String?> _askForName({required String title, String? initial}) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _DashboardNameDialog(title: title, initial: initial),
+    );
   }
 
   Future<bool> _confirm({required String title, required String body}) async {
@@ -110,47 +85,25 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
     final l10n = AppLocalizations.of(context);
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
-    final input = TextEditingController(text: clipboard?.text ?? '');
-    try {
-      final source = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.importDashboard),
-          content: SizedBox(
-            width: 680,
-            child: TextField(
-              controller: input,
-              minLines: 8,
-              maxLines: 18,
-              decoration: InputDecoration(labelText: l10n.dashboardJsonInput),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(input.text),
-              child: Text(l10n.importDashboard),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || source == null) return;
-      final id = ref
-          .read(dashboardPresetControllerProvider)
-          .importProjectJson(source);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            id == null ? l10n.importFailed : l10n.dashboardImported,
-          ),
-        ),
-      );
-    } finally {
-      input.dispose();
-    }
+    final source = await showDialog<String>(
+      context: context,
+      builder: (_) => _DashboardJsonImportDialog(
+        title: l10n.importDashboard,
+        label: l10n.dashboardJsonInput,
+        initial: clipboard?.text ?? '',
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.importDashboard,
+      ),
+    );
+    if (!mounted || source == null) return;
+    final id = ref
+        .read(dashboardPresetControllerProvider)
+        .importProjectJson(source);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(id == null ? l10n.importFailed : l10n.dashboardImported),
+      ),
+    );
   }
 
   void _startProject(DashboardPreset project, {required bool editing}) {
@@ -335,6 +288,111 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _DashboardNameDialog extends StatefulWidget {
+  const _DashboardNameDialog({required this.title, this.initial});
+
+  final String title;
+  final String? initial;
+
+  @override
+  State<_DashboardNameDialog> createState() => _DashboardNameDialogState();
+}
+
+class _DashboardNameDialogState extends State<_DashboardNameDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.projectName),
+        onSubmitted: (value) => Navigator.of(context).pop(value),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(l10n.confirm),
+        ),
+      ],
+    );
+  }
+}
+
+class _DashboardJsonImportDialog extends StatefulWidget {
+  const _DashboardJsonImportDialog({
+    required this.title,
+    required this.label,
+    required this.initial,
+    required this.cancelLabel,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String label;
+  final String initial;
+  final String cancelLabel;
+  final String confirmLabel;
+
+  @override
+  State<_DashboardJsonImportDialog> createState() =>
+      _DashboardJsonImportDialogState();
+}
+
+class _DashboardJsonImportDialogState
+    extends State<_DashboardJsonImportDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 680,
+        child: TextField(
+          controller: _controller,
+          minLines: 8,
+          maxLines: 18,
+          decoration: InputDecoration(labelText: widget.label),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(widget.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }
