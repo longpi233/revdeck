@@ -85,36 +85,49 @@ class GridTransform {
     int minHeight = 1,
     bool keepFullyVisible = false,
   }) {
-    final safeWidth = math.max(minWidth, math.min(rect.w, metrics.columns));
-    final safeHeight = math.max(minHeight, math.min(rect.h, metrics.rows));
-    var minX = 0;
-    var minY = 0;
-    var maxX = math.max(0, metrics.columns - safeWidth);
-    var maxY = math.max(0, metrics.rows - safeHeight);
-
+    var firstColumn = 0;
+    var firstRow = 0;
+    var endColumn = metrics.columns;
+    var endRow = metrics.rows;
     if (keepFullyVisible) {
       final pitch = metrics.cellSize + metrics.gap;
-      final pixelWidth =
-          safeWidth * metrics.cellSize +
-          math.max(0, safeWidth - 1) * metrics.gap;
-      final pixelHeight =
-          safeHeight * metrics.cellSize +
-          math.max(0, safeHeight - 1) * metrics.gap;
-      minX = math.max(0, (-metrics.origin.dx / pitch).ceil());
-      minY = math.max(0, (-metrics.origin.dy / pitch).ceil());
-      maxX = math.min(
-        maxX,
-        ((metrics.viewport.width - metrics.origin.dx - pixelWidth) / pitch)
+      firstColumn = math.max(0, (-metrics.origin.dx / pitch).ceil());
+      firstRow = math.max(0, (-metrics.origin.dy / pitch).ceil());
+      endColumn = math.min(
+        metrics.columns,
+        ((metrics.viewport.width - metrics.origin.dx + metrics.gap) / pitch)
             .floor(),
       );
-      maxY = math.min(
-        maxY,
-        ((metrics.viewport.height - metrics.origin.dy - pixelHeight) / pitch)
+      endRow = math.min(
+        metrics.rows,
+        ((metrics.viewport.height - metrics.origin.dy + metrics.gap) / pitch)
             .floor(),
       );
-      maxX = math.max(minX, maxX);
-      maxY = math.max(minY, maxY);
     }
+    // On a sub-cell viewport full visibility cannot be represented by integer
+    // cells. Keep one centered cell rather than producing invalid dimensions.
+    if (endColumn <= firstColumn) {
+      firstColumn = 0;
+      endColumn = 1;
+    }
+    if (endRow <= firstRow) {
+      firstRow = 0;
+      endRow = 1;
+    }
+    final availableWidth = endColumn - firstColumn;
+    final availableHeight = endRow - firstRow;
+    final safeWidth = rect.w.clamp(
+      minWidth.clamp(1, availableWidth),
+      availableWidth,
+    );
+    final safeHeight = rect.h.clamp(
+      minHeight.clamp(1, availableHeight),
+      availableHeight,
+    );
+    final minX = firstColumn;
+    final minY = firstRow;
+    final maxX = endColumn - safeWidth;
+    final maxY = endRow - safeHeight;
 
     return rect.copyWith(
       x: rect.x.clamp(minX, maxX),

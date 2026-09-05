@@ -1,5 +1,7 @@
 # OBD Dashboard 项目规格说明（Spec）
 
+> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+
 - **状态：** Draft / implementation-ready baseline
 - **版本：** 0.1.0
 - **日期：** 2026-08-29
@@ -215,7 +217,7 @@ profile 声明协议、ECU/车辆识别提示和适配器要求。探测后计�
 
 导航由 `NavigationProvider` 提供，初始候选：
 
-- `embedded_amap_android`：官方 Android 地图/导航 SDK；
+- `embedded_amap_android`：可选的独立后续能力，需要再次确认产品范围；不能替代外部高德车机版观察；
 - `external_app_bridge`：存在公开、稳定且可验证契约时；
 - `simulator`：开发/测试；
 - `none`：无导航数据。
@@ -229,7 +231,7 @@ profile 声明协议、ECU/车辆识别提示和适配器要求。探测后计�
 不得假设任意“高德地图车机版”会发送稳定广播。实现顺序：
 
 1. 核验官方文档、授权、目标包名/版本和实际 intent/broadcast 契约；
-2. 若无稳定公开契约，优先使用官方嵌入式 Navigation SDK；
+2. 优先实现外部高德车机版观察；若目标版本无可验证的正式契约，将该 provider 标记为不支持，不以嵌入式 Navigation SDK 冒充完成监听需求；
 3. Notification Listener 只可作为用户明确授权的实验性摘要，不作核心数据源；
 4. 不使用 AccessibilityService 抓取/点击第三方导航应用；
 5. provider 失效时显示“导航源不可用”，不得伪造值。

@@ -1,5 +1,7 @@
 # Roadmap, milestones, and release gates
 
+> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+
 ## 1. Delivery strategy
 
 Use vertical slices. Every milestone leaves the app runnable with `SimulatorTransport`; hardware work cannot be the only validation path. Estimates assume one Flutter/Android developer with occasional hardware testing.
@@ -257,10 +259,23 @@ Localization is part of the foundation, not a post-release copy-editing step.
 
 ### 当前工程状态
 
-已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v1、`permission_handler` 和 Riverpod provider graph 已落地；真实 Bluetooth SPP、USB serial、OBD parser、导航监听和 CAN 写入仍按后续里程碑推进。详见 `docs/MIGRATION_STATUS.md`。
+已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v2、`permission_handler` 和 Riverpod provider graph 已落地；真实 Bluetooth SPP、USB serial、OBD parser、导航监听和 CAN 写入仍按后续里程碑推进。详见 `docs/MIGRATION_STATUS.md`。
 
 ## Open-source dependency evaluation milestone
 
 Before adding a production dependency, record its version, license, platform support, minimum SDK/toolchain, native transitive dependencies, security/privacy impact and replacement plan in `docs/OPEN_SOURCE_STACK.md`.
 
 The first dependency migration order was adjusted after the baseline: go_router → shared_preferences → Freezed/json_serializable → Drift → permission_handler → Riverpod foundation → BLE/USB providers → charts/export → Rust bridge → MapLibre.
+
+## 2026-09-05：从当前代码继续的优先队列
+
+旧阶段与周数是产品目标，不是完成报告。以下按可验证交付推进：
+
+1. **本轮稳定性补强**：保存队列/编辑快照、无损迁移、错误提示、数值约束、系统返回和分页同步；自动化结果见审计文档。
+2. **仪表状态与展示边界收尾**：signal catalog 默认值与显示配置分离、质量/过期状态、单位真实换算、组合模板槽位配置；补 gesture cancellation、golden、字体缩放、持久化重开测试。编辑模式铺满组件时的横滑冲突需要明确手势设计。
+3. **SPP + ELM 最小闭环**：一个实际适配器、固定手机/Android 版本、连接取消/掉线 fixture、逐条 ELM 命令、标准 PID。先完成 SPP，再逐步引入 Wi-Fi/USB，不能一次增加三个未经验证的 provider。
+4. **记录与诊断**：有界采样队列、Drift session、日志导出、只读 DTC、最后添加带确认与审计的 DTC 清除。
+5. **高德兼容性 POC**：可以在协议工作开始前独立做可行性验证；产品交付仍以目标高德车机版/包名/版本的正式契约为准。收集字段样本、权限、前后台限制、断流/退出行为；无接口则显示不支持，不替换用户的导航软件。
+6. **声明式扩展与地图**：模板/插件 schema、资源预算、MapLibre/OSM 许可与坐标契约。Rust 与 CAN 控制另设决策门槛，不混入本阶段。
+
+发布前必须在真实 Android 设备检查新建/重命名 -> 键盘关闭 -> 页面返回 -> 进程重启 -> 布局恢复；单元与 widget 测试不能代替此验收。

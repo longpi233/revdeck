@@ -1,3 +1,4 @@
+import 'package:obd_dashboard/domain/dashboard/dashboard_settings_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
@@ -237,6 +238,7 @@ class _DashboardItemEditorSheetState extends State<_DashboardItemEditorSheet> {
   late bool _alertEnabled;
   late bool _autoScale;
   late bool _locked;
+  String? _validationError;
 
   @override
   void initState() {
@@ -570,6 +572,15 @@ class _DashboardItemEditorSheetState extends State<_DashboardItemEditorSheet> {
               ],
             ),
           ),
+          if (_validationError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              child: Text(
+                _validationError!,
+                key: const ValueKey('dashboard-settings-error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -603,15 +614,19 @@ class _DashboardItemEditorSheetState extends State<_DashboardItemEditorSheet> {
       'unit': _unitController.text.trim(),
       'min': _parseNumber(_minController.text, 0),
       'max': _parseNumber(_maxController.text, 100),
-      'precision': int.tryParse(_precisionController.text) ?? 0,
+      'precision': _parseNumber(_precisionController.text, 0),
       'showName': _showName,
       'showValue': _showValue,
       'showUnit': _showUnit,
       'alertEnabled': _alertEnabled,
       'autoScale': _autoScale,
     };
-    final alertMin = double.tryParse(_alertMinController.text);
-    final alertMax = double.tryParse(_alertMaxController.text);
+    final alertMin = _alertMinController.text.trim().isEmpty
+        ? null
+        : _parseNumber(_alertMinController.text, 0);
+    final alertMax = _alertMaxController.text.trim().isEmpty
+        ? null
+        : _parseNumber(_alertMaxController.text, 100);
     if (alertMin == null) {
       settings.remove('alertMin');
     } else {
@@ -621,6 +636,15 @@ class _DashboardItemEditorSheetState extends State<_DashboardItemEditorSheet> {
       settings.remove('alertMax');
     } else {
       settings['alertMax'] = alertMax;
+    }
+    final issues = const DashboardSettingsValidator().validate(settings);
+    if (issues.isNotEmpty) {
+      setState(
+        () => _validationError = AppLocalizations.of(
+          context,
+        ).invalidDashboardSettings,
+      );
+      return;
     }
     if (_type == 'composite_gauge') {
       settings['template'] = _template;
@@ -769,5 +793,6 @@ class _NumberFields extends StatelessWidget {
   }
 }
 
-double _parseNumber(String value, double fallback) =>
-    double.tryParse(value) ?? fallback;
+double _parseNumber(String value, double fallback) => value.trim().isEmpty
+    ? fallback
+    : (double.tryParse(value.trim()) ?? double.nan);

@@ -174,7 +174,9 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                     title: l10n.renameDashboardPage,
                                     initial: page.name,
                                   );
-                                  if (name != null) {
+                                  if (mounted &&
+                                      context.mounted &&
+                                      name != null) {
                                     controller.renamePage(page.id, name);
                                   }
                                 },
@@ -190,7 +192,9 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                           body:
                                               '${l10n.confirmDeletePageBody}\n\n${page.name}',
                                         );
-                                        if (accepted) {
+                                        if (mounted &&
+                                            context.mounted &&
+                                            accepted) {
                                           controller.removePage(page.id);
                                         }
                                       },
@@ -215,9 +219,29 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   Widget build(BuildContext context) {
     final controller = ref.watch(dashboardPresetControllerProvider);
     final l10n = AppLocalizations.of(context);
+    if (!controller.isLoading && !controller.isLoaded) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l10n.dashboardLoadFailed),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: controller.load,
+                  child: Text(l10n.retryDashboardStorage),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createProject,
+        onPressed: controller.isLoaded ? _createProject : null,
         icon: const Icon(Icons.add),
         label: Text(l10n.newDashboardProject),
       ),
@@ -226,6 +250,24 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: <Widget>[
+                if (controller.error != null)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.dashboardWriteFailed),
+                          TextButton(
+                            onPressed: controller.isSaving
+                                ? null
+                                : controller.save,
+                            child: Text(l10n.retryDashboardStorage),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[

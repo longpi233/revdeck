@@ -66,6 +66,18 @@ class DashboardLayouts extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// One versioned library envelope keeps the project list and active project
+/// consistent in a single SQLite transaction. Individual layout rows remain
+/// reserved for a future per-project indexing migration.
+class DashboardLibraries extends Table {
+  TextColumn get id => text()();
+  TextColumn get payloadJson => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 class AuditEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get eventType => text()();
@@ -81,6 +93,7 @@ class AuditEvents extends Table {
     DtcRecords,
     VehicleProfiles,
     DashboardLayouts,
+    DashboardLibraries,
     AuditEvents,
   ],
 )
@@ -90,7 +103,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(dashboardLibraries);
+    },
+  );
 
   Future<String> createDriveSession(DateTime startedAt) async {
     final id = '${startedAt.microsecondsSinceEpoch}';
@@ -105,33 +126,40 @@ class AppDatabase extends _$AppDatabase {
     List<domain.TelemetrySample> samples,
   ) async {
     if (samples.isEmpty) return;
-    await batch((batch) {
-      batch.insertAll(
-        telemetrySamples,
-        samples
-            .map(
-              (sample) => TelemetrySamplesCompanion.insert(
-                sessionId: sessionId,
-                signalId: sample.signalId,
-                value: Value<double?>(sample.value),
-                unit: sample.unit,
-                timestamp: sample.timestamp,
-                source: sample.source.name,
-                quality: sample.quality.name,
-                rawResponse: Value<String?>(sample.rawResponse),
-                sequence: sample.sequence,
-              ),
-            )
-            .toList(growable: false),
-      );
+    await transaction(() async {
+      await batch((batch) {
+        batch.insertAll(
+          telemetrySamples,
+          samples
+              .map(
+                (sample) => TelemetrySamplesCompanion.insert(
+                  sessionId: sessionId,
+                  signalId: sample.signalId,
+                  value: Value<double?>(sample.value),
+                  unit: sample.unit,
+                  timestamp: sample.timestamp,
+                  source: sample.source.name,
+                  quality: sample.quality.name,
+                  rawResponse: Value<String?>(sample.rawResponse),
+                  sequence: sample.sequence,
+                ),
+              )
+              .toList(growable: false),
+        );
+      });
+      final updated =
+          await (update(
+            driveSessions,
+          )..where((row) => row.id.equals(sessionId))).write(
+            DriveSessionsCompanion.custom(
+              sampleCount:
+                  driveSessions.sampleCount + Variable<int>(samples.length),
+            ),
+          );
+      if (updated != 1) {
+        throw StateError('Cannot append samples to a missing drive session');
+      }
     });
-    await (update(
-      driveSessions,
-    )..where((row) => row.id.equals(sessionId))).write(
-      DriveSessionsCompanion.custom(
-        sampleCount: driveSessions.sampleCount + Variable<int>(samples.length),
-      ),
-    );
   }
 
   Future<void> finishDriveSession(String sessionId, DateTime endedAt) async {

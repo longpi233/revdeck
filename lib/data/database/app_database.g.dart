@@ -2127,6 +2127,276 @@ class DashboardLayoutsCompanion extends UpdateCompanion<DashboardLayout> {
   }
 }
 
+class $DashboardLibrariesTable extends DashboardLibraries
+    with TableInfo<$DashboardLibrariesTable, DashboardLibrary> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DashboardLibrariesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, payloadJson, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'dashboard_libraries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DashboardLibrary> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DashboardLibrary map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DashboardLibrary(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DashboardLibrariesTable createAlias(String alias) {
+    return $DashboardLibrariesTable(attachedDatabase, alias);
+  }
+}
+
+class DashboardLibrary extends DataClass
+    implements Insertable<DashboardLibrary> {
+  final String id;
+  final String payloadJson;
+  final DateTime updatedAt;
+  const DashboardLibrary({
+    required this.id,
+    required this.payloadJson,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DashboardLibrariesCompanion toCompanion(bool nullToAbsent) {
+    return DashboardLibrariesCompanion(
+      id: Value(id),
+      payloadJson: Value(payloadJson),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DashboardLibrary.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DashboardLibrary(
+      id: serializer.fromJson<String>(json['id']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DashboardLibrary copyWith({
+    String? id,
+    String? payloadJson,
+    DateTime? updatedAt,
+  }) => DashboardLibrary(
+    id: id ?? this.id,
+    payloadJson: payloadJson ?? this.payloadJson,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DashboardLibrary copyWithCompanion(DashboardLibrariesCompanion data) {
+    return DashboardLibrary(
+      id: data.id.present ? data.id.value : this.id,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DashboardLibrary(')
+          ..write('id: $id, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, payloadJson, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DashboardLibrary &&
+          other.id == this.id &&
+          other.payloadJson == this.payloadJson &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DashboardLibrariesCompanion extends UpdateCompanion<DashboardLibrary> {
+  final Value<String> id;
+  final Value<String> payloadJson;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const DashboardLibrariesCompanion({
+    this.id = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DashboardLibrariesCompanion.insert({
+    required String id,
+    required String payloadJson,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       payloadJson = Value(payloadJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<DashboardLibrary> custom({
+    Expression<String>? id,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DashboardLibrariesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? payloadJson,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DashboardLibrariesCompanion(
+      id: id ?? this.id,
+      payloadJson: payloadJson ?? this.payloadJson,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DashboardLibrariesCompanion(')
+          ..write('id: $id, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AuditEventsTable extends AuditEvents
     with TableInfo<$AuditEventsTable, AuditEvent> {
   @override
@@ -2500,6 +2770,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DashboardLayoutsTable dashboardLayouts = $DashboardLayoutsTable(
     this,
   );
+  late final $DashboardLibrariesTable dashboardLibraries =
+      $DashboardLibrariesTable(this);
   late final $AuditEventsTable auditEvents = $AuditEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2511,6 +2783,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dtcRecords,
     vehicleProfiles,
     dashboardLayouts,
+    dashboardLibraries,
     auditEvents,
   ];
 }
@@ -4113,6 +4386,183 @@ typedef $$DashboardLayoutsTableProcessedTableManager =
       DashboardLayout,
       PrefetchHooks Function()
     >;
+typedef $$DashboardLibrariesTableCreateCompanionBuilder =
+    DashboardLibrariesCompanion Function({
+      required String id,
+      required String payloadJson,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DashboardLibrariesTableUpdateCompanionBuilder =
+    DashboardLibrariesCompanion Function({
+      Value<String> id,
+      Value<String> payloadJson,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DashboardLibrariesTableFilterComposer
+    extends Composer<_$AppDatabase, $DashboardLibrariesTable> {
+  $$DashboardLibrariesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DashboardLibrariesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DashboardLibrariesTable> {
+  $$DashboardLibrariesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DashboardLibrariesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DashboardLibrariesTable> {
+  $$DashboardLibrariesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DashboardLibrariesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DashboardLibrariesTable,
+          DashboardLibrary,
+          $$DashboardLibrariesTableFilterComposer,
+          $$DashboardLibrariesTableOrderingComposer,
+          $$DashboardLibrariesTableAnnotationComposer,
+          $$DashboardLibrariesTableCreateCompanionBuilder,
+          $$DashboardLibrariesTableUpdateCompanionBuilder,
+          (
+            DashboardLibrary,
+            BaseReferences<
+              _$AppDatabase,
+              $DashboardLibrariesTable,
+              DashboardLibrary
+            >,
+          ),
+          DashboardLibrary,
+          PrefetchHooks Function()
+        > {
+  $$DashboardLibrariesTableTableManager(
+    _$AppDatabase db,
+    $DashboardLibrariesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DashboardLibrariesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DashboardLibrariesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DashboardLibrariesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardLibrariesCompanion(
+                id: id,
+                payloadJson: payloadJson,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String payloadJson,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DashboardLibrariesCompanion.insert(
+                id: id,
+                payloadJson: payloadJson,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DashboardLibrariesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DashboardLibrariesTable,
+      DashboardLibrary,
+      $$DashboardLibrariesTableFilterComposer,
+      $$DashboardLibrariesTableOrderingComposer,
+      $$DashboardLibrariesTableAnnotationComposer,
+      $$DashboardLibrariesTableCreateCompanionBuilder,
+      $$DashboardLibrariesTableUpdateCompanionBuilder,
+      (
+        DashboardLibrary,
+        BaseReferences<
+          _$AppDatabase,
+          $DashboardLibrariesTable,
+          DashboardLibrary
+        >,
+      ),
+      DashboardLibrary,
+      PrefetchHooks Function()
+    >;
 typedef $$AuditEventsTableCreateCompanionBuilder =
     AuditEventsCompanion Function({
       Value<int> id,
@@ -4323,6 +4773,8 @@ class $AppDatabaseManager {
       $$VehicleProfilesTableTableManager(_db, _db.vehicleProfiles);
   $$DashboardLayoutsTableTableManager get dashboardLayouts =>
       $$DashboardLayoutsTableTableManager(_db, _db.dashboardLayouts);
+  $$DashboardLibrariesTableTableManager get dashboardLibraries =>
+      $$DashboardLibrariesTableTableManager(_db, _db.dashboardLibraries);
   $$AuditEventsTableTableManager get auditEvents =>
       $$AuditEventsTableTableManager(_db, _db.auditEvents);
 }

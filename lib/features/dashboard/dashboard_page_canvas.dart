@@ -98,6 +98,7 @@ class _DashboardPageCanvasState extends State<DashboardPageCanvas> {
                     l10n: widget.l10n,
                   );
                   return Positioned.fromRect(
+                    key: ValueKey<String>(item.id),
                     rect: rect,
                     child: _DashboardCanvasItem(
                       item: item,
@@ -109,6 +110,8 @@ class _DashboardPageCanvasState extends State<DashboardPageCanvas> {
                       selected: widget.selectedItemId == item.id,
                       onSelected: () => widget.onItemSelected?.call(item.id),
                       onLongPress: () => widget.onItemLongPress?.call(item.id),
+                      onCancelled: () =>
+                          setState(() => _draftRects.remove(item.id)),
                       onDraftChanged: (next) {
                         setState(() => _draftRects[item.id] = next);
                       },
@@ -148,6 +151,7 @@ class _DashboardCanvasItem extends StatefulWidget {
     required this.onSelected,
     required this.onLongPress,
     required this.onDraftChanged,
+    required this.onCancelled,
     required this.onMoveEnd,
     required this.onResizeEnd,
     required this.child,
@@ -163,6 +167,7 @@ class _DashboardCanvasItem extends StatefulWidget {
   final VoidCallback onSelected;
   final VoidCallback onLongPress;
   final ValueChanged<DashboardRect> onDraftChanged;
+  final VoidCallback onCancelled;
   final ValueChanged<DashboardRect> onMoveEnd;
   final ValueChanged<DashboardRect> onResizeEnd;
   final Widget child;
@@ -210,6 +215,13 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
     _latestRect = null;
   }
 
+  void _cancel() {
+    _gestureStartRect = null;
+    _latestRect = null;
+    _totalDelta = Offset.zero;
+    widget.onCancelled();
+  }
+
   void _resizeStart(DragStartDetails details) {
     if (!widget.editing || widget.item.locked) return;
     _gestureStartRect = widget.logicalRect;
@@ -255,9 +267,10 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.editing ? widget.onSelected : null,
             onLongPress: widget.onLongPress,
-            onPanStart: widget.editing ? _start : null,
-            onPanUpdate: widget.editing ? _move : null,
-            onPanEnd: widget.editing ? _moveEnd : null,
+            onPanStart: widget.editing && !widget.item.locked ? _start : null,
+            onPanUpdate: widget.editing && !widget.item.locked ? _move : null,
+            onPanEnd: widget.editing && !widget.item.locked ? _moveEnd : null,
+            onPanCancel: widget.editing && !widget.item.locked ? _cancel : null,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -299,6 +312,7 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
               onPanStart: _resizeStart,
               onPanUpdate: _resize,
               onPanEnd: _resizeEnd,
+              onPanCancel: _cancel,
               child: Container(
                 width: 30,
                 height: 30,

@@ -1,5 +1,7 @@
 # 可自定义多页面全屏仪表盘规格（Custom Dashboard Spec）
 
+> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+
 - **状态：** Draft / architecture-ready
 - **版本：** 0.2.0
 - **日期：** 2026-08-29
@@ -543,9 +545,9 @@ MVP 不允许组件包：
 ### 10.2 数据和布局稳定性
 
 - 损坏的预设不能阻止应用启动；
-- 当前 preset 无法解析时回退到内置安全预设；
+- 当前持久化项目库无法解析时显示错误与重试入口，阻止写入并保留原始字节；不得删除错误数据或自动覆盖为内置预设。只有首次无保存数据时才初始化内置项目；
 - 未知 widget type 使用占位组件并保留原 JSON，不能静默删除；
-- 组件设置错误只影响该组件；
+- 导入前校验内置组件设置；不合法则整体拒绝本次导入，不部分覆盖旧项目。未知类型保留数据并使用占位；更细粒度的只读损坏项目隔离/修复是后续能力；
 - 页面 validator 和 migration 必须有单元测试与 golden fixtures。
 
 ### 10.3 驾驶安全
@@ -621,7 +623,7 @@ DashboardEditorController
 2. 设计 schema v2 与 v1 → v2 migration；
 3. 增加 `GridPolicy`（`sizingMode`、目标密度/固定 dp、`cellShape`、`centering`、`gap`）、`designSpace`、`zIndex`、`style`、`visibility` 字段；
 4. 建立 validator、默认值和 unknown widget placeholder；
-5. 增加 preset repository，先使用本地 JSON/SharedPreferences，后续切 Drift。
+5. preset repository 已迁入 Drift schema 2；SharedPreferences 仅用于一次性迁移并保留原数据。
 
 ### Phase B：全屏运行时和多页面
 
@@ -715,3 +717,13 @@ DashboardEditorController
 8. 是否在 Phase D 同时加入 fl_chart，还是先实现轻量 sparkline CustomPainter。
 
 在这些问题没有明确决定前，建议默认采用：`adaptive_target_density`、短边目标约 `80` 个正方形 cell、`symmetric_clip` 居中策略、不循环、允许显式分层重叠、local grid、声明式 primitive-only、系统返回可用、preset 自带页面级主题、sparkline 使用自绘轻量实现。`columns` / `rows` 只在运行时派生，不能再把 `80 × 40` 当作固定设备网格。
+## 2026-09-05：本轮落地合同与边界
+
+- `/dashboard` 是项目管理入口；`/dashboard/runtime` 是运行界面；`/dashboard/editor` 为直接进入编辑模式的兼容路由，与运行界面共用 `DashboardRuntimeScreen`/`DashboardPageCanvas`，不是独立缩放预览。
+- 系统返回和工具栏退出均走同一未保存确认流程；不允许退出后残留全局编辑状态。保存失败或保存期间产生新修改时不退出。页面删除/撤销后同步实际可见页与 activePageId，标题页码不能写死为 1。
+- 编辑中对组件的显示名称/数值/单位可以独立配置；名称与数据绑定不同，单位覆盖只是文字覆盖，不做自动换算。不新增整个组件的显示/隐藏按钮，也不提供“重置仪表盘”；“恢复”专指回到本次编辑最后一次成功保存的快照。
+- 格子尺寸使用逻辑像素 dp，横纵方向共享同一个 cellSize；运行时行列由视口派生，居中余量或裁切左右/上下分别相等。`designSpace` 的 80 x 40 仅用于历史迁移描述，绝不是设备实际网格。视口小于一个完整单元时，只能保留居中的单元并裁切，不承诺不可能的完全可见。
+- JSON 文本导入最多 2 MiB；解析后检查最多 100000 个节点、40 层 JSON 嵌套；每个 preset 最多 32 页、2048 个含子组件的 item、组合深度 8，坐标/跨度每个分量不超过 10000。设置数值须有限、max > min、precision 为 0..6 整数、警报上下界有序。文本导入限制不是整个数据库文件容量限制。
+- 本轮只约束已知 settings 字段、几何和结构；扩展字段不被删除。完整 style schema、第三方包资源预算、签名与加载器尚未实现。
+- 组合仪表当前是模板选择，不是无限嵌套编辑器。下一步先引入“模板 -> 数据槽位 -> 样式参数”二级编辑，保留用户选择成套仪表样式的交互；不要先要求用户理解 children JSON。
+- 布局错误不应阻止应用其他模块打开；错误库禁止写入。后续应提供原始错误数据的显式导出/修复界面，本轮仅保留存储字节与重试，不声称可自动修复。

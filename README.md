@@ -2,7 +2,7 @@
 
 Android-first automotive dashboard built with Flutter + Material 3 visual primitives, a Fluent-inspired token layer, and a provider-based OBD/navigation architecture.
 
-> The repository currently contains an implementation-ready product/engineering specification. Start with the contracts in `docs/PROJECT_SPEC.md`; do not bind the UI directly to one ELM327 clone or navigation app.
+> This repository contains a runnable simulator-backed Flutter app and a product/engineering specification. Read `docs/AUDIT_2026-09-05.md` for verified implementation status, and `docs/PROJECT_SPEC.md` for target contracts. Real OBD and external navigation integration are not yet implemented; do not bind the UI directly to one adapter or navigation app.
 
 ## Product direction
 
@@ -10,7 +10,7 @@ Android-first automotive dashboard built with Flutter + Material 3 visual primit
 - **Vehicle link:** Bluetooth Classic SPP first, Wi-Fi TCP second, USB serial third; BLE only for adapters with a documented GATT profile.
 - **UI:** Material 3 component/accessibility foundation with Fluent-like depth, acrylic surfaces, restrained motion, and high-contrast dashboard tokens.
 - **Core:** connect, discover capabilities, read/normalize data, display, record/export logs, read/clear DTCs, import vehicle profiles, compose dashboards.
-- **Navigation:** provider abstraction. Prefer an official embedded Android navigation SDK for reliable turn state; external-app observation is optional and must not depend on undocumented broadcasts.
+- **Navigation:** provider abstraction. Observe the official/validated AMap car-navigation integration when available; do not replace the external-app observation goal with embedded navigation in the MVP, and do not depend on undocumented broadcasts.
 - **Advanced control:** CAN write/control is outside MVP and requires a separate safety/security review.
 
 ## Documentation
@@ -21,6 +21,7 @@ Android-first automotive dashboard built with Flutter + Material 3 visual primit
 - [Roadmap and release gates](docs/ROADMAP.md)
 - [Migration status](docs/MIGRATION_STATUS.md)
 - [Custom dashboard specification](docs/CUSTOM_DASHBOARD_SPEC.md)
+- [Implementation audit and next steps (2026-09-05)](docs/AUDIT_2026-09-05.md)
 
 ## First implementation slice
 
@@ -45,7 +46,7 @@ The planned app defaults to the system locale and supports an in-app override fo
 
 ## Current scaffold
 
-The Flutter Android shell is now initialized. It includes Material 3 + Fluent-inspired theme tokens, generated localization resources, a simulator telemetry stream, connection state UI, diagnostics/recordings placeholders, a typed Android transport bridge boundary, Drift session persistence, a centralized permission service, and unit/widget/database tests. Real Bluetooth/Wi-Fi/USB OBD transport providers remain on the roadmap.
+The Flutter Android shell is initialized. It includes Material 3 + Fluent-inspired theme tokens, generated localization resources, a simulator telemetry stream, full-screen multi-page dashboard runtime/editing, project management, bounded preset validation, Drift session/library persistence, a centralized permission service, lifecycle-safe connection/locale controllers, and unit/widget/database regression tests. Real Bluetooth/Wi-Fi/USB OBD transport, ELM parsing, recording closure, DTC, and validated AMap observation remain on the roadmap; simulator data must not be treated as real vehicle support.
 
 
 - [Open-source dependency recommendations](docs/OPEN_SOURCE_STACK.md)

@@ -511,4 +511,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertMaximum => 'Alert maximum';
+
+  @override
+  String get invalidDashboardSettings =>
+      'Enter finite numbers, maximum greater than minimum, ordered alert bounds, and an integer precision from 0 to 6.';
+
+  @override
+  String get dashboardLoadFailed =>
+      'Cannot read dashboard projects. Original data is preserved; editing is disabled. Retry after resolving the storage issue.';
+
+  @override
+  String get dashboardWriteFailed =>
+      'Dashboard changes have not been saved. Retry before leaving the app.';
+
+  @override
+  String get retryDashboardStorage => 'Retry';
 }

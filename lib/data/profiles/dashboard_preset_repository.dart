@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_validator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DashboardPresetLibrary {
@@ -24,23 +26,37 @@ class DashboardPresetLibrary {
     'presets': presets.map((preset) => preset.toJson()).toList(growable: false),
   };
 
-  factory DashboardPresetLibrary.fromJson(Map<String, dynamic> json) {
-    final presets = (json['presets'] as List<dynamic>? ?? const <dynamic>[])
-        .whereType<Map<String, dynamic>>()
-        .map(DashboardPreset.fromJson)
-        .toList(growable: false);
+  void validate() {
     if (presets.isEmpty) {
-      final demo = DashboardPreset.demo();
-      return DashboardPresetLibrary(
-        presets: <DashboardPreset>[demo],
-        activePresetId: demo.id,
-      );
+      throw const FormatException('Library must contain at least one project');
     }
-    final requested = json['activePresetId'] as String?;
-    final activeId = presets.any((preset) => preset.id == requested)
-        ? requested!
-        : presets.first.id;
-    return DashboardPresetLibrary(presets: presets, activePresetId: activeId);
+    final ids = <String>{};
+    for (final preset in presets) {
+      if (!ids.add(preset.id)) {
+        throw const FormatException('Duplicate dashboard project id');
+      }
+      final result = const DashboardPresetValidator().validate(preset);
+      if (!result.isValid) throw FormatException(result.errors.join('; '));
+    }
+    if (!ids.contains(activePresetId)) {
+      throw const FormatException('Invalid active dashboard project');
+    }
+  }
+
+  factory DashboardPresetLibrary.fromJson(Map<String, dynamic> json) {
+    if (json['schemaVersion'] != 1) {
+      throw const FormatException('Unsupported library schema version');
+    }
+    final library = DashboardPresetLibrary(
+      presets: (json['presets'] as List<dynamic>)
+          .map(
+            (value) => DashboardPreset.fromJson(value as Map<String, dynamic>),
+          )
+          .toList(growable: false),
+      activePresetId: json['activePresetId'] as String,
+    );
+    library.validate();
+    return library;
   }
 }
 
@@ -68,29 +84,24 @@ class LocalDashboardPresetRepository implements DashboardPresetRepository {
   Future<DashboardPresetLibrary> loadLibrary() async {
     final prefs = await _prefs();
     final savedLibrary = prefs.getString(_libraryStorageKey);
-    if (savedLibrary != null && savedLibrary.isNotEmpty) {
-      try {
-        return DashboardPresetLibrary.fromJson(
-          jsonDecode(savedLibrary) as Map<String, dynamic>,
-        );
-      } on Object {
-        await prefs.remove(_libraryStorageKey);
-      }
+    if (savedLibrary != null) {
+      // Never delete unreadable user data or replace it with a demo. The UI
+      // blocks mutations and allows retry while the original bytes survive.
+      return DashboardPresetLibrary.fromJson(
+        jsonDecode(savedLibrary) as Map<String, dynamic>,
+      );
     }
 
     final legacy = prefs.getString(_legacyStorageKey);
-    if (legacy != null && legacy.isNotEmpty) {
-      try {
-        final preset = DashboardPreset.fromJsonString(legacy);
-        final library = DashboardPresetLibrary(
-          presets: <DashboardPreset>[preset],
-          activePresetId: preset.id,
-        );
-        await saveLibrary(library);
-        return library;
-      } on Object {
-        await prefs.remove(_legacyStorageKey);
-      }
+    if (legacy != null) {
+      final preset = DashboardPreset.fromJsonString(legacy);
+      final library = DashboardPresetLibrary(
+        presets: <DashboardPreset>[preset],
+        activePresetId: preset.id,
+      );
+      library.validate();
+      await saveLibrary(library);
+      return library;
     }
 
     try {
@@ -100,9 +111,9 @@ class LocalDashboardPresetRepository implements DashboardPresetRepository {
         presets: <DashboardPreset>[preset],
         activePresetId: preset.id,
       );
-      await saveLibrary(library);
+      library.validate();
       return library;
-    } on Object {
+    } on FlutterError {
       final preset = DashboardPreset.demo();
       return DashboardPresetLibrary(
         presets: <DashboardPreset>[preset],
@@ -113,8 +124,12 @@ class LocalDashboardPresetRepository implements DashboardPresetRepository {
 
   @override
   Future<void> saveLibrary(DashboardPresetLibrary library) async {
+    library.validate();
+    final payload = jsonEncode(library.toJson());
     final prefs = await _prefs();
-    await prefs.setString(_libraryStorageKey, jsonEncode(library.toJson()));
+    if (!await prefs.setString(_libraryStorageKey, payload)) {
+      throw StateError('Dashboard library write was rejected');
+    }
   }
 
   @override

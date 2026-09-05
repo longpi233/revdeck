@@ -394,5 +394,9 @@
   "alertEnabled": "越界警报",
   "alertDescription": "当数值超出设定区间时使用警告色提醒。",
   "alertMinimum": "警报下限",
-  "alertMaximum": "警报上限"
+  "alertMaximum": "警报上限",
+  "invalidDashboardSettings": "请输入有限数值，确保最大值大于最小值、警报下限不大于上限，小数位数为 0–6 的整数。",
+  "dashboardLoadFailed": "无法读取仪表项目。原始数据已保留，暂时禁止修改；排除存储问题后请重试。",
+  "dashboardWriteFailed": "仪表修改尚未保存成功。请在关闭应用前重试。",
+  "retryDashboardStorage": "重试"
 }

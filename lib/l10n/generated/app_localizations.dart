@@ -1058,6 +1058,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alert maximum'**
   String get alertMaximum;
+
+  /// Dashboard validation and persistence error feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter finite numbers, maximum greater than minimum, ordered alert bounds, and an integer precision from 0 to 6.'**
+  String get invalidDashboardSettings;
+
+  /// Dashboard validation and persistence error feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read dashboard projects. Original data is preserved; editing is disabled. Retry after resolving the storage issue.'**
+  String get dashboardLoadFailed;
+
+  /// Dashboard validation and persistence error feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard changes have not been saved. Retry before leaving the app.'**
+  String get dashboardWriteFailed;
+
+  /// Dashboard validation and persistence error feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryDashboardStorage;
 }
 
 class _AppLocalizationsDelegate

@@ -247,10 +247,7 @@ class DashboardDeck {
   DashboardDeck copyWith({List<DashboardPage>? pages, String? activePageId}) {
     final nextPages = pages ?? this.pages;
     final nextActive = activePageId ?? this.activePageId;
-    final validActive = nextPages.any((page) => page.id == nextActive)
-        ? nextActive
-        : nextPages.first.id;
-    return DashboardDeck(pages: nextPages, activePageId: validActive);
+    return DashboardDeck(pages: nextPages, activePageId: nextActive);
   }
 }
 
@@ -325,21 +322,29 @@ class DashboardPreset {
   String toJsonString() => jsonEncode(toJson());
 
   factory DashboardPreset.fromJsonString(String source) {
-    return DashboardPreset.fromJson(jsonDecode(source) as Map<String, dynamic>);
+    if (utf8.encode(source).length > 2 * 1024 * 1024) {
+      throw const FormatException('Dashboard JSON exceeds 2 MiB');
+    }
+    final decoded = jsonDecode(source);
+    _checkJsonBudget(decoded);
+    return DashboardPreset.fromJson(decoded as Map<String, dynamic>);
   }
 
   factory DashboardPreset.fromJson(Map<String, dynamic> json) {
     final version = (json['schemaVersion'] as num?)?.toInt() ?? 1;
-    if (version < 2 || json['pages'] == null) {
+    _checkJsonBudget(json);
+    if (version != 1 && version != 2) {
+      throw const FormatException('Unsupported dashboard schema version');
+    }
+    if (version == 1) {
       return DashboardPreset.migrateV1(DashboardLayout.fromJson(json));
     }
 
     final pages = (json['pages'] as List<dynamic>? ?? const <dynamic>[])
         .map((page) => DashboardPage.fromJson(page as Map<String, dynamic>))
         .toList(growable: false);
-    final safePages = pages.isEmpty
-        ? <DashboardPage>[DashboardPage(id: 'main', name: 'Main', order: 0)]
-        : pages;
+    if (pages.isEmpty) throw const FormatException('Preset has no pages');
+    final safePages = pages;
     final activePageId = json['activePageId'] as String? ?? safePages.first.id;
     return DashboardPreset(
       schemaVersion: version,
@@ -349,12 +354,7 @@ class DashboardPreset {
       source: json['source'] as String? ?? 'bundled',
       grid: DashboardGridPolicy.fromJson(json['grid'] as Map<String, dynamic>?),
       theme: DashboardTheme.fromJson(json['theme']),
-      deck: DashboardDeck(
-        pages: safePages,
-        activePageId: safePages.any((page) => page.id == activePageId)
-            ? activePageId
-            : safePages.first.id,
-      ),
+      deck: DashboardDeck(pages: safePages, activePageId: activePageId),
     );
   }
 
@@ -494,4 +494,26 @@ class DashboardPreset {
       ),
     );
   }
+}
+
+// Bound traversal before recursive component normalization. Unknown component
+// payloads are kept intact, but cannot consume unbounded nesting or nodes.
+void _checkJsonBudget(Object? root) {
+  var nodes = 0;
+  void visit(Object? node, int depth) {
+    if (++nodes > 100000 || depth > 40) {
+      throw const FormatException('Dashboard JSON complexity limit exceeded');
+    }
+    if (node is Map) {
+      for (final value in node.values) {
+        visit(value, depth + 1);
+      }
+    } else if (node is List) {
+      for (final value in node) {
+        visit(value, depth + 1);
+      }
+    }
+  }
+
+  visit(root, 0);
 }

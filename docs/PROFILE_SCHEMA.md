@@ -1,5 +1,7 @@
 # Vehicle profile and dashboard schema
 
+> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+
 ## 1. Profile goals
 
 Profile 描述如何发现、请求和解码车辆信号；它是数据，不是插件程序。

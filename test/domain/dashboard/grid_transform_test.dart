@@ -80,7 +80,7 @@ void main() {
     expect(metrics.origin.dx, lessThan(0));
 
     final result = transform.clampRect(
-      const DashboardRect(x: 0, y: 0, w: 3, h: 3),
+      const DashboardRect(x: 0, y: 0, w: 999, h: 999),
       metrics,
       keepFullyVisible: true,
     );

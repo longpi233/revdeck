@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
@@ -27,6 +28,10 @@ class DashboardPresetController extends ChangeNotifier {
   bool _isSaving = false;
   bool _hasUnsavedChanges = false;
   Object? _error;
+  Future<void> _persistTail = Future<void>.value();
+  bool _disposed = false;
+  bool _loaded = false;
+  int _pendingWrites = 0;
 
   List<DashboardPreset> get projects => List.unmodifiable(_projects);
   String get activeProjectId => _activeProjectId;
@@ -36,34 +41,61 @@ class DashboardPresetController extends ChangeNotifier {
   );
   DashboardPage get activePage => preset.activePage;
   bool get isLoading => _isLoading;
-  bool get isSaving => _isSaving;
+  bool get isSaving => _isSaving || _pendingWrites > 0;
+  bool get isLoaded => _loaded;
   bool get isEditing => _editingSnapshot != null;
   bool get hasUnsavedChanges => _hasUnsavedChanges;
   Object? get error => _error;
   bool get canUndo => _undoStack.isNotEmpty;
   bool get canRedo => _redoStack.isNotEmpty;
 
+  void _notifyListenersSafely() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   Future<void> load() async {
-    if (_isLoading) return;
+    if (_isLoading || _disposed || isEditing || isSaving) return;
     _isLoading = true;
+    _loaded = false;
     _error = null;
-    notifyListeners();
+    _notifyListenersSafely();
     try {
       final library = await _repository.loadLibrary();
+      if (_disposed) return;
+      library.validate();
       _projects = library.presets.map(_normalizeLegacyFlags).toList();
       _activeProjectId =
           _projects.any((preset) => preset.id == library.activePresetId)
           ? library.activePresetId
           : _projects.first.id;
+      _undoStack.clear();
+      _redoStack.clear();
+      _loaded = true;
     } on Object catch (error) {
       _error = error;
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notifyListenersSafely();
+    }
+  }
+
+  void _requireReady({bool managingProjects = false}) {
+    if (_disposed || !_loaded) {
+      throw StateError('Dashboard library is not ready; retry loading first.');
+    }
+    if (managingProjects && isEditing) {
+      throw StateError('Finish the edit session before managing projects.');
     }
   }
 
   void selectProject(String projectId) {
+    _requireReady(managingProjects: true);
     if (!_projects.any((project) => project.id == projectId) ||
         projectId == _activeProjectId) {
       return;
@@ -73,23 +105,25 @@ class DashboardPresetController extends ChangeNotifier {
     _hasUnsavedChanges = false;
     _undoStack.clear();
     _redoStack.clear();
-    notifyListeners();
-    unawaited(_persistLibrary());
+    _notifyListenersSafely();
+    _schedulePersist();
   }
 
   String createProject(String name) {
+    _requireReady(managingProjects: true);
     final id = 'dashboard-${DateTime.now().microsecondsSinceEpoch}';
     final project = _blankPreset(id: id, name: name.trim());
     _projects = <DashboardPreset>[..._projects, project];
     _activeProjectId = id;
     _undoStack.clear();
     _redoStack.clear();
-    notifyListeners();
-    unawaited(_persistLibrary());
+    _notifyListenersSafely();
+    _schedulePersist();
     return id;
   }
 
   void renameProject(String projectId, String name) {
+    _requireReady(managingProjects: true);
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
     _projects = _projects
@@ -99,11 +133,12 @@ class DashboardPresetController extends ChangeNotifier {
               : project,
         )
         .toList(growable: false);
-    notifyListeners();
-    unawaited(_persistLibrary());
+    _notifyListenersSafely();
+    _schedulePersist();
   }
 
   void deleteProject(String projectId) {
+    _requireReady(managingProjects: true);
     if (!_projects.any((project) => project.id == projectId)) return;
     final remaining = _projects
         .where((project) => project.id != projectId)
@@ -123,8 +158,8 @@ class DashboardPresetController extends ChangeNotifier {
     _hasUnsavedChanges = false;
     _undoStack.clear();
     _redoStack.clear();
-    notifyListeners();
-    unawaited(_persistLibrary());
+    _notifyListenersSafely();
+    _schedulePersist();
   }
 
   String exportProjectJson(String projectId) {
@@ -138,12 +173,13 @@ class DashboardPresetController extends ChangeNotifier {
   String exportJson() => preset.toJsonString();
 
   String? importProjectJson(String source) {
+    _requireReady(managingProjects: true);
     try {
       var imported = DashboardPreset.fromJsonString(source);
       final validation = _validator.validate(imported);
       if (!validation.isValid) {
         _error = FormatException(validation.errors.join('; '));
-        notifyListeners();
+        _notifyListenersSafely();
         return null;
       }
       if (_projects.any((project) => project.id == imported.id)) {
@@ -151,16 +187,19 @@ class DashboardPresetController extends ChangeNotifier {
           id: '${imported.id}-${DateTime.now().microsecondsSinceEpoch}',
         );
       }
-      imported = imported.copyWith(source: 'imported');
+      imported = _normalizeLegacyFlags(imported.copyWith(source: 'imported'));
+      _undoStack.clear();
+      _redoStack.clear();
+      _hasUnsavedChanges = false;
       _projects = <DashboardPreset>[..._projects, imported];
       _activeProjectId = imported.id;
       _error = null;
-      notifyListeners();
-      unawaited(_persistLibrary());
+      _notifyListenersSafely();
+      _schedulePersist();
       return imported.id;
     } on Object catch (error) {
       _error = error;
-      notifyListeners();
+      _notifyListenersSafely();
       return null;
     }
   }
@@ -171,7 +210,7 @@ class DashboardPresetController extends ChangeNotifier {
       final validation = _validator.validate(imported);
       if (!validation.isValid) {
         _error = FormatException(validation.errors.join('; '));
-        notifyListeners();
+        _notifyListenersSafely();
         return false;
       }
       _commit(imported.copyWith(id: preset.id, name: preset.name));
@@ -179,7 +218,7 @@ class DashboardPresetController extends ChangeNotifier {
       return true;
     } on Object catch (error) {
       _error = error;
-      notifyListeners();
+      _notifyListenersSafely();
       return false;
     }
   }
@@ -189,53 +228,69 @@ class DashboardPresetController extends ChangeNotifier {
   }
 
   void beginEditing() {
+    _requireReady();
     if (isEditing) return;
     _editingSnapshot = preset;
     _hasUnsavedChanges = false;
     _undoStack.clear();
     _redoStack.clear();
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   Future<bool> saveEditing() async {
-    final validation = _validator.validate(preset);
+    _requireReady();
+    if (!isEditing || _isSaving) return false;
+    final savedPreset = DashboardPreset.fromJsonString(preset.toJsonString());
+    final validation = _validator.validate(savedPreset);
     if (!validation.isValid) {
       _error = FormatException(validation.errors.join('; '));
-      notifyListeners();
+      _notifyListenersSafely();
       return false;
     }
     _isSaving = true;
-    notifyListeners();
+    _notifyListenersSafely();
     try {
       await _persistLibrary();
-      _editingSnapshot = preset;
-      _hasUnsavedChanges = false;
-      _error = null;
+      if (_disposed) return false;
+      // Only acknowledge the snapshot actually sent to the repository.
+      // Dragging or editing while the write is pending must remain dirty.
+      _editingSnapshot = savedPreset;
+      _refreshDirtyState();
       return true;
-    } on Object catch (error) {
-      _error = error;
-      return false;
+    } on Object catch (_) {
+      return false; // _persistLibrary records the error for the UI.
     } finally {
       _isSaving = false;
-      notifyListeners();
+      _notifyListenersSafely();
     }
   }
 
+  void _refreshDirtyState() {
+    Map<String, dynamic> content(DashboardPreset value) => value.toJson()
+      ..remove('activePageId')
+      ..remove('source');
+    _hasUnsavedChanges =
+        _editingSnapshot != null &&
+        jsonEncode(content(preset)) != jsonEncode(content(_editingSnapshot!));
+  }
+
   void restoreEditingSnapshot() {
+    if (_disposed || _isSaving) return;
     final snapshot = _editingSnapshot;
     if (snapshot == null) return;
     _replaceActivePreset(snapshot);
     _undoStack.clear();
     _redoStack.clear();
     _hasUnsavedChanges = false;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   Future<bool> finishEditing({required bool saveChanges}) async {
+    if (_disposed || _isSaving) return false;
     if (!isEditing) return true;
     if (saveChanges) {
       final saved = await saveEditing();
-      if (!saved) return false;
+      if (!saved || _hasUnsavedChanges) return false;
     } else {
       restoreEditingSnapshot();
     }
@@ -243,11 +298,12 @@ class DashboardPresetController extends ChangeNotifier {
     _hasUnsavedChanges = false;
     _undoStack.clear();
     _redoStack.clear();
-    notifyListeners();
+    _notifyListenersSafely();
     return true;
   }
 
   void setActivePage(String pageId) {
+    _requireReady();
     if (!preset.pages.any((page) => page.id == pageId) ||
         pageId == preset.activePageId) {
       return;
@@ -255,8 +311,8 @@ class DashboardPresetController extends ChangeNotifier {
     _replaceActivePreset(
       preset.copyWithPages(preset.pages, activePageId: pageId),
     );
-    notifyListeners();
-    if (!isEditing) unawaited(_persistLibrary());
+    _notifyListenersSafely();
+    if (!isEditing) _schedulePersist();
   }
 
   void renameActivePage(String name) => renamePage(activePage.id, name);
@@ -397,8 +453,13 @@ class DashboardPresetController extends ChangeNotifier {
     final item = _findItem(itemId);
     if (item == null) return null;
     final id = '${item.id}-copy-${DateTime.now().microsecondsSinceEpoch}';
+    DashboardItem cloneChild(DashboardItem child) => child.copyWith(
+      id: '$id/${child.id}',
+      children: child.children.map(cloneChild).toList(growable: false),
+    );
     final copy = item.copyWith(
       id: id,
+      children: item.children.map(cloneChild).toList(growable: false),
       rect: item.rect.copyWith(x: item.rect.x + 2, y: item.rect.y + 2),
       zIndex: activePage.items.length,
       visible: true,
@@ -411,41 +472,31 @@ class DashboardPresetController extends ChangeNotifier {
     if (_undoStack.isEmpty) return;
     _redoStack.add(preset);
     _replaceActivePreset(_undoStack.removeLast());
-    _hasUnsavedChanges = isEditing;
-    notifyListeners();
-    if (!isEditing) unawaited(_persistLibrary());
+    _refreshDirtyState();
+    _notifyListenersSafely();
+    if (!isEditing) _schedulePersist();
   }
 
   void redo() {
     if (_redoStack.isEmpty) return;
     _undoStack.add(preset);
     _replaceActivePreset(_redoStack.removeLast());
-    _hasUnsavedChanges = isEditing;
-    notifyListeners();
-    if (!isEditing) unawaited(_persistLibrary());
+    _refreshDirtyState();
+    _notifyListenersSafely();
+    if (!isEditing) _schedulePersist();
   }
 
   Future<void> save() async {
+    _requireReady();
     if (isEditing) {
       await saveEditing();
-      return;
+    } else {
+      try {
+        await _persistLibrary();
+      } on Object catch (_) {
+        // Error is exposed to the project management screen, not unhandled.
+      }
     }
-    _isSaving = true;
-    notifyListeners();
-    try {
-      await _persistLibrary();
-      _error = null;
-    } on Object catch (error) {
-      _error = error;
-    } finally {
-      _isSaving = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> reset() async {
-    _commit(DashboardPreset.demo().copyWith(id: preset.id, name: preset.name));
-    await save();
   }
 
   DashboardItem? _findItem(String itemId) {
@@ -471,14 +522,21 @@ class DashboardPresetController extends ChangeNotifier {
   }
 
   void _commit(DashboardPreset next) {
+    _requireReady();
+    final validation = _validator.validate(next);
+    if (!validation.isValid) {
+      _error = FormatException(validation.errors.join('; '));
+      _notifyListenersSafely();
+      return;
+    }
     if (next.toJsonString() == preset.toJsonString()) return;
     _undoStack.add(preset);
     if (_undoStack.length > 50) _undoStack.removeAt(0);
     _redoStack.clear();
     _replaceActivePreset(next.copyWith(source: 'user'));
-    _hasUnsavedChanges = isEditing;
-    notifyListeners();
-    if (!isEditing) unawaited(_persistLibrary());
+    _refreshDirtyState();
+    _notifyListenersSafely();
+    if (!isEditing) _schedulePersist();
   }
 
   void _replaceActivePreset(DashboardPreset next) {
@@ -487,13 +545,48 @@ class DashboardPresetController extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  void _schedulePersist() {
+    unawaited(_persistLibrary().then<void>((_) {}, onError: (_, __) {}));
+  }
+
   Future<void> _persistLibrary() async {
-    await _repository.saveLibrary(
-      DashboardPresetLibrary(
-        presets: _projects,
-        activePresetId: _activeProjectId,
-      ),
-    );
+    _requireReady();
+    // Deep copy before queuing: neither later edits nor callers' mutable maps
+    // can alter the content of an already requested save.
+    late final DashboardPresetLibrary snapshot;
+    try {
+      snapshot = DashboardPresetLibrary.fromJson(
+        jsonDecode(
+              jsonEncode(
+                DashboardPresetLibrary(
+                  presets: _projects,
+                  activePresetId: _activeProjectId,
+                ).toJson(),
+              ),
+            )
+            as Map<String, dynamic>,
+      );
+    } on Object catch (error) {
+      if (!_disposed) _error = error;
+      _notifyListenersSafely();
+      rethrow;
+    }
+    _pendingWrites++;
+    _notifyListenersSafely();
+    final operation = _persistTail.then<void>((_) async {
+      try {
+        await _repository.saveLibrary(snapshot);
+        if (!_disposed) _error = null;
+      } on Object catch (error) {
+        if (!_disposed) _error = error;
+        rethrow;
+      } finally {
+        _pendingWrites--;
+        _notifyListenersSafely();
+      }
+    });
+    _persistTail = operation.then<void>((_) {}, onError: (_, __) {});
+    await operation;
   }
 
   DashboardPreset _normalizeLegacyFlags(DashboardPreset source) {

@@ -6,6 +6,9 @@ import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 class TelemetryController extends ChangeNotifier {
   TelemetryController(this._source) {
     _subscription = _source.samples.listen((sample) {
+      if (sample.value != null && !sample.value!.isFinite) {
+        sample = sample.copyWith(value: null);
+      }
       _latest[sample.signalId] = sample;
       if (sample.value != null) {
         final values = _history.putIfAbsent(sample.signalId, () => <double>[]);

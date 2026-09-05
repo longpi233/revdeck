@@ -425,11 +425,17 @@ class _BarWidget extends StatelessWidget {
                 else
                   const Spacer(),
                 if (contextData.showValue)
-                  Text(
-                    reading,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w800,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        reading,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -439,7 +445,7 @@ class _BarWidget extends StatelessWidget {
       );
     }
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
           children: <Widget>[
@@ -455,9 +461,15 @@ class _BarWidget extends StatelessWidget {
             else
               const Spacer(),
             if (contextData.showValue)
-              Text(
-                reading,
-                style: theme.textTheme.bodySmall?.copyWith(color: color),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    reading,
+                    style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  ),
+                ),
               ),
           ],
         ),
@@ -510,6 +522,7 @@ class _BarWidget extends StatelessWidget {
       );
     }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (contextData.showName)
           Text(
@@ -543,7 +556,10 @@ class _SparklineWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final history = contextData.historyForSlot('value');
+    final history = contextData
+        .historyForSlot('value')
+        .where((v) => v.isFinite)
+        .toList(growable: false);
     final sample = contextData.sampleFor('value');
     final configuredMin = _number(contextData.item.settings['min'], 0);
     final configuredMax = _number(contextData.item.settings['max'], 100);
@@ -614,11 +630,17 @@ class _SparklineWidget extends StatelessWidget {
                       else
                         const Spacer(),
                       if (contextData.showValue)
-                        Text(
-                          valueText,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: color,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              valueText,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                     ],
@@ -1370,12 +1392,13 @@ class _BentBarPainter extends CustomPainter {
 }
 
 double _number(Object? value, double fallback) =>
-    value is num ? value.toDouble() : fallback;
+    value is num && value.isFinite ? value.toDouble() : fallback;
 
-double? _numberOrNull(Object? value) => value is num ? value.toDouble() : null;
+double? _numberOrNull(Object? value) =>
+    value is num && value.isFinite ? value.toDouble() : null;
 
 int _integer(Object? value, int fallback) =>
-    value is num ? value.toInt().clamp(0, 6) : fallback;
+    value is num && value.isFinite ? value.toInt().clamp(0, 6) : fallback;
 
 Color _parseColor(Object? value, Color fallback) {
   if (value is! String) return fallback;

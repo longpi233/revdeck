@@ -1,5 +1,7 @@
 # Architecture and implementation design
 
+> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+
 ## 1. Recommended repository layout
 
 ```text
@@ -32,7 +34,7 @@
 └─ tool/                            # schema generation, fixtures, transcript tools
 ```
 
-`domain/` 必须不依赖 Flutter；`features/` 依赖 domain interface，不直接依赖 Kotlin 实现。
+目标约束：`domain/` 不依赖 Flutter；`features/` 依赖 domain interface，不直接依赖 Kotlin 实现。当前例外：`domain/dashboard/grid_transform.dart` 使用 `dart:ui` 与 Flutter foundation，且 controller 依赖 feature catalog；后续应将坐标适配层移到 presentation、把纯默认值/信号目录下沉到 domain，不在本轮为满足目录形状而大规模搬迁。
 
 ## 2. Runtime components
 
@@ -289,7 +291,7 @@ The localization rules, ARB conventions, profile fallback chain, testing matrix,
 - 已采用 `go_router` 的 `StatefulShellRoute.indexedStack`，页面状态不会再由手写的整数索引管理；
 - 语言偏好通过 `LocalePreferenceStore` 抽象实现，生产实现使用官方 `SharedPreferencesAsync`，测试/预览环境在插件未注册时使用内存 fallback；
 - 已采用 Freezed/json_serializable 生成布局、遥测、导航、诊断和驾驶记录 DTO；schema version 仍由 profile/layout 数据显式携带；
-- 已建立 Drift schema v1 与 session/sample 批写入；真实 RFCOMM、USB serial、OBD parser、导航监听和 CAN 写入仍必须通过独立平台/安全评审后接入；
+- 已建立 Drift schema v2、dashboard library 原子存储与 session/sample 事务批写入；真实 RFCOMM、USB serial、OBD parser、导航监听和 CAN 写入仍必须通过独立平台/安全评审后接入；
 - `app_zh.arb` 是 `zh_Hans` 的基础 fallback，生成文件位于 `lib/l10n/generated/`，不得手工编辑；
 - simulator 继续产生规范化 `TelemetrySample`，可通过 Riverpod override 替换为真实传输 provider。
 ## 10. Open-source dependency policy
@@ -302,3 +304,13 @@ Library selection is documented in `docs/OPEN_SOURCE_STACK.md`. The project inte
 - Rust only for stable pure protocol/decoder logic after fixture parity.
 
 Do not add a transport or OBD plugin directly to a feature widget. Every external library must pass platform compatibility, license, security, and replacement-path review.
+
+## 2026-09-05：当前状态与持久化设计
+
+当前生产装配为 `dashboardPresetControllerProvider -> DriftDashboardPresetRepository -> AppDatabase`；`LocalDashboardPresetRepository` 是迁移源，不再是仪表项目的主存储。数据库 schema 2 新增 `dashboard_libraries(id, payload_json, updated_at)`，一行 `main` 存储完整项目库。暂时不用多个 per-project row，避免项目删除与 active ID 分开写导致不一致；规模扩大后可迁到逐项目索引。
+
+项目库 envelope schema 为 1，内部 dashboard preset schema 为 2，数据库 schema 为 2；它们是三个独立版本号，旧偏好 key `dashboard.library.v3` 不是数据库版本。
+
+写入按 FIFO 串行，每次排队即复制快照，失败不破坏后续队列。编辑 dirty 比较忽略 activePageId/source，仅确认实际保存快照；保存期间的后续编辑不得被清除。数据库读取错误不得触发旧配置或 demo 的覆盖回退。v1 -> v2 数据库迁移只新增表，不删除旧 session/sample；迁移完成后保留原偏好字节，不自动双写。
+
+本轮没有引入新依赖、Rust、事件总线或新的状态管理库；先通过 Riverpod 的替换边界验证真实 I/O，再决定是否需要进一步拆分 controller/reducer。

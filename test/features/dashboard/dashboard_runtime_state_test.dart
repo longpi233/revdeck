@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard/dashboard_page.dart'
+    show DashboardRuntimeScreen;
+import 'package:obd_dashboard/features/dashboard/dashboard_preset_controller.dart';
+import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
+
+void main() {
+  testWidgets(
+    'delete and undo synchronize the visible page with activePageId',
+    (tester) async {
+      final controller = await mountEditor(tester);
+      PageController pager() =>
+          tester.widget<PageView>(find.byType(PageView)).controller!;
+      expect(pager().page, 2);
+      expect(find.text('3/3'), findsOneWidget);
+      controller.removeActivePage();
+      await tester.pumpAndSettle();
+      expect(controller.activePage.id, 'two');
+      expect(pager().page, 1);
+      controller.undo();
+      await tester.pumpAndSettle();
+      expect(controller.activePage.id, 'three');
+      expect(pager().page, 2);
+      expect(find.text('3/3'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(controller.activePage.id, 'two');
+      expect(pager().page, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('system back cannot silently abandon an unsaved edit session', (
+    tester,
+  ) async {
+    final controller = await mountEditor(tester);
+    controller.addItem(type: 'numeric_value');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.isEditing, isTrue);
+    expect(controller.hasUnsavedChanges, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(controller.isEditing, isFalse);
+    expect(controller.activePage.items, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('direct editor can return to project management after discard', (
+    tester,
+  ) async {
+    final base = DashboardPreset.demo();
+    final container = ProviderContainer(
+      overrides: [
+        dashboardPresetRepositoryProvider.overrideWithValue(
+          MemoryRepo(
+            DashboardPresetLibrary(presets: [base], activePresetId: base.id),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: Text('Projects')),
+          routes: [
+            GoRoute(
+              path: 'editor',
+              builder: (_, _) => const DashboardRuntimeScreen(
+                initialEditMode: true,
+                popWhenEditingEnds: true,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          routerConfig: router,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    router.go('/editor');
+    await tester.pumpAndSettle();
+    final controller = container.read(dashboardPresetControllerProvider);
+    controller.addItem(type: 'numeric_value');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Projects'), findsOneWidget);
+    expect(controller.isEditing, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<DashboardPresetController> mountEditor(WidgetTester tester) async {
+  final base = DashboardPreset.demo().copyWithPages([
+    const DashboardPage(id: 'one', name: 'One', order: 0),
+    const DashboardPage(id: 'two', name: 'Two', order: 1),
+    const DashboardPage(id: 'three', name: 'Three', order: 2),
+  ], activePageId: 'three');
+  final container = ProviderContainer(
+    overrides: [
+      dashboardPresetRepositoryProvider.overrideWithValue(
+        MemoryRepo(
+          DashboardPresetLibrary(presets: [base], activePresetId: base.id),
+        ),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DashboardRuntimeScreen(initialEditMode: true),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  final controller = container.read(dashboardPresetControllerProvider);
+  expect(controller.isLoaded, isTrue);
+  expect(controller.isEditing, isTrue);
+  return controller;
+}
+
+class MemoryRepo implements DashboardPresetRepository {
+  MemoryRepo(this.library);
+  DashboardPresetLibrary library;
+  @override
+  Future<DashboardPresetLibrary> loadLibrary() async => library;
+  @override
+  Future<void> saveLibrary(DashboardPresetLibrary library) async =>
+      this.library = library;
+  @override
+  Future<void> clearSaved() async {}
+}

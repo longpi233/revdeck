@@ -37,7 +37,10 @@ class DashboardRuntimeScreen extends ConsumerStatefulWidget {
 class _DashboardRuntimeScreenState
     extends ConsumerState<DashboardRuntimeScreen> {
   PageController? _pageController;
+  String? _pageSignature;
+  bool _pageSyncPending = false;
   bool _editing = false;
+  bool _exitingEditing = false;
   bool _showControls = false;
   bool _showHud = false;
   String? _selectedItemId;
@@ -51,13 +54,6 @@ class _DashboardRuntimeScreenState
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
-    if (_editing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ref.read(dashboardPresetControllerProvider).beginEditing();
-        }
-      });
-    }
   }
 
   @override
@@ -87,6 +83,16 @@ class _DashboardRuntimeScreenState
   }
 
   Future<void> _exitEditing() async {
+    if (_exitingEditing) return;
+    _exitingEditing = true;
+    try {
+      await _performExitEditing();
+    } finally {
+      _exitingEditing = false;
+    }
+  }
+
+  Future<void> _performExitEditing() async {
     final controller = ref.read(dashboardPresetControllerProvider);
     var saveChanges = false;
     if (controller.hasUnsavedChanges) {
@@ -119,15 +125,17 @@ class _DashboardRuntimeScreenState
     }
     final finished = await controller.finishEditing(saveChanges: saveChanges);
     if (!mounted || !finished) return;
-    if (widget.popWhenEditingEnds) {
-      context.pop();
-      return;
-    }
     setState(() {
       _editing = false;
       _showControls = false;
       _selectedItemId = null;
     });
+    if (widget.popWhenEditingEnds) {
+      // Rebuild PopScope before leaving the direct editor route.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.pop();
+      });
+    }
   }
 
   Future<void> _saveEditing() async {
@@ -241,11 +249,32 @@ class _DashboardRuntimeScreenState
   }
 
   void _syncPageController(DashboardPreset preset) {
-    if (_pageController != null) return;
     final index = preset.pages.indexWhere(
       (page) => page.id == preset.activePageId,
     );
-    _pageController = PageController(initialPage: index < 0 ? 0 : index);
+    final signature =
+        '${preset.id}/${preset.activePageId}/${preset.pages.map((p) => p.id).join("|")}';
+    if (_pageController == null) {
+      _pageController = PageController(initialPage: index, keepPage: false);
+      _pageSignature = signature;
+      return;
+    }
+    if (signature == _pageSignature) return;
+    _pageSignature = signature;
+    if (_pageSyncPending) return;
+    _pageSyncPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final current = ref.read(dashboardPresetControllerProvider).preset;
+      final target = current.pages.indexWhere(
+        (p) => p.id == current.activePageId,
+      );
+      final pager = _pageController!;
+      if (pager.hasClients && target >= 0 && pager.page?.round() != target) {
+        pager.jumpToPage(target);
+      }
+      _pageSyncPending = false;
+    });
   }
 
   @override
@@ -256,82 +285,117 @@ class _DashboardRuntimeScreenState
     final l10n = AppLocalizations.of(context);
     final preset = controller.preset;
     final pages = preset.pages;
+    if (!controller.isLoaded) {
+      return Material(
+        child: Center(
+          child: controller.isLoading
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.dashboardLoadFailed),
+                    TextButton(
+                      onPressed: controller.load,
+                      child: Text(l10n.retryDashboardStorage),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
+    if (_editing && !controller.isEditing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _editing &&
+            controller.isLoaded &&
+            !controller.isEditing) {
+          controller.beginEditing();
+        }
+      });
+    }
     _syncPageController(preset);
 
-    return ColoredBox(
-      color: _backgroundColor(preset.theme.background, context),
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          if (controller.isLoading && pages.isEmpty)
-            const Center(child: CircularProgressIndicator())
-          else
-            PageView.builder(
-              controller: _pageController,
-              itemCount: pages.length,
-              onPageChanged: (index) {
-                controller.setActivePage(pages[index].id);
-                setState(() => _selectedItemId = null);
-              },
-              itemBuilder: (context, index) => DashboardPageCanvas(
-                key: ValueKey<String>(pages[index].id),
-                page: pages[index],
-                policy: preset.grid,
-                telemetry: telemetry,
-                l10n: l10n,
-                editing: _editing,
-                showGrid: _editing,
-                selectedItemId: _selectedItemId,
-                onItemSelected: (id) {
-                  setState(() {
-                    _selectedItemId = id;
-                    _showControls = true;
-                  });
+    return PopScope<Object?>(
+      canPop: !_editing,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _editing) unawaited(_exitEditing());
+      },
+      child: ColoredBox(
+        color: _backgroundColor(preset.theme.background, context),
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            if (controller.isLoading && pages.isEmpty)
+              const Center(child: CircularProgressIndicator())
+            else
+              PageView.builder(
+                controller: _pageController,
+                itemCount: pages.length,
+                onPageChanged: (index) {
+                  if (_pageSyncPending) return;
+                  controller.setActivePage(pages[index].id);
+                  setState(() => _selectedItemId = null);
                 },
-                onItemLongPress: _editItem,
-                onBackgroundTap: () {
-                  if (_editing) {
+                itemBuilder: (context, index) => DashboardPageCanvas(
+                  key: ValueKey<String>(pages[index].id),
+                  page: pages[index],
+                  policy: preset.grid,
+                  telemetry: telemetry,
+                  l10n: l10n,
+                  editing: _editing,
+                  showGrid: _editing,
+                  selectedItemId: _selectedItemId,
+                  onItemSelected: (id) {
                     setState(() {
-                      _selectedItemId = null;
-                      _showControls = !_showControls;
+                      _selectedItemId = id;
+                      _showControls = true;
                     });
-                  } else {
-                    _showTransientHud();
-                  }
-                },
-                onBackgroundLongPress: _openRuntimeMenu,
-                onItemMoved: controller.moveItem,
-                onItemResized: controller.resizeItem,
+                  },
+                  onItemLongPress: _editItem,
+                  onBackgroundTap: () {
+                    if (_editing) {
+                      setState(() {
+                        _selectedItemId = null;
+                        _showControls = !_showControls;
+                      });
+                    } else {
+                      _showTransientHud();
+                    }
+                  },
+                  onBackgroundLongPress: _openRuntimeMenu,
+                  onItemMoved: controller.moveItem,
+                  onItemResized: controller.resizeItem,
+                ),
               ),
-            ),
-          if (_editing)
-            _EditingHeader(
-              preset: preset,
-              pageIndex:
-                  pages.indexWhere((page) => page.id == preset.activePageId) +
-                  1,
-              pageCount: pages.length,
-              onExit: _exitEditing,
-            )
-          else if (_showHud)
-            _RuntimeHud(
-              preset: preset,
-              connectionReady: connection.isReady,
-              onMenu: _openRuntimeMenu,
-            ),
-          if (_editing && _showControls)
-            _EditingToolbar(
-              canUndo: controller.canUndo,
-              canRedo: controller.canRedo,
-              saving: controller.isSaving,
-              onUndo: controller.undo,
-              onRedo: controller.redo,
-              onAdd: _addWidget,
-              onSave: _saveEditing,
-              onRestore: _restoreEditing,
-              onExit: _exitEditing,
-            ),
-        ],
+            if (_editing)
+              _EditingHeader(
+                preset: preset,
+                pageIndex:
+                    pages.indexWhere((page) => page.id == preset.activePageId) +
+                    1,
+                pageCount: pages.length,
+                onExit: _exitEditing,
+              )
+            else if (_showHud)
+              _RuntimeHud(
+                preset: preset,
+                connectionReady: connection.isReady,
+                onMenu: _openRuntimeMenu,
+              ),
+            if (_editing && _showControls)
+              _EditingToolbar(
+                canUndo: controller.canUndo,
+                canRedo: controller.canRedo,
+                saving: controller.isSaving,
+                onUndo: controller.undo,
+                onRedo: controller.redo,
+                onAdd: _addWidget,
+                onSave: _saveEditing,
+                onRestore: _restoreEditing,
+                onExit: _exitEditing,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -370,7 +434,10 @@ class _EditingHeader extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text('${preset.name} · ${preset.activePage.name}'),
                   const SizedBox(width: 8),
-                  Text('1/$pageCount', style: theme.textTheme.labelSmall),
+                  Text(
+                    '$pageIndex/$pageCount',
+                    style: theme.textTheme.labelSmall,
+                  ),
                   const SizedBox(width: 6),
                   IconButton(
                     tooltip: AppLocalizations.of(context).exitEditing,

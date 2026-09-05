@@ -29,7 +29,7 @@ class DiagnosticsPage extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                Text(l10n.noFaultCodes),
+                Text(l10n.diagnosticsScaffoldBody),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: null,

@@ -458,5 +458,21 @@
   "@alertEnabled": {"description": "Dashboard customization text."},
   "@alertDescription": {"description": "Dashboard customization text."},
   "@alertMinimum": {"description": "Dashboard customization text."},
-  "@alertMaximum": {"description": "Dashboard customization text."}
+  "@alertMaximum": {"description": "Dashboard customization text."},
+  "invalidDashboardSettings": "Enter finite numbers, maximum greater than minimum, ordered alert bounds, and an integer precision from 0 to 6.",
+  "@invalidDashboardSettings": {
+    "description": "Dashboard validation and persistence error feedback."
+  },
+  "dashboardLoadFailed": "Cannot read dashboard projects. Original data is preserved; editing is disabled. Retry after resolving the storage issue.",
+  "@dashboardLoadFailed": {
+    "description": "Dashboard validation and persistence error feedback."
+  },
+  "dashboardWriteFailed": "Dashboard changes have not been saved. Retry before leaving the app.",
+  "@dashboardWriteFailed": {
+    "description": "Dashboard validation and persistence error feedback."
+  },
+  "retryDashboardStorage": "Retry",
+  "@retryDashboardStorage": {
+    "description": "Dashboard validation and persistence error feedback."
+  }
 }

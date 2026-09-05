@@ -1,3 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/app/providers.dart';
@@ -9,8 +12,14 @@ void main() {
   testWidgets('renders the full-screen WYSIWYG dashboard editor', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
-      createAppDependencies(
+      ProviderScope(
+        overrides: [
+          dashboardPresetRepositoryProvider.overrideWithValue(
+            LocalDashboardPresetRepository(),
+          ),
+        ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -19,7 +28,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
 
     expect(find.byType(DashboardEditorPage), findsOneWidget);
     expect(find.byType(DashboardRuntimeScreen), findsOneWidget);

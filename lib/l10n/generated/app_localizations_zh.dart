@@ -498,6 +498,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get alertMaximum => '警报上限';
+
+  @override
+  String get invalidDashboardSettings =>
+      '请输入有限数值，确保最大值大于最小值、警报下限不大于上限，小数位数为 0–6 的整数。';
+
+  @override
+  String get dashboardLoadFailed => '无法读取仪表项目。原始数据已保留，暂时禁止修改；排除存储问题后请重试。';
+
+  @override
+  String get dashboardWriteFailed => '仪表修改尚未保存成功。请在关闭应用前重试。';
+
+  @override
+  String get retryDashboardStorage => '重试';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -994,4 +1007,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get alertMaximum => '警报上限';
+
+  @override
+  String get invalidDashboardSettings =>
+      '请输入有限数值，确保最大值大于最小值、警报下限不大于上限，小数位数为 0–6 的整数。';
+
+  @override
+  String get dashboardLoadFailed => '无法读取仪表项目。原始数据已保留，暂时禁止修改；排除存储问题后请重试。';
+
+  @override
+  String get dashboardWriteFailed => '仪表修改尚未保存成功。请在关闭应用前重试。';
+
+  @override
+  String get retryDashboardStorage => '重试';
 }
