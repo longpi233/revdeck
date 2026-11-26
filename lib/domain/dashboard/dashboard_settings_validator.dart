@@ -15,12 +15,24 @@ class DashboardSettingsValidator {
       'showUnit',
       'alertEnabled',
       'autoScale',
+      'lockAspect',
+      'showTicks',
+      'showChartAxis',
     ]) {
       if (settings.containsKey(key) && settings[key] is! bool) {
         errors.add('boolean:$key');
       }
     }
-    for (final key in ['label', 'labelKey', 'unit', 'template']) {
+    for (final key in [
+      'label',
+      'labelKey',
+      'unit',
+      'template',
+      'statusNormalText',
+      'statusWarningText',
+      'statusCriticalText',
+      'needleStyle',
+    ]) {
       if (settings.containsKey(key) && settings[key] is! String) {
         errors.add('text:$key');
       }
@@ -38,6 +50,73 @@ class DashboardSettingsValidator {
             precision > 6 ||
             precision != precision.truncateToDouble())) {
       errors.add('precision');
+    }
+    final needleStyle = settings['needleStyle'];
+    if (needleStyle is String &&
+        needleStyle != 'outer' &&
+        needleStyle != 'center') {
+      errors.add('needleStyle');
+    }
+    final align = settings['align'];
+    if (align != null) {
+      if (align is! String) {
+        errors.add('text:align');
+      } else if (align != 'left' && align != 'center' && align != 'right') {
+        errors.add('align');
+      }
+    }
+    final statusWarningAt = settings['statusWarningAt'];
+    final statusCriticalAt = settings['statusCriticalAt'];
+    if (statusWarningAt != null &&
+        (statusWarningAt is! num || !statusWarningAt.isFinite)) {
+      errors.add('finite:statusWarningAt');
+    }
+    if (statusCriticalAt != null &&
+        (statusCriticalAt is! num || !statusCriticalAt.isFinite)) {
+      errors.add('finite:statusCriticalAt');
+    }
+    if (statusWarningAt is num &&
+        statusCriticalAt is num &&
+        statusWarningAt > statusCriticalAt) {
+      errors.add('statusRange');
+    }
+    final slots = settings['slots'];
+    if (slots != null && slots is! Map) {
+      errors.add('slots');
+    } else if (slots is Map) {
+      for (final entry in slots.entries) {
+        final slot = entry.key.toString();
+        final value = entry.value;
+        if (value is! Map) {
+          errors.add('slots/$slot');
+          continue;
+        }
+        for (final key in ['min', 'max']) {
+          final candidate = value[key];
+          if (candidate != null && (candidate is! num || !candidate.isFinite)) {
+            errors.add('finite:slots/$slot/$key');
+          }
+        }
+        final min = value['min'];
+        final max = value['max'];
+        if (min is num &&
+            max is num &&
+            min.isFinite &&
+            max.isFinite &&
+            max <= min) {
+          errors.add('range:slots/$slot');
+        }
+        for (final key in ['showName', 'showValue', 'showUnit']) {
+          if (value.containsKey(key) && value[key] is! bool) {
+            errors.add('boolean:slots/$slot/$key');
+          }
+        }
+        for (final key in ['binding', 'label', 'unit']) {
+          if (value.containsKey(key) && value[key] is! String) {
+            errors.add('text:slots/$slot/$key');
+          }
+        }
+      }
     }
     return errors;
   }

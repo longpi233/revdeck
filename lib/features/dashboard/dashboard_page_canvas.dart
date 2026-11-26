@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
@@ -81,13 +82,16 @@ class _DashboardPageCanvasState extends State<DashboardPageCanvas> {
                 GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onTap: widget.onBackgroundTap,
-                  onLongPress: widget.editing
-                      ? null
-                      : widget.onBackgroundLongPress,
+                  onLongPress: widget.onBackgroundLongPress,
                   child: const SizedBox.expand(),
                 ),
                 if (widget.showGrid)
-                  CustomPaint(painter: _GridPainter(metrics)),
+                  // Purely decorative: without IgnorePointer the CustomPaint
+                  // would win the hit test for empty areas and swallow the
+                  // background tap / long-press / page-swipe gestures.
+                  IgnorePointer(
+                    child: CustomPaint(painter: _GridPainter(metrics)),
+                  ),
                 ...items.map((item) {
                   final logicalRect = _draftRects[item.id] ?? item.rect;
                   final rect = transform.rectFor(logicalRect, metrics);
@@ -180,6 +184,8 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
   DashboardRect? _gestureStartRect;
   DashboardRect? _latestRect;
   Offset _totalDelta = Offset.zero;
+  bool _panActive = false;
+  bool _horizontalActive = false;
 
   void _start(DragStartDetails details) {
     if (!widget.editing || widget.item.locked) return;
@@ -193,11 +199,16 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
     final start = _gestureStartRect;
     if (start == null || !widget.editing || widget.item.locked) return;
     _totalDelta += details.delta;
+    // In landscape the layout is transposed, so screen deltas map to the
+    // authored grid axes swapped.
+    final landscape = widget.metrics.isLandscape;
+    final dx = landscape ? _totalDelta.dy : _totalDelta.dx;
+    final dy = landscape ? _totalDelta.dx : _totalDelta.dy;
     final pitch = widget.metrics.cellSize + widget.metrics.gap;
     final next = widget.transform.clampRect(
       start.copyWith(
-        x: start.x + (_totalDelta.dx / pitch).round(),
-        y: start.y + (_totalDelta.dy / pitch).round(),
+        x: start.x + (dx / pitch).round(),
+        y: start.y + (dy / pitch).round(),
       ),
       widget.metrics,
       keepFullyVisible: true,
@@ -211,6 +222,8 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
     final next = _latestRect;
     _gestureStartRect = null;
     _totalDelta = Offset.zero;
+    _panActive = false;
+    _horizontalActive = false;
     if (next != null) widget.onMoveEnd(next);
     _latestRect = null;
   }
@@ -219,7 +232,32 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
     _gestureStartRect = null;
     _latestRect = null;
     _totalDelta = Offset.zero;
+    _panActive = false;
+    _horizontalActive = false;
     widget.onCancelled();
+  }
+
+  void _panStart(DragStartDetails details) {
+    _panActive = true;
+    _start(details);
+  }
+
+  void _horizontalStart(DragStartDetails details) {
+    _horizontalActive = true;
+    _start(details);
+  }
+
+  /// The losing recognizer of the gesture arena also receives a cancel as
+  /// soon as the winner is declared. Only react when this recognizer actually
+  /// won the gesture, otherwise the active drag session would be aborted.
+  void _panCancel() {
+    if (!_panActive) return;
+    _cancel();
+  }
+
+  void _horizontalCancel() {
+    if (!_horizontalActive) return;
+    _cancel();
   }
 
   void _resizeStart(DragStartDetails details) {
@@ -233,12 +271,32 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
     final start = _gestureStartRect;
     if (start == null || !widget.editing || widget.item.locked) return;
     _totalDelta += details.delta;
+    // Screen axes map to authored grid axes swapped in landscape.
+    final landscape = widget.metrics.isLandscape;
+    final dx = landscape ? _totalDelta.dy : _totalDelta.dx;
+    final dy = landscape ? _totalDelta.dx : _totalDelta.dy;
     final pitch = widget.metrics.cellSize + widget.metrics.gap;
+    final deltaW = (dx / pitch).round();
+    final deltaH = (dy / pitch).round();
+    final lockAspect = widget.item.settings['lockAspect'] == true;
     final next = widget.transform.clampRect(
-      start.copyWith(
-        w: math.max(1, start.w + (_totalDelta.dx / pitch).round()),
-        h: math.max(1, start.h + (_totalDelta.dy / pitch).round()),
-      ),
+      lockAspect
+          ? start.copyWith(
+              w: math.max(
+                1,
+                math.max(start.w, start.h) +
+                    (deltaW.abs() >= deltaH.abs() ? deltaW : deltaH),
+              ),
+              h: math.max(
+                1,
+                math.max(start.w, start.h) +
+                    (deltaW.abs() >= deltaH.abs() ? deltaW : deltaH),
+              ),
+            )
+          : start.copyWith(
+              w: math.max(1, start.w + deltaW),
+              h: math.max(1, start.h + deltaH),
+            ),
       widget.metrics,
       keepFullyVisible: true,
     );
@@ -259,6 +317,34 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final radius = dashboardWidgetBorderRadiusForSize(widget.pixelSize);
+    final interactive = widget.editing && !widget.item.locked;
+    final surface = Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        IgnorePointer(child: widget.child),
+        if (widget.editing && widget.selected)
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: theme.colorScheme.primary, width: 2),
+              ),
+            ),
+          ),
+        if (widget.editing && widget.item.locked)
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(
+                Icons.lock,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: <Widget>[
@@ -267,40 +353,37 @@ class _DashboardCanvasItemState extends State<_DashboardCanvasItem> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.editing ? widget.onSelected : null,
             onLongPress: widget.onLongPress,
-            onPanStart: widget.editing && !widget.item.locked ? _start : null,
-            onPanUpdate: widget.editing && !widget.item.locked ? _move : null,
-            onPanEnd: widget.editing && !widget.item.locked ? _moveEnd : null,
-            onPanCancel: widget.editing && !widget.item.locked ? _cancel : null,
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                IgnorePointer(child: widget.child),
-                if (widget.editing && widget.selected)
-                  IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: Border.all(
-                          color: theme.colorScheme.primary,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (widget.editing && widget.item.locked)
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.lock,
-                        size: 16,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            onPanStart: interactive ? _panStart : null,
+            onPanUpdate: interactive ? _move : null,
+            onPanEnd: interactive ? _moveEnd : null,
+            onPanCancel: interactive ? _panCancel : null,
+            child: interactive
+                // A horizontal drag recognizer with the same slop as the
+                // ancestor PageView: when the first movement is horizontal,
+                // both recognizers accept simultaneously and the deeper one
+                // (this widget) wins the arena, so dragging a widget never
+                // flips the page. Vertical drags stay handled by the pan
+                // recognizer above.
+                ? RawGestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    gestures: <Type, GestureRecognizerFactory>{
+                      HorizontalDragGestureRecognizer:
+                          GestureRecognizerFactoryWithHandlers<
+                            HorizontalDragGestureRecognizer
+                          >(
+                            () => HorizontalDragGestureRecognizer(),
+                            (instance) {
+                              instance
+                                ..onStart = _horizontalStart
+                                ..onUpdate = _move
+                                ..onEnd = _moveEnd
+                                ..onCancel = _horizontalCancel;
+                            },
+                          ),
+                    },
+                    child: surface,
+                  )
+                : surface,
           ),
         ),
         if (widget.editing && widget.selected && !widget.item.locked)

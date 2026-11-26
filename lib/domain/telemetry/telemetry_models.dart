@@ -166,4 +166,20 @@ abstract interface class TelemetrySource {
   Stream<TelemetrySample> get samples;
   Future<void> start();
   Future<void> stop();
+
+  /// Releases streams, engines and transports. Called by the provider graph
+  /// when the source is replaced or the app shuts down.
+  Future<void> dispose();
+}
+
+/// Optional lifecycle for cancellable hardware sessions. Samples stay data-only.
+abstract interface class TelemetryLifecycleSource implements TelemetrySource {
+  Stream<TransportEvent> get events;
+}
+
+/// Providers with an opening socket expose cancellation before an engine exists.
+/// Instances belong to one source so old cleanup cannot cancel a new source.
+abstract interface class CancellableTransportProvider
+    implements TransportProvider {
+  Future<void> cancelPendingConnect();
 }

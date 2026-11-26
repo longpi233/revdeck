@@ -357,6 +357,18 @@ abstract class AppLocalizations {
   /// **'Simulator adapter'**
   String get simulatorAdapter;
 
+  /// Label for the scripted ELM327 loopback adapter used to exercise the transport stack.
+  ///
+  /// In en, this message translates to:
+  /// **'ELM327 loopback adapter'**
+  String get elmLoopbackAdapter;
+
+  /// Description of the ELM327 loopback adapter card.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs the full transport → ELM327 → decoder pipeline against a scripted adapter. Development aid, no hardware required.'**
+  String get elmLoopbackAdapterDescription;
+
   /// Label before the last telemetry update time.
   ///
   /// In en, this message translates to:
@@ -900,6 +912,30 @@ abstract class AppLocalizations {
   /// Dashboard customization text.
   ///
   /// In en, this message translates to:
+  /// **'Twin dial cluster'**
+  String get clusterTwinDial;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Two full round dials inspired by classic BMW and Mercedes clusters, with auxiliary readings in the middle.'**
+  String get clusterTwinDialDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital cockpit'**
+  String get clusterDigitalDash;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Tesla and VW ID inspired layout: a huge central speed readout, slim side gauges, and a bottom status strip.'**
+  String get clusterDigitalDashDescription;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
   /// **'Cluster style'**
   String get clusterTemplate;
 
@@ -1082,6 +1118,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retryDashboardStorage;
+
+  /// Runtime double-back confirmation message.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit the dashboard'**
+  String get pressBackAgainToExit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder pages'**
+  String get reorderPages;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from file'**
+  String get importFromFile;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste JSON'**
+  String get pasteJson;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'The file picker is unavailable on this device.'**
+  String get filePickerUnavailable;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep widget square'**
+  String get keepSquare;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get statusNormalText;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning text'**
+  String get statusWarningText;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical text'**
+  String get statusCriticalText;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning threshold'**
+  String get statusWarningAt;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical threshold'**
+  String get statusCriticalAt;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Label color'**
+  String get labelColor;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Value color'**
+  String get valueColor;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get backgroundColor;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Border color'**
+  String get borderColor;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning color'**
+  String get warningColor;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot settings'**
+  String get slotSettings;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit slot'**
+  String get editSlot;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show slot name'**
+  String get showSlotName;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show slot value'**
+  String get showSlotValue;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show slot unit'**
+  String get showSlotUnit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot label'**
+  String get slotLabel;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot unit'**
+  String get slotUnit;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot minimum'**
+  String get slotMin;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot maximum'**
+  String get slotMax;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Gauge ticks'**
+  String get gaugeTicks;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Needle style'**
+  String get needleStyle;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer needle'**
+  String get needleOuter;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Center needle'**
+  String get needleCenter;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Show chart axis'**
+  String get showChartAxis;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Value alignment'**
+  String get widgetAlign;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get alignLeft;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get alignCenter;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get alignRight;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance to turn'**
+  String get turnDistance;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip duration'**
+  String get tripDuration;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip distance'**
+  String get tripDistance;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Average speed'**
+  String get averageSpeed;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum speed'**
+  String get maximumSpeed;
+
+  /// Dashboard customization text.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample points'**
+  String get sampleCount;
+
+  /// OBD adapter connection interface: obdConnectionTitle
+  ///
+  /// In en, this message translates to:
+  /// **'OBD adapter connection'**
+  String get obdConnectionTitle;
+
+  /// OBD adapter connection interface: obdBluetoothSpp
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth Classic SPP'**
+  String get obdBluetoothSpp;
+
+  /// OBD adapter connection interface: obdWifiTcp
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi TCP'**
+  String get obdWifiTcp;
+
+  /// OBD adapter connection interface: obdBluetoothPermission
+  ///
+  /// In en, this message translates to:
+  /// **'Allow nearby-device access to list and connect paired adapters.'**
+  String get obdBluetoothPermission;
+
+  /// OBD adapter connection interface: obdDiscoveryFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list paired adapters. Check Bluetooth and permissions.'**
+  String get obdDiscoveryFailed;
+
+  /// OBD adapter connection interface: obdSelectPaired
+  ///
+  /// In en, this message translates to:
+  /// **'Select a paired adapter first.'**
+  String get obdSelectPaired;
+
+  /// OBD adapter connection interface: obdInvalidEndpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid host and a port from 1 to 65535.'**
+  String get obdInvalidEndpoint;
+
+  /// OBD adapter connection interface: obdSessionFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted or vehicle did not respond. Check the adapter, ignition and network, then reconnect.'**
+  String get obdSessionFailed;
+
+  /// OBD adapter connection interface: obdPairedHelp
+  ///
+  /// In en, this message translates to:
+  /// **'Pair your ELM327 in Android Bluetooth settings first. This list does not scan for new devices.'**
+  String get obdPairedHelp;
+
+  /// OBD adapter connection interface: obdRefreshPaired
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh paired devices'**
+  String get obdRefreshPaired;
+
+  /// OBD adapter connection interface: obdNoPaired
+  ///
+  /// In en, this message translates to:
+  /// **'No paired adapter selected.'**
+  String get obdNoPaired;
+
+  /// OBD adapter connection interface: obdWifiHelp
+  ///
+  /// In en, this message translates to:
+  /// **'Join the adapter’s Wi-Fi network first, then enter its TCP endpoint.'**
+  String get obdWifiHelp;
+
+  /// OBD adapter connection interface: obdHost
+  ///
+  /// In en, this message translates to:
+  /// **'Host / IP address'**
+  String get obdHost;
+
+  /// OBD adapter connection interface: obdPort
+  ///
+  /// In en, this message translates to:
+  /// **'TCP port'**
+  String get obdPort;
+
+  /// OBD adapter connection interface: obdTechnicalDetails
+  ///
+  /// In en, this message translates to:
+  /// **'Technical details'**
+  String get obdTechnicalDetails;
+
+  /// OBD adapter connection interface: obdOpenSettings
+  ///
+  /// In en, this message translates to:
+  /// **'Open app settings'**
+  String get obdOpenSettings;
+
+  /// OBD adapter connection interface: obdReadOnlyNotice
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only, foreground preview. Ready requires a vehicle PID response. Never configure while driving. No CAN control or DTC clearing is enabled.'**
+  String get obdReadOnlyNotice;
+
+  /// OBD adapter connection interface: obdPendingTransports
+  ///
+  /// In en, this message translates to:
+  /// **'SPP and TCP are implemented but require hardware acceptance. USB, BLE and background collection are not enabled.'**
+  String get obdPendingTransports;
 }
 
 class _AppLocalizationsDelegate

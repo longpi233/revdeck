@@ -31,6 +31,12 @@ class GridRuntimeMetrics {
   double get cellWidth => cellSize;
   double get cellHeight => cellSize;
   bool get isSquare => (cellWidth - cellHeight).abs() < 0.000001;
+
+  /// Whether the physical viewport is wider than tall. Widget rects are
+  /// authored in portrait grid coordinates; in landscape the whole layout is
+  /// transposed so widgets keep their relative positions and the grid still
+  /// fills the rotated viewport.
+  bool get isLandscape => viewport.width > viewport.height;
 }
 
 class GridTransform {
@@ -67,18 +73,54 @@ class GridTransform {
     );
   }
 
+  /// Maps an authored (portrait) rect into physical grid coordinates. In
+  /// landscape the layout is transposed; the cell pitch is identical because
+  /// the cell size derives from the shared short axis, so the transposed grid
+  /// exactly fills the rotated viewport.
+  DashboardRect toPhysical(DashboardRect rect, GridRuntimeMetrics metrics) {
+    if (!metrics.isLandscape) return rect;
+    return rect.copyWith(x: rect.y, y: rect.x, w: rect.h, h: rect.w);
+  }
+
+  /// Inverse of [toPhysical]: converts a physical rect back into authored
+  /// portrait coordinates.
+  DashboardRect toLogical(DashboardRect rect, GridRuntimeMetrics metrics) {
+    if (!metrics.isLandscape) return rect;
+    return rect.copyWith(x: rect.y, y: rect.x, w: rect.h, h: rect.w);
+  }
+
   Rect rectFor(DashboardRect rect, GridRuntimeMetrics metrics) {
+    final physical = toPhysical(rect, metrics);
     final pitch = metrics.cellSize + metrics.gap;
-    final left = metrics.origin.dx + rect.x * pitch;
-    final top = metrics.origin.dy + rect.y * pitch;
+    final left = metrics.origin.dx + physical.x * pitch;
+    final top = metrics.origin.dy + physical.y * pitch;
     final width =
-        rect.w * metrics.cellSize + math.max(0, rect.w - 1) * metrics.gap;
+        physical.w * metrics.cellSize + math.max(0, physical.w - 1) * metrics.gap;
     final height =
-        rect.h * metrics.cellSize + math.max(0, rect.h - 1) * metrics.gap;
+        physical.h * metrics.cellSize + math.max(0, physical.h - 1) * metrics.gap;
     return Rect.fromLTWH(left, top, width, height);
   }
 
   DashboardRect clampRect(
+    DashboardRect rect,
+    GridRuntimeMetrics metrics, {
+    int minWidth = 1,
+    int minHeight = 1,
+    bool keepFullyVisible = false,
+  }) {
+    // Clamping runs on the physical grid, then maps back to authored
+    // coordinates so the result stays stable across orientation changes.
+    final clamped = _clampOnGrid(
+      toPhysical(rect, metrics),
+      metrics,
+      minWidth: minWidth,
+      minHeight: minHeight,
+      keepFullyVisible: keepFullyVisible,
+    );
+    return toLogical(clamped, metrics);
+  }
+
+  DashboardRect _clampOnGrid(
     DashboardRect rect,
     GridRuntimeMetrics metrics, {
     int minWidth = 1,

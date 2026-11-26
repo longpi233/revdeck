@@ -23,6 +23,67 @@ void main() {
       expect(validator.validate(settings), isNotEmpty);
     });
   }
+  test('accepts composite slot settings and rejects malformed slots', () {
+    expect(
+      validator.validate({
+        'template': 'classic_quad',
+        'slots': {
+          'rpm': {
+            'binding': 'engine_rpm',
+            'min': 0,
+            'max': 10000,
+            'showName': true,
+            'showValue': true,
+            'showUnit': true,
+          },
+        },
+      }),
+      isEmpty,
+    );
+    expect(
+      validator.validate({
+        'slots': {
+          'rpm': {'min': 100, 'max': 10},
+        },
+      }),
+      isNotEmpty,
+    );
+    expect(
+      validator.validate({
+        'slots': {'rpm': 'not-a-map'},
+      }),
+      isNotEmpty,
+    );
+  });
+
+  test('validates status thresholds and needle settings', () {
+    expect(
+      validator.validate({
+        'statusWarningAt': 80,
+        'statusCriticalAt': 95,
+        'needleStyle': 'outer',
+        'showTicks': true,
+      }),
+      isEmpty,
+    );
+    expect(
+      validator.validate({'statusWarningAt': 95, 'statusCriticalAt': 80}),
+      contains('statusRange'),
+    );
+    expect(
+      validator.validate({'needleStyle': 'invalid'}),
+      contains('needleStyle'),
+    );
+  });
+
+  test('validates numeric alignment setting', () {
+    expect(validator.validate({'align': 'left'}), isEmpty);
+    expect(validator.validate({'align': 'center'}), isEmpty);
+    expect(validator.validate({'align': 'right'}), isEmpty);
+    expect(validator.validate({'align': 'middle'}), contains('align'));
+    expect(validator.validate({'align': 3}), contains('text:align'));
+  });
+
   test('accepts five digit maximum, negative minimum and inclusive alerts', () {
     expect(
       validator.validate({

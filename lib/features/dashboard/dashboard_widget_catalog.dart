@@ -48,6 +48,14 @@ abstract final class DashboardWidgetCatalog {
       icon: Icons.dashboard_customize_outlined,
     ),
     DashboardCompositeTemplateDefinition(id: 'audi_sport', icon: Icons.tune),
+    DashboardCompositeTemplateDefinition(
+      id: 'twin_dial',
+      icon: Icons.settings_input_component_outlined,
+    ),
+    DashboardCompositeTemplateDefinition(
+      id: 'digital_dash',
+      icon: Icons.monitor_outlined,
+    ),
   ];
 
   static String widgetName(AppLocalizations l10n, String type) {
@@ -72,9 +80,26 @@ abstract final class DashboardWidgetCatalog {
   static String templateName(AppLocalizations l10n, String templateId) {
     return switch (templateId) {
       'audi_sport' => l10n.clusterAudiSport,
+      'twin_dial' => l10n.clusterTwinDial,
+      'digital_dash' => l10n.clusterDigitalDash,
       _ => l10n.clusterClassicQuad,
     };
   }
+
+  static String templateDescription(AppLocalizations l10n, String templateId) {
+    return switch (templateId) {
+      'audi_sport' => l10n.clusterAudiSportDescription,
+      'twin_dial' => l10n.clusterTwinDialDescription,
+      'digital_dash' => l10n.clusterDigitalDashDescription,
+      _ => l10n.clusterClassicQuadDescription,
+    };
+  }
+
+  /// Every template renders the same five logical slots so presets stay
+  /// switchable between templates; individual templates decide how prominently
+  /// each slot is displayed.
+  static List<String> templateSlots(String templateId) =>
+      const <String>['rpm', 'speed', 'coolant', 'load', 'center'];
 
   static String signalName(AppLocalizations l10n, String signalId) {
     return switch (signalId) {
@@ -95,6 +120,7 @@ abstract final class DashboardWidgetCatalog {
         'speed': 'vehicle_speed',
         'coolant': 'coolant_temperature',
         'load': 'engine_load',
+        'center': 'battery_voltage',
         'value': 'vehicle_speed',
       };
     }
@@ -113,8 +139,26 @@ abstract final class DashboardWidgetCatalog {
       'showValue': true,
       'showUnit': true,
       'alertEnabled': false,
+      'lockAspect': false,
     };
-    if (type == 'sparkline') base['autoScale'] = true;
+    if (type == 'sparkline') {
+      base
+        ..['autoScale'] = true
+        ..['showChartAxis'] = true;
+    }
+    if (type == 'arc_gauge' || type == 'semi_gauge') {
+      base
+        ..['showTicks'] = true
+        ..['needleStyle'] = 'outer';
+    }
+    if (type == 'status_badge') {
+      base
+        ..['statusNormalText'] = 'OK'
+        ..['statusWarningText'] = 'Warning'
+        ..['statusCriticalText'] = 'Critical'
+        ..['statusWarningAt'] = 80
+        ..['statusCriticalAt'] = 95;
+    }
     if (type == 'composite_gauge') {
       base
         ..['template'] = templateId ?? 'classic_quad'

@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart'
+    as dashboard_models;
 import 'package:obd_dashboard/features/dashboard/dashboard_page_canvas.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_presets_page.dart';
 import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_sheets.dart';
@@ -45,6 +47,8 @@ class _DashboardRuntimeScreenState
   bool _showHud = false;
   String? _selectedItemId;
   Timer? _hudTimer;
+  Timer? _backTimer;
+  bool _backArmed = false;
 
   @override
   void initState() {
@@ -59,6 +63,7 @@ class _DashboardRuntimeScreenState
   @override
   void dispose() {
     _hudTimer?.cancel();
+    _backTimer?.cancel();
     _pageController?.dispose();
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     super.dispose();
@@ -70,6 +75,29 @@ class _DashboardRuntimeScreenState
     _hudTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _showHud = false);
     });
+  }
+
+  void _handleRuntimeBack() {
+    if (_backArmed) {
+      _backTimer?.cancel();
+      _backArmed = false;
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/dashboard');
+      }
+      return;
+    }
+    _backArmed = true;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).pressBackAgainToExit),
+        ),
+      );
+    _backTimer?.cancel();
+    _backTimer = Timer(const Duration(seconds: 2), () => _backArmed = false);
   }
 
   void _enterEditing() {
@@ -223,14 +251,6 @@ class _DashboardRuntimeScreenState
               },
             ),
             ListTile(
-              leading: const Icon(Icons.dashboard_outlined),
-              title: Text(l10n.dashboardProjects),
-              onTap: () {
-                Navigator.of(context).pop();
-                context.go('/dashboard');
-              },
-            ),
-            ListTile(
               leading: const Icon(Icons.close_fullscreen),
               title: Text(l10n.exitDashboard),
               onTap: () {
@@ -316,9 +336,14 @@ class _DashboardRuntimeScreenState
     _syncPageController(preset);
 
     return PopScope<Object?>(
-      canPop: !_editing,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _editing) unawaited(_exitEditing());
+        if (didPop) return;
+        if (_editing) {
+          unawaited(_exitEditing());
+        } else {
+          _handleRuntimeBack();
+        }
       },
       child: ColoredBox(
         color: _backgroundColor(preset.theme.background, context),
@@ -330,6 +355,9 @@ class _DashboardRuntimeScreenState
             else
               PageView.builder(
                 controller: _pageController,
+                physics: _editing && _selectedItemId != null
+                    ? const NeverScrollableScrollPhysics()
+                    : const PageScrollPhysics(),
                 itemCount: pages.length,
                 onPageChanged: (index) {
                   if (_pageSyncPending) return;
@@ -362,7 +390,9 @@ class _DashboardRuntimeScreenState
                       _showTransientHud();
                     }
                   },
-                  onBackgroundLongPress: _openRuntimeMenu,
+                  onBackgroundLongPress: _editing
+                      ? _addWidget
+                      : _openRuntimeMenu,
                   onItemMoved: controller.moveItem,
                   onItemResized: controller.resizeItem,
                 ),
@@ -381,6 +411,24 @@ class _DashboardRuntimeScreenState
                 preset: preset,
                 connectionReady: connection.isReady,
                 onMenu: _openRuntimeMenu,
+              ),
+            if (_editing && _showControls)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 78,
+                child: SafeArea(
+                  top: false,
+                  child: _EditingPageStrip(
+                    pages: pages,
+                    activePageId: preset.activePageId,
+                    onReordered: controller.reorderPages,
+                    onSelected: (pageId) {
+                      controller.setActivePage(pageId);
+                      setState(() => _selectedItemId = null);
+                    },
+                  ),
+                ),
               ),
             if (_editing && _showControls)
               _EditingToolbar(
@@ -417,35 +465,56 @@ class _EditingHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final maxWidth = (MediaQuery.sizeOf(context).width - 20).clamp(
+      180.0,
+      640.0,
+    );
     return Align(
       alignment: Alignment.topCenter,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Material(
-            color: theme.colorScheme.surfaceContainerHigh.withAlpha(235),
-            borderRadius: BorderRadius.circular(24),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  const Icon(Icons.edit_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  Text('${preset.name} · ${preset.activePage.name}'),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$pageIndex/$pageCount',
-                    style: theme.textTheme.labelSmall,
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    tooltip: AppLocalizations.of(context).exitEditing,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onExit,
-                    icon: const Icon(Icons.close, size: 18),
-                  ),
-                ],
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Material(
+              color: theme.colorScheme.surfaceContainerHigh.withAlpha(235),
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: 12,
+                  right: 4,
+                  top: 4,
+                  bottom: 4,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    const Icon(Icons.edit_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${preset.name} · ${preset.activePage.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '$pageIndex/$pageCount',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    IconButton(
+                      tooltip: AppLocalizations.of(context).exitEditing,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      padding: EdgeInsets.zero,
+                      onPressed: onExit,
+                      icon: const Icon(Icons.close, size: 18),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -469,31 +538,49 @@ class _RuntimeHud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final maxWidth = (MediaQuery.sizeOf(context).width - 24).clamp(
+      180.0,
+      640.0,
+    );
     return Align(
       alignment: Alignment.topCenter,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Material(
-            color: theme.colorScheme.surfaceContainerHigh.withAlpha(230),
-            borderRadius: BorderRadius.circular(24),
-            child: Padding(
-              padding: const EdgeInsets.only(left: 14, right: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    connectionReady ? Icons.link : Icons.developer_mode,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text('${preset.name} · ${preset.activePage.name}'),
-                  IconButton(
-                    onPressed: onMenu,
-                    icon: const Icon(Icons.more_horiz),
-                  ),
-                ],
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Material(
+              color: theme.colorScheme.surfaceContainerHigh.withAlpha(230),
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 14, right: 4),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      connectionReady ? Icons.link : Icons.developer_mode,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${preset.name} · ${preset.activePage.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: onMenu,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.more_horiz),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -541,49 +628,131 @@ class _EditingToolbar extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  IconButton(
-                    tooltip: l10n.undo,
-                    onPressed: canUndo ? onUndo : null,
-                    icon: const Icon(Icons.undo),
-                  ),
-                  IconButton(
-                    tooltip: l10n.redo,
-                    onPressed: canRedo ? onRedo : null,
-                    icon: const Icon(Icons.redo),
-                  ),
-                  IconButton(
-                    tooltip: l10n.addWidget,
-                    onPressed: onAdd,
-                    icon: const Icon(Icons.add_box_outlined),
-                  ),
-                  IconButton(
-                    tooltip: l10n.restoreChanges,
-                    onPressed: onRestore,
-                    icon: const Icon(Icons.restore),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: saving ? null : onSave,
-                    icon: saving
-                        ? const SizedBox.square(
-                            dimension: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(l10n.saveDashboard),
-                  ),
-                  IconButton(
-                    tooltip: l10n.exitEditing,
-                    onPressed: onExit,
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    IconButton(
+                      tooltip: l10n.undo,
+                      onPressed: canUndo ? onUndo : null,
+                      icon: const Icon(Icons.undo),
+                    ),
+                    IconButton(
+                      tooltip: l10n.redo,
+                      onPressed: canRedo ? onRedo : null,
+                      icon: const Icon(Icons.redo),
+                    ),
+                    IconButton(
+                      tooltip: l10n.addWidget,
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add_box_outlined),
+                    ),
+                    IconButton(
+                      tooltip: l10n.restoreChanges,
+                      onPressed: onRestore,
+                      icon: const Icon(Icons.restore),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: saving ? null : onSave,
+                      icon: saving
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(l10n.saveDashboard),
+                    ),
+                    IconButton(
+                      tooltip: l10n.exitEditing,
+                      onPressed: onExit,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EditingPageStrip extends StatelessWidget {
+  const _EditingPageStrip({
+    required this.pages,
+    required this.activePageId,
+    required this.onReordered,
+    required this.onSelected,
+  });
+
+  final List<dashboard_models.DashboardPage> pages;
+  final String activePageId;
+  final void Function(int oldIndex, int newIndex) onReordered;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cardRadius = _cardBorderRadius(theme);
+    return SizedBox(
+      height: 52,
+      child: ReorderableListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        buildDefaultDragHandles: false,
+        itemCount: pages.length,
+        onReorder: onReordered,
+        proxyDecorator: (child, index, animation) => AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) => Material(
+            elevation: 6 * animation.value,
+            color: Colors.transparent,
+            borderRadius: cardRadius,
+            child: child,
+          ),
+          child: child,
+        ),
+        itemBuilder: (context, index) {
+          final page = pages[index];
+          final selected = page.id == activePageId;
+          return SizedBox(
+            key: ValueKey<String>(page.id),
+            width: 144,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ReorderableDelayedDragStartListener(
+                index: index,
+                  child: Card(
+                  margin: EdgeInsets.zero,
+                  color: selected
+                      ? theme.colorScheme.primaryContainer
+                      : theme.colorScheme.surfaceContainerHigh.withAlpha(235),
+                  child: InkWell(
+                    borderRadius: cardRadius,
+                    onTap: () => onSelected(page.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Center(
+                        child: Text(
+                          '${index + 1}. ${page.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: selected
+                                ? theme.colorScheme.onPrimaryContainer
+                                : theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -594,4 +763,15 @@ Color _backgroundColor(String value, BuildContext context) {
   final hex = normalized.length == 6 ? 'FF$normalized' : normalized;
   final parsed = int.tryParse(hex, radix: 16);
   return parsed == null ? Theme.of(context).colorScheme.surface : Color(parsed);
+}
+
+/// Extracts the rounded-corner radius from the theme's card shape so ink
+/// highlights (ripple/hover) clip exactly to the card's visible corners.
+BorderRadius _cardBorderRadius(ThemeData theme) {
+  final shape = theme.cardTheme.shape;
+  if (shape is RoundedRectangleBorder) {
+    return shape.borderRadius.resolve(TextDirection.ltr);
+  }
+  // Material 3 default card corner radius.
+  return BorderRadius.circular(12);
 }

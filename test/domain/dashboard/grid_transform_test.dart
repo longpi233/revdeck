@@ -64,8 +64,56 @@ void main() {
       metrics,
     );
 
-    expect(result.x + result.w, metrics.columns);
-    expect(result.y + result.h, metrics.rows);
+    // Landscape: authored axes are transposed onto the physical grid, so the
+    // authored width maps onto physical rows and the authored height onto
+    // physical columns.
+    expect(result.x + result.w, metrics.rows);
+    expect(result.y + result.h, metrics.columns);
+  });
+
+  test('landscape transposes the authored portrait layout', () {
+    const policy = DashboardGridPolicy(minCellSizeDp: 1, maxCellSizeDp: 100);
+    final transform = GridTransform(policy);
+    final portrait = transform.resolve(const Size(480, 800));
+    final landscape = transform.resolve(const Size(800, 480));
+
+    expect(portrait.isLandscape, isFalse);
+    expect(landscape.isLandscape, isTrue);
+    // The cell pitch derives from the shared short axis, so rotating keeps
+    // the same cell size while rows and columns swap.
+    expect(landscape.cellSize, portrait.cellSize);
+    expect(landscape.columns, portrait.rows);
+    expect(landscape.rows, portrait.columns);
+
+    const rect = DashboardRect(x: 1, y: 2, w: 3, h: 4);
+    final pixel = transform.rectFor(rect, landscape);
+    final pitch = landscape.cellSize + landscape.gap;
+    expect(pixel.left, closeTo(landscape.origin.dx + rect.y * pitch, 0.0001));
+    expect(pixel.top, closeTo(landscape.origin.dy + rect.x * pitch, 0.0001));
+    expect(
+      pixel.width,
+      closeTo(
+        rect.h * landscape.cellSize + (rect.h - 1) * landscape.gap,
+        0.0001,
+      ),
+    );
+    expect(
+      pixel.height,
+      closeTo(
+        rect.w * landscape.cellSize + (rect.w - 1) * landscape.gap,
+        0.0001,
+      ),
+    );
+
+    final clamped = transform.clampRect(
+      const DashboardRect(x: 50, y: 60, w: 5, h: 5),
+      landscape,
+      keepFullyVisible: true,
+    );
+    expect(clamped.x, lessThanOrEqualTo(portrait.columns - clamped.w));
+    expect(clamped.y, lessThanOrEqualTo(portrait.rows - clamped.h));
+    expect(clamped.w, 5);
+    expect(clamped.h, 5);
   });
 
   test('visible clamping keeps the complete item inside a clipped grid', () {

@@ -700,4 +700,15 @@ locale.language = en | zh-Hans | ...
 8. profile/component 有确定的本地化回退；
 9. 导出与原始诊断数据保留稳定技术字段；
 10. CI 能发现缺失翻译。
+## 2026-09-06：仪表盘实现契约修订
 
+交互实现采用“项目管理 → 全屏运行/所见即所得编辑 → 多页面 deck”的三级结构。运行时隐藏常驻 chrome；编辑时共用同一画布，选中组件锁定分页手势，长按空白新增组件，页面条带可排序。
+
+组件设置必须按能力分组，而不是给所有类型强行显示同一表单：导航/行程摘要没有 OBD binding 和 min/max；状态组件有阈值与三态文案；组合仪表有可扩展的 `slots` 二级编辑；普通数值/条/表/图使用绑定、范围、显隐、颜色和警报配置。任何真实 OBD、导航或 CAN 能力仍须以独立 provider/安全评审为完成条件。
+
+
+## 2026-09-09：真实 OBD 审计与下一切片
+
+未提交的 SPP/TCP/ELM 初稿已经过审计修复，并继续接通已配对设备选择、Wi-Fi 输入、权限、取消、重连及掉线状态。当前是只读前台预览，不是硬件验收完成；旧章节的“真实连接尚未开始”属于历史状态。
+
+实现契约见 [TRANSPORT_DESIGN.md](TRANSPORT_DESIGN.md)，问题与验证见 [OBD_AUDIT_2026-09-09.md](OBD_AUDIT_2026-09-09.md)。后续按 [OBD_HARDWARE_ACCEPTANCE.md](OBD_HARDWARE_ACCEPTANCE.md) 先固定真机只读基线，再接有界批量记录/Drift session/最后一批 flush 和错误恢复，随后只读 DTC。后台服务、USB/BLE、导航、CAN 不混入本切片。

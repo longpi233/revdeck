@@ -69,6 +69,7 @@ class SimulatorTelemetrySource implements TelemetrySource {
     _startedAt = null;
   }
 
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;

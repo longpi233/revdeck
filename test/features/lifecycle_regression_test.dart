@@ -139,6 +139,9 @@ class FakeSource implements TelemetrySource {
     stops++;
     events.add('stop');
   }
+
+  @override
+  Future<void> dispose() async {}
 }
 
 class ControlledLocaleStore implements LocalePreferenceStore {

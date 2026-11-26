@@ -27,8 +27,8 @@ class PermissionService {
     TransportType transport,
   ) async {
     final kinds = switch (transport) {
+      // Paired-device enumeration uses CONNECT, not discovery/SCAN/location.
       TransportType.bluetoothSpp => <AppPermissionKind>[
-        AppPermissionKind.bluetoothScan,
         AppPermissionKind.bluetoothConnect,
       ],
       TransportType.bleGatt => <AppPermissionKind>[

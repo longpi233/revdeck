@@ -141,3 +141,9 @@ feat: add obd transcript fixtures
 生产仪表库从 SharedPreferences 切到 Drift `dashboard_libraries`，数据库从 1 升到 2。旧 `dashboard.library.v3`/`dashboard.preset.v2` 保留为迁移来源；新表存在后不再读取旧值。损坏数据禁止自动删除或 demo 回退覆盖。现有本地 Git 基线为 `7794391`，本轮修改在其上继续，没有执行 reset 或删除用户项目。
 
 新增自动化覆盖：延迟保存及错误重试、保存中编辑、dispose 后完成、无效库拒绝修改、旧数据迁移/保留、v1 数据库升级保留会话、样本计数更新失败回滚、非法设置、有限数值和实际绘图区尺寸、连接/语言竞态、系统返回与页面恢复。
+
+## 2026-09-09：真实 OBD 审计与下一切片
+
+未提交的 SPP/TCP/ELM 初稿已经过审计修复，并继续接通已配对设备选择、Wi-Fi 输入、权限、取消、重连及掉线状态。当前是只读前台预览，不是硬件验收完成；旧章节的“真实连接尚未开始”属于历史状态。
+
+实现契约见 [TRANSPORT_DESIGN.md](TRANSPORT_DESIGN.md)，问题与验证见 [OBD_AUDIT_2026-09-09.md](OBD_AUDIT_2026-09-09.md)。后续按 [OBD_HARDWARE_ACCEPTANCE.md](OBD_HARDWARE_ACCEPTANCE.md) 先固定真机只读基线，再接有界批量记录/Drift session/最后一批 flush 和错误恢复，随后只读 DTC。后台服务、USB/BLE、导航、CAN 不混入本切片。

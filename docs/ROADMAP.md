@@ -259,7 +259,7 @@ Localization is part of the foundation, not a post-release copy-editing step.
 
 ### 当前工程状态
 
-已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v2、`permission_handler` 和 Riverpod provider graph 已落地；真实 Bluetooth SPP、USB serial、OBD parser、导航监听和 CAN 写入仍按后续里程碑推进。详见 `docs/MIGRATION_STATUS.md`。
+已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v2、`permission_handler` 和 Riverpod provider graph 已落地；SPP/TCP 与 ELM parser 已完成代码接线和自动化，尚待真机验收；USB/BLE、记录闭环、导航监听和 CAN 能力仍按后续门禁推进。详见 `docs/MIGRATION_STATUS.md`。
 
 ## Open-source dependency evaluation milestone
 
@@ -279,3 +279,16 @@ The first dependency migration order was adjusted after the baseline: go_router 
 6. **声明式扩展与地图**：模板/插件 schema、资源预算、MapLibre/OSM 许可与坐标契约。Rust 与 CAN 控制另设决策门槛，不混入本阶段。
 
 发布前必须在真实 Android 设备检查新建/重命名 -> 键盘关闭 -> 页面返回 -> 进程重启 -> 布局恢复；单元与 widget 测试不能代替此验收。
+## 2026-09-06：下一步执行顺序调整
+
+1. 为页面拖拽排序、编辑态分页锁定、空白长按新增、双返回和旋转尺寸不变补充 widget/golden 测试。
+2. 将组件 palette/阈值/槽位 schema 纳入导入验证和版本迁移测试。
+3. 在固定 Android 设备矩阵上完成 `ACTION_OPEN_DOCUMENT`、进程重启、横竖屏和字体放大回归。
+4. 进入 SPP + ELM327 最小只读闭环，再接记录、只读 DTC 和导航 POC；CAN 写入继续禁止。
+
+
+## 2026-09-09：真实 OBD 审计与下一切片
+
+未提交的 SPP/TCP/ELM 初稿已经过审计修复，并继续接通已配对设备选择、Wi-Fi 输入、权限、取消、重连及掉线状态。当前是只读前台预览，不是硬件验收完成；旧章节的“真实连接尚未开始”属于历史状态。
+
+实现契约见 [TRANSPORT_DESIGN.md](TRANSPORT_DESIGN.md)，问题与验证见 [OBD_AUDIT_2026-09-09.md](OBD_AUDIT_2026-09-09.md)。后续按 [OBD_HARDWARE_ACCEPTANCE.md](OBD_HARDWARE_ACCEPTANCE.md) 先固定真机只读基线，再接有界批量记录/Drift session/最后一批 flush 和错误恢复，随后只读 DTC。后台服务、USB/BLE、导航、CAN 不混入本切片。

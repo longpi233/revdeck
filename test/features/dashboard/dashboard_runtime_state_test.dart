@@ -36,6 +36,73 @@ void main() {
     },
   );
 
+  testWidgets(
+    'horizontal drag on a widget moves the widget instead of flipping pages',
+    (tester) async {
+      // Portrait surface: authored axes map 1:1 to screen axes.
+      await tester.binding.setSurfaceSize(const Size(600, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = await mountEditor(tester);
+      controller.addItem(type: 'numeric_value');
+      await tester.pumpAndSettle();
+      final itemId = controller.activePage.items.single.id;
+      final before = controller.activePage.items.single.rect;
+      // The id key is shared by the Positioned wrapper and its RepaintBoundary.
+      final center = tester.getCenter(
+        find.byKey(ValueKey<String>(itemId)).first,
+      );
+
+      // First horizontal drag on a NOT-yet-selected widget: the arena must
+      // favor the widget drag recognizer over the ancestor PageView.
+      await tester.dragFrom(center, const Offset(200, 0));
+      await tester.pumpAndSettle();
+
+      expect(controller.activePage.id, 'three', reason: 'page must not flip');
+      final after = controller.activePage.items.single.rect;
+      expect(after.x, greaterThan(before.x), reason: 'widget must move');
+      expect(tester.takeException(), isNull);
+
+      // Deselect by tapping the background, then a background drag still
+      // flips pages like before.
+      await tester.tapAt(const Offset(30, 150));
+      await tester.pumpAndSettle();
+      await tester.dragFrom(const Offset(30, 150), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(controller.activePage.id, 'two');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'landscape drag maps screen axes onto the transposed layout',
+    (tester) async {
+      // Landscape surface: screen X maps to the authored Y axis.
+      await tester.binding.setSurfaceSize(const Size(800, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = await mountEditor(tester);
+      controller.addItem(type: 'numeric_value');
+      await tester.pumpAndSettle();
+      final itemId = controller.activePage.items.single.id;
+      final before = controller.activePage.items.single.rect;
+      final center = tester.getCenter(
+        find.byKey(ValueKey<String>(itemId)).first,
+      );
+
+      await tester.dragFrom(center, const Offset(200, 0));
+      await tester.pumpAndSettle();
+
+      expect(controller.activePage.id, 'three', reason: 'page must not flip');
+      final after = controller.activePage.items.single.rect;
+      expect(
+        after.y,
+        greaterThan(before.y),
+        reason: 'screen X must drive authored Y in landscape',
+      );
+      expect(after.x, before.x, reason: 'authored X must stay unchanged');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('system back cannot silently abandon an unsaved edit session', (
     tester,
   ) async {

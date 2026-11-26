@@ -4,7 +4,7 @@ import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/platform/permissions/permission_service.dart';
 
 void main() {
-  test('requests both Android Bluetooth runtime permissions', () async {
+  test('paired SPP requests CONNECT without scanning or location', () async {
     final gateway = _FakePermissionGateway();
     final service = PermissionService(gateway: gateway);
 
@@ -14,17 +14,11 @@ void main() {
 
     expect(
       statuses.keys,
-      containsAll(<AppPermissionKind>[
-        AppPermissionKind.bluetoothScan,
-        AppPermissionKind.bluetoothConnect,
-      ]),
+      equals(<AppPermissionKind>[AppPermissionKind.bluetoothConnect]),
     );
     expect(
       gateway.requested,
-      containsAll(<Permission>[
-        Permission.bluetoothScan,
-        Permission.bluetoothConnect,
-      ]),
+      equals(<Permission>[Permission.bluetoothConnect]),
     );
   });
 }

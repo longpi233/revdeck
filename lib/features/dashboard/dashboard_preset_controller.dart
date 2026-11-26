@@ -326,6 +326,26 @@ class DashboardPresetController extends ChangeNotifier {
     _commit(preset.copyWithPages(pages));
   }
 
+  void reorderPages(int oldIndex, int newIndex) {
+    _requireReady();
+    if (oldIndex < 0 || oldIndex >= preset.pages.length) return;
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (newIndex < 0 ||
+        newIndex >= preset.pages.length ||
+        newIndex == oldIndex) {
+      return;
+    }
+    final reordered = <DashboardPage>[...preset.pages];
+    final moved = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, moved);
+    final normalized = reordered
+        .asMap()
+        .entries
+        .map((entry) => entry.value.copyWith(order: entry.key))
+        .toList(growable: false);
+    _commit(preset.copyWithPages(normalized));
+  }
+
   String addPage({String? name}) {
     final nextIndex = preset.pages.length;
     final page = DashboardPage(

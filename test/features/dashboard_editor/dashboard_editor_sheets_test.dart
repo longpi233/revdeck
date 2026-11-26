@@ -102,4 +102,149 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'trip summary persists the custom name and show-name toggle',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Future<DashboardItemEditResult?>? editResult;
+      const item = DashboardItem(
+        id: 'trip',
+        type: 'trip_summary',
+        rect: DashboardRect(x: 0, y: 0, w: 4, h: 2),
+        bindings: <String, String>{},
+        settings: <String, dynamic>{},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () {
+                  editResult = showDashboardItemEditor(context, item);
+                },
+                child: const Text('Open editor'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final form = find.byKey(
+        const ValueKey<String>('dashboard-item-editor-form'),
+      );
+      final nameField = find.widgetWithText(TextField, 'Custom display name');
+      for (var attempt = 0; attempt < 5 && nameField.evaluate().isEmpty; attempt++) {
+        await tester.drag(form, const Offset(0, -160));
+        await tester.pumpAndSettle();
+      }
+      expect(nameField, findsOneWidget);
+      await tester.enterText(nameField, 'My trip');
+
+      final showNameToggle = find.widgetWithText(SwitchListTile, 'Show name');
+      for (var attempt = 0;
+          attempt < 5 && showNameToggle.evaluate().isEmpty;
+          attempt++) {
+        await tester.drag(form, const Offset(0, -120));
+        await tester.pumpAndSettle();
+      }
+      expect(showNameToggle, findsOneWidget);
+      await tester.tap(showNameToggle);
+      await tester.pumpAndSettle();
+
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save dashboard'));
+      await tester.pumpAndSettle();
+
+      final result = await editResult;
+      expect(result?.action, DashboardItemEditAction.save);
+      expect(result?.item?.settings['label'], 'My trip');
+      expect(result?.item?.settings['showName'], isFalse);
+    },
+  );
+
+  testWidgets(
+    'composite slot editing expands inline and persists slot changes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Future<DashboardItemEditResult?>? editResult;
+      const item = DashboardItem(
+        id: 'cluster',
+        type: 'composite_gauge',
+        rect: DashboardRect(x: 0, y: 0, w: 6, h: 3),
+        bindings: <String, String>{},
+        settings: <String, dynamic>{'template': 'classic_quad'},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () {
+                  editResult = showDashboardItemEditor(context, item);
+                },
+                child: const Text('Open editor'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final form = find.byKey(
+        const ValueKey<String>('dashboard-item-editor-form'),
+      );
+      final slotHandle = find.byIcon(Icons.tune).first;
+      for (var attempt = 0; attempt < 5 && slotHandle.evaluate().isEmpty; attempt++) {
+        await tester.drag(form, const Offset(0, -160));
+        await tester.pumpAndSettle();
+      }
+      // Expand the first slot inline — no nested modal route is involved.
+      await tester.tap(slotHandle);
+      await tester.pumpAndSettle();
+
+      final slotLabelField = find.widgetWithText(TextField, 'Slot label');
+      for (var attempt = 0;
+          attempt < 5 && slotLabelField.evaluate().isEmpty;
+          attempt++) {
+        await tester.drag(form, const Offset(0, -120));
+        await tester.pumpAndSettle();
+      }
+      expect(slotLabelField, findsOneWidget);
+      await tester.enterText(slotLabelField, 'Tach');
+      await tester.pumpAndSettle();
+
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save dashboard'));
+      await tester.pumpAndSettle();
+
+      final result = await editResult;
+      expect(result?.action, DashboardItemEditAction.save);
+      final slots = result?.item?.settings['slots'] as Map<dynamic, dynamic>?;
+      expect(slots, isNotNull);
+      final rpm = slots!['rpm'] as Map<dynamic, dynamic>;
+      expect(rpm['label'], 'Tach');
+    },
+  );
 }

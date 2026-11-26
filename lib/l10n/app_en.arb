@@ -177,6 +177,14 @@
   "@simulatorAdapter": {
     "description": "Label for the development simulator adapter."
   },
+  "elmLoopbackAdapter": "ELM327 loopback adapter",
+  "@elmLoopbackAdapter": {
+    "description": "Label for the scripted ELM327 loopback adapter used to exercise the transport stack."
+  },
+  "elmLoopbackAdapterDescription": "Runs the full transport → ELM327 → decoder pipeline against a scripted adapter. Development aid, no hardware required.",
+  "@elmLoopbackAdapterDescription": {
+    "description": "Description of the ELM327 loopback adapter card."
+  },
   "lastUpdated": "Last updated",
   "@lastUpdated": {
     "description": "Label before the last telemetry update time."
@@ -265,71 +273,134 @@
   "@dashboardEditorScaffoldBody": {
     "description": "Description shown in the dashboard editor scaffold."
   },
-  "@navigationPreview": {"description": "Navigation preview label."},
-  "@navigationPreviewBody": {"description": "Navigation preview explanation."},
-  "@waitingForTelemetry": {"description": "Status shown before the first telemetry sample."},
+  "@navigationPreview": {
+    "description": "Navigation preview label."
+  },
+  "@navigationPreviewBody": {
+    "description": "Navigation preview explanation."
+  },
+  "@waitingForTelemetry": {
+    "description": "Status shown before the first telemetry sample."
+  },
   "navigationPreview": "Navigation preview",
   "navigationPreviewBody": "A future provider will show next-turn distance, remaining time, and route details.",
   "waitingForTelemetry": "Waiting for telemetry",
   "lockWidget": "Lock widget",
-  "@lockWidget": {"description": "Lock or unlock widget editing."},
+  "@lockWidget": {
+    "description": "Lock or unlock widget editing."
+  },
   "showWidget": "Show widget",
-  "@showWidget": {"description": "Show or hide a dashboard widget."},
+  "@showWidget": {
+    "description": "Show or hide a dashboard widget."
+  },
   "bringToFront": "Bring to front",
-  "@bringToFront": {"description": "Move the selected widget to the front layer."},
+  "@bringToFront": {
+    "description": "Move the selected widget to the front layer."
+  },
   "sendToBack": "Send to back",
-  "@sendToBack": {"description": "Move the selected widget to the back layer."},
+  "@sendToBack": {
+    "description": "Move the selected widget to the back layer."
+  },
   "exportDashboard": "Copy dashboard JSON",
-  "@exportDashboard": {"description": "Copy the current dashboard preset JSON to the clipboard."},
+  "@exportDashboard": {
+    "description": "Copy the current dashboard preset JSON to the clipboard."
+  },
   "importDashboard": "Import dashboard JSON",
-  "@importDashboard": {"description": "Import a dashboard preset from pasted JSON."},
+  "@importDashboard": {
+    "description": "Import a dashboard preset from pasted JSON."
+  },
   "renameDashboardPage": "Rename page",
-  "@renameDashboardPage": {"description": "Rename the active dashboard page."},
+  "@renameDashboardPage": {
+    "description": "Rename the active dashboard page."
+  },
   "dashboardJsonInput": "Dashboard JSON",
-  "@dashboardJsonInput": {"description": "Multiline dashboard JSON input field."},
+  "@dashboardJsonInput": {
+    "description": "Multiline dashboard JSON input field."
+  },
   "gridCellSize": "Cell size",
-  "@gridCellSize": {"description": "Grid cell size property label."},
+  "@gridCellSize": {
+    "description": "Grid cell size property label."
+  },
   "widgetMin": "Minimum",
-  "@widgetMin": {"description": "Minimum widget value property label."},
+  "@widgetMin": {
+    "description": "Minimum widget value property label."
+  },
   "widgetMax": "Maximum",
-  "@widgetMax": {"description": "Maximum widget value property label."},
+  "@widgetMax": {
+    "description": "Maximum widget value property label."
+  },
   "widgetPrecision": "Precision",
-  "@widgetPrecision": {"description": "Widget decimal precision property label."},
+  "@widgetPrecision": {
+    "description": "Widget decimal precision property label."
+  },
   "widgetAccent": "Accent color",
-  "@widgetAccent": {"description": "Widget accent color property label."},
+  "@widgetAccent": {
+    "description": "Widget accent color property label."
+  },
   "editDashboard": "Edit dashboard",
-  "@editDashboard": {"description": "Enter the dashboard layout editor."},
+  "@editDashboard": {
+    "description": "Enter the dashboard layout editor."
+  },
   "resetDashboard": "Reset dashboard",
-  "@resetDashboard": {"description": "Restore the bundled dashboard preset."},
+  "@resetDashboard": {
+    "description": "Restore the bundled dashboard preset."
+  },
   "exitFullscreen": "Exit fullscreen",
-  "@exitFullscreen": {"description": "Leave immersive dashboard mode."},
+  "@exitFullscreen": {
+    "description": "Leave immersive dashboard mode."
+  },
   "dashboardRuntimeMenu": "Dashboard actions",
-  "@dashboardRuntimeMenu": {"description": "Runtime dashboard actions tooltip."},
+  "@dashboardRuntimeMenu": {
+    "description": "Runtime dashboard actions tooltip."
+  },
   "saveDashboard": "Save dashboard",
-  "@saveDashboard": {"description": "Save the current dashboard preset."},
+  "@saveDashboard": {
+    "description": "Save the current dashboard preset."
+  },
   "addWidget": "Add widget",
-  "@addWidget": {"description": "Add a widget to the dashboard page."},
+  "@addWidget": {
+    "description": "Add a widget to the dashboard page."
+  },
   "removeWidget": "Remove widget",
-  "@removeWidget": {"description": "Remove the selected dashboard widget."},
+  "@removeWidget": {
+    "description": "Remove the selected dashboard widget."
+  },
   "undo": "Undo",
-  "@undo": {"description": "Undo the last dashboard edit."},
+  "@undo": {
+    "description": "Undo the last dashboard edit."
+  },
   "redo": "Redo",
-  "@redo": {"description": "Redo the last dashboard edit."},
+  "@redo": {
+    "description": "Redo the last dashboard edit."
+  },
   "newDashboardPage": "New page",
-  "@newDashboardPage": {"description": "Create a dashboard page."},
+  "@newDashboardPage": {
+    "description": "Create a dashboard page."
+  },
   "deleteDashboardPage": "Delete page",
-  "@deleteDashboardPage": {"description": "Delete the active dashboard page."},
+  "@deleteDashboardPage": {
+    "description": "Delete the active dashboard page."
+  },
   "selectWidget": "Select a widget",
-  "@selectWidget": {"description": "Prompt shown when no widget is selected."},
+  "@selectWidget": {
+    "description": "Prompt shown when no widget is selected."
+  },
   "widgetType": "Widget type",
-  "@widgetType": {"description": "Widget type property label."},
+  "@widgetType": {
+    "description": "Widget type property label."
+  },
   "binding": "Data binding",
-  "@binding": {"description": "Data binding property label."},
+  "@binding": {
+    "description": "Data binding property label."
+  },
   "dashboardGridOverlay": "Grid overlay",
-  "@dashboardGridOverlay": {"description": "Toggle the editor grid overlay."},
+  "@dashboardGridOverlay": {
+    "description": "Toggle the editor grid overlay."
+  },
   "dashboardNoWidgets": "No widgets on this page",
-  "@dashboardNoWidgets": {"description": "Empty dashboard page message."}
-,
+  "@dashboardNoWidgets": {
+    "description": "Empty dashboard page message."
+  },
   "dashboardProjects": "Dashboard projects",
   "dashboardProjectsDescription": "Create and manage multiple dashboard projects, then start one in full-screen mode.",
   "newDashboardProject": "New dashboard",
@@ -348,8 +419,6 @@
   "dashboardCopied": "Dashboard JSON copied to the clipboard.",
   "dashboardImported": "Dashboard project imported.",
   "importFailed": "Could not import this dashboard JSON.",
-  "cancel": "Cancel",
-  "confirm": "Confirm",
   "deleteAction": "Delete",
   "exitDashboard": "Exit dashboard",
   "exitEditing": "Exit editing",
@@ -368,6 +437,22 @@
   "clusterClassicQuadDescription": "Two large dials, two small dials, and a central digital speed display.",
   "clusterAudiSport": "Audi-inspired sport cluster",
   "clusterAudiSportDescription": "Two shaped side bars with central speed and engine RPM values.",
+  "clusterTwinDial": "Twin dial cluster",
+  "clusterTwinDialDescription": "Two full round dials inspired by classic BMW and Mercedes clusters, with auxiliary readings in the middle.",
+  "clusterDigitalDash": "Digital cockpit",
+  "clusterDigitalDashDescription": "Tesla and VW ID inspired layout: a huge central speed readout, slim side gauges, and a bottom status strip.",
+  "@clusterTwinDial": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterTwinDialDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterDigitalDash": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterDigitalDashDescription": {
+    "description": "Dashboard customization text."
+  },
   "clusterTemplate": "Cluster style",
   "widgetNumericValue": "Digital value",
   "widgetArcGauge": "Round needle gauge",
@@ -394,71 +479,196 @@
   "alertEnabled": "Out-of-range alert",
   "alertDescription": "Use the warning color when the value is outside the configured interval.",
   "alertMinimum": "Alert minimum",
-  "alertMaximum": "Alert maximum"
-,
-  "@dashboardProjects": {"description": "Dashboard customization text."},
-  "@dashboardProjectsDescription": {"description": "Dashboard customization text."},
-  "@newDashboardProject": {"description": "Dashboard customization text."},
-  "@projectName": {"description": "Dashboard customization text."},
-  "@startDashboard": {"description": "Dashboard customization text."},
-  "@renameDashboard": {"description": "Dashboard customization text."},
-  "@deleteDashboard": {"description": "Dashboard customization text."},
-  "@managePages": {"description": "Dashboard customization text."},
-  "@pagesLabel": {"description": "Dashboard customization text."},
-  "@widgetsLabel": {"description": "Dashboard customization text."},
-  "@dashboardPage": {"description": "Dashboard customization text."},
-  "@confirmDeleteDashboardTitle": {"description": "Dashboard customization text."},
-  "@confirmDeleteDashboardBody": {"description": "Dashboard customization text."},
-  "@confirmDeletePageTitle": {"description": "Dashboard customization text."},
-  "@confirmDeletePageBody": {"description": "Dashboard customization text."},
-  "@dashboardCopied": {"description": "Dashboard customization text."},
-  "@dashboardImported": {"description": "Dashboard customization text."},
-  "@importFailed": {"description": "Dashboard customization text."},
-  "@deleteAction": {"description": "Dashboard customization text."},
-  "@exitDashboard": {"description": "Dashboard customization text."},
-  "@exitEditing": {"description": "Dashboard customization text."},
-  "@restoreChanges": {"description": "Dashboard customization text."},
-  "@unsavedChanges": {"description": "Dashboard customization text."},
-  "@unsavedChangesDescription": {"description": "Dashboard customization text."},
-  "@discardChanges": {"description": "Dashboard customization text."},
-  "@saveAndExit": {"description": "Dashboard customization text."},
-  "@dashboardSaved": {"description": "Dashboard customization text."},
-  "@saveFailed": {"description": "Dashboard customization text."},
-  "@basicWidgets": {"description": "Dashboard customization text."},
-  "@combinationClusters": {"description": "Dashboard customization text."},
-  "@combinationClustersDescription": {"description": "Dashboard customization text."},
-  "@chooseClusterStyle": {"description": "Dashboard customization text."},
-  "@clusterClassicQuad": {"description": "Dashboard customization text."},
-  "@clusterClassicQuadDescription": {"description": "Dashboard customization text."},
-  "@clusterAudiSport": {"description": "Dashboard customization text."},
-  "@clusterAudiSportDescription": {"description": "Dashboard customization text."},
-  "@clusterTemplate": {"description": "Dashboard customization text."},
-  "@widgetNumericValue": {"description": "Dashboard customization text."},
-  "@widgetArcGauge": {"description": "Dashboard customization text."},
-  "@widgetSemiGauge": {"description": "Dashboard customization text."},
-  "@widgetHorizontalBar": {"description": "Dashboard customization text."},
-  "@widgetVerticalBar": {"description": "Dashboard customization text."},
-  "@widgetSparkline": {"description": "Dashboard customization text."},
-  "@widgetStatusBadge": {"description": "Dashboard customization text."},
-  "@widgetNavigationSummary": {"description": "Dashboard customization text."},
-  "@widgetTripSummary": {"description": "Dashboard customization text."},
-  "@widgetTextLabel": {"description": "Dashboard customization text."},
-  "@widgetCompositeGauge": {"description": "Dashboard customization text."},
-  "@widgetContainer": {"description": "Dashboard customization text."},
-  "@widgetSpacer": {"description": "Dashboard customization text."},
-  "@editWidget": {"description": "Dashboard customization text."},
-  "@duplicateWidget": {"description": "Dashboard customization text."},
-  "@customName": {"description": "Dashboard customization text."},
-  "@customUnit": {"description": "Dashboard customization text."},
-  "@showName": {"description": "Dashboard customization text."},
-  "@showValue": {"description": "Dashboard customization text."},
-  "@showUnit": {"description": "Dashboard customization text."},
-  "@lockPosition": {"description": "Dashboard customization text."},
-  "@chartAutoScale": {"description": "Dashboard customization text."},
-  "@alertEnabled": {"description": "Dashboard customization text."},
-  "@alertDescription": {"description": "Dashboard customization text."},
-  "@alertMinimum": {"description": "Dashboard customization text."},
-  "@alertMaximum": {"description": "Dashboard customization text."},
+  "alertMaximum": "Alert maximum",
+  "@dashboardProjects": {
+    "description": "Dashboard customization text."
+  },
+  "@dashboardProjectsDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@newDashboardProject": {
+    "description": "Dashboard customization text."
+  },
+  "@projectName": {
+    "description": "Dashboard customization text."
+  },
+  "@startDashboard": {
+    "description": "Dashboard customization text."
+  },
+  "@renameDashboard": {
+    "description": "Dashboard customization text."
+  },
+  "@deleteDashboard": {
+    "description": "Dashboard customization text."
+  },
+  "@managePages": {
+    "description": "Dashboard customization text."
+  },
+  "@pagesLabel": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetsLabel": {
+    "description": "Dashboard customization text."
+  },
+  "@dashboardPage": {
+    "description": "Dashboard customization text."
+  },
+  "@confirmDeleteDashboardTitle": {
+    "description": "Dashboard customization text."
+  },
+  "@confirmDeleteDashboardBody": {
+    "description": "Dashboard customization text."
+  },
+  "@confirmDeletePageTitle": {
+    "description": "Dashboard customization text."
+  },
+  "@confirmDeletePageBody": {
+    "description": "Dashboard customization text."
+  },
+  "@dashboardCopied": {
+    "description": "Dashboard customization text."
+  },
+  "@dashboardImported": {
+    "description": "Dashboard customization text."
+  },
+  "@importFailed": {
+    "description": "Dashboard customization text."
+  },
+  "@deleteAction": {
+    "description": "Dashboard customization text."
+  },
+  "@exitDashboard": {
+    "description": "Dashboard customization text."
+  },
+  "@exitEditing": {
+    "description": "Dashboard customization text."
+  },
+  "@restoreChanges": {
+    "description": "Dashboard customization text."
+  },
+  "@unsavedChanges": {
+    "description": "Dashboard customization text."
+  },
+  "@unsavedChangesDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@discardChanges": {
+    "description": "Dashboard customization text."
+  },
+  "@saveAndExit": {
+    "description": "Dashboard customization text."
+  },
+  "@dashboardSaved": {
+    "description": "Dashboard customization text."
+  },
+  "@saveFailed": {
+    "description": "Dashboard customization text."
+  },
+  "@basicWidgets": {
+    "description": "Dashboard customization text."
+  },
+  "@combinationClusters": {
+    "description": "Dashboard customization text."
+  },
+  "@combinationClustersDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@chooseClusterStyle": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterClassicQuad": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterClassicQuadDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterAudiSport": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterAudiSportDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@clusterTemplate": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetNumericValue": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetArcGauge": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetSemiGauge": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetHorizontalBar": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetVerticalBar": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetSparkline": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetStatusBadge": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetNavigationSummary": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetTripSummary": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetTextLabel": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetCompositeGauge": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetContainer": {
+    "description": "Dashboard customization text."
+  },
+  "@widgetSpacer": {
+    "description": "Dashboard customization text."
+  },
+  "@editWidget": {
+    "description": "Dashboard customization text."
+  },
+  "@duplicateWidget": {
+    "description": "Dashboard customization text."
+  },
+  "@customName": {
+    "description": "Dashboard customization text."
+  },
+  "@customUnit": {
+    "description": "Dashboard customization text."
+  },
+  "@showName": {
+    "description": "Dashboard customization text."
+  },
+  "@showValue": {
+    "description": "Dashboard customization text."
+  },
+  "@showUnit": {
+    "description": "Dashboard customization text."
+  },
+  "@lockPosition": {
+    "description": "Dashboard customization text."
+  },
+  "@chartAutoScale": {
+    "description": "Dashboard customization text."
+  },
+  "@alertEnabled": {
+    "description": "Dashboard customization text."
+  },
+  "@alertDescription": {
+    "description": "Dashboard customization text."
+  },
+  "@alertMinimum": {
+    "description": "Dashboard customization text."
+  },
+  "@alertMaximum": {
+    "description": "Dashboard customization text."
+  },
   "invalidDashboardSettings": "Enter finite numbers, maximum greater than minimum, ordered alert bounds, and an integer precision from 0 to 6.",
   "@invalidDashboardSettings": {
     "description": "Dashboard validation and persistence error feedback."
@@ -474,5 +684,237 @@
   "retryDashboardStorage": "Retry",
   "@retryDashboardStorage": {
     "description": "Dashboard validation and persistence error feedback."
+  },
+  "pressBackAgainToExit": "Press back again to exit the dashboard",
+  "@pressBackAgainToExit": {
+    "description": "Runtime double-back confirmation message."
+  },
+  "reorderPages": "Reorder pages",
+  "@reorderPages": {
+    "description": "Dashboard customization text."
+  },
+  "importFromFile": "Import from file",
+  "@importFromFile": {
+    "description": "Dashboard customization text."
+  },
+  "pasteJson": "Paste JSON",
+  "@pasteJson": {
+    "description": "Dashboard customization text."
+  },
+  "filePickerUnavailable": "The file picker is unavailable on this device.",
+  "@filePickerUnavailable": {
+    "description": "Dashboard customization text."
+  },
+  "keepSquare": "Keep widget square",
+  "@keepSquare": {
+    "description": "Dashboard customization text."
+  },
+  "statusNormalText": "Normal text",
+  "@statusNormalText": {
+    "description": "Dashboard customization text."
+  },
+  "statusWarningText": "Warning text",
+  "@statusWarningText": {
+    "description": "Dashboard customization text."
+  },
+  "statusCriticalText": "Critical text",
+  "@statusCriticalText": {
+    "description": "Dashboard customization text."
+  },
+  "statusWarningAt": "Warning threshold",
+  "@statusWarningAt": {
+    "description": "Dashboard customization text."
+  },
+  "statusCriticalAt": "Critical threshold",
+  "@statusCriticalAt": {
+    "description": "Dashboard customization text."
+  },
+  "labelColor": "Label color",
+  "@labelColor": {
+    "description": "Dashboard customization text."
+  },
+  "valueColor": "Value color",
+  "@valueColor": {
+    "description": "Dashboard customization text."
+  },
+  "backgroundColor": "Background color",
+  "@backgroundColor": {
+    "description": "Dashboard customization text."
+  },
+  "borderColor": "Border color",
+  "@borderColor": {
+    "description": "Dashboard customization text."
+  },
+  "warningColor": "Warning color",
+  "@warningColor": {
+    "description": "Dashboard customization text."
+  },
+  "slotSettings": "Slot settings",
+  "@slotSettings": {
+    "description": "Dashboard customization text."
+  },
+  "editSlot": "Edit slot",
+  "@editSlot": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotName": "Show slot name",
+  "@showSlotName": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotValue": "Show slot value",
+  "@showSlotValue": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotUnit": "Show slot unit",
+  "@showSlotUnit": {
+    "description": "Dashboard customization text."
+  },
+  "slotLabel": "Slot label",
+  "@slotLabel": {
+    "description": "Dashboard customization text."
+  },
+  "slotUnit": "Slot unit",
+  "@slotUnit": {
+    "description": "Dashboard customization text."
+  },
+  "slotMin": "Slot minimum",
+  "@slotMin": {
+    "description": "Dashboard customization text."
+  },
+  "slotMax": "Slot maximum",
+  "@slotMax": {
+    "description": "Dashboard customization text."
+  },
+  "gaugeTicks": "Gauge ticks",
+  "@gaugeTicks": {
+    "description": "Dashboard customization text."
+  },
+  "needleStyle": "Needle style",
+  "@needleStyle": {
+    "description": "Dashboard customization text."
+  },
+  "needleOuter": "Outer needle",
+  "@needleOuter": {
+    "description": "Dashboard customization text."
+  },
+  "needleCenter": "Center needle",
+  "@needleCenter": {
+    "description": "Dashboard customization text."
+  },
+  "showChartAxis": "Show chart axis",
+  "@showChartAxis": {
+    "description": "Dashboard customization text."
+  },
+  "widgetAlign": "Value alignment",
+  "@widgetAlign": {
+    "description": "Dashboard customization text."
+  },
+  "alignLeft": "Left",
+  "@alignLeft": {
+    "description": "Dashboard customization text."
+  },
+  "alignCenter": "Center",
+  "@alignCenter": {
+    "description": "Dashboard customization text."
+  },
+  "alignRight": "Right",
+  "@alignRight": {
+    "description": "Dashboard customization text."
+  },
+  "turnDistance": "Distance to turn",
+  "@turnDistance": {
+    "description": "Dashboard customization text."
+  },
+  "tripDuration": "Trip duration",
+  "@tripDuration": {
+    "description": "Dashboard customization text."
+  },
+  "tripDistance": "Trip distance",
+  "@tripDistance": {
+    "description": "Dashboard customization text."
+  },
+  "averageSpeed": "Average speed",
+  "@averageSpeed": {
+    "description": "Dashboard customization text."
+  },
+  "maximumSpeed": "Maximum speed",
+  "@maximumSpeed": {
+    "description": "Dashboard customization text."
+  },
+  "sampleCount": "Sample points",
+  "@sampleCount": {
+    "description": "Dashboard customization text."
+  },
+  "obdConnectionTitle": "OBD adapter connection",
+  "obdBluetoothSpp": "Bluetooth Classic SPP",
+  "obdWifiTcp": "Wi-Fi TCP",
+  "obdBluetoothPermission": "Allow nearby-device access to list and connect paired adapters.",
+  "obdDiscoveryFailed": "Could not list paired adapters. Check Bluetooth and permissions.",
+  "obdSelectPaired": "Select a paired adapter first.",
+  "obdInvalidEndpoint": "Enter a valid host and a port from 1 to 65535.",
+  "obdSessionFailed": "Connection interrupted or vehicle did not respond. Check the adapter, ignition and network, then reconnect.",
+  "obdPairedHelp": "Pair your ELM327 in Android Bluetooth settings first. This list does not scan for new devices.",
+  "obdRefreshPaired": "Refresh paired devices",
+  "obdNoPaired": "No paired adapter selected.",
+  "obdWifiHelp": "Join the adapter’s Wi-Fi network first, then enter its TCP endpoint.",
+  "obdHost": "Host / IP address",
+  "obdPort": "TCP port",
+  "obdTechnicalDetails": "Technical details",
+  "obdOpenSettings": "Open app settings",
+  "obdReadOnlyNotice": "Read-only, foreground preview. Ready requires a vehicle PID response. Never configure while driving. No CAN control or DTC clearing is enabled.",
+  "obdPendingTransports": "SPP and TCP are implemented but require hardware acceptance. USB, BLE and background collection are not enabled.",
+  "@obdConnectionTitle": {
+    "description": "OBD adapter connection interface: obdConnectionTitle"
+  },
+  "@obdBluetoothSpp": {
+    "description": "OBD adapter connection interface: obdBluetoothSpp"
+  },
+  "@obdWifiTcp": {
+    "description": "OBD adapter connection interface: obdWifiTcp"
+  },
+  "@obdBluetoothPermission": {
+    "description": "OBD adapter connection interface: obdBluetoothPermission"
+  },
+  "@obdDiscoveryFailed": {
+    "description": "OBD adapter connection interface: obdDiscoveryFailed"
+  },
+  "@obdSelectPaired": {
+    "description": "OBD adapter connection interface: obdSelectPaired"
+  },
+  "@obdInvalidEndpoint": {
+    "description": "OBD adapter connection interface: obdInvalidEndpoint"
+  },
+  "@obdSessionFailed": {
+    "description": "OBD adapter connection interface: obdSessionFailed"
+  },
+  "@obdPairedHelp": {
+    "description": "OBD adapter connection interface: obdPairedHelp"
+  },
+  "@obdRefreshPaired": {
+    "description": "OBD adapter connection interface: obdRefreshPaired"
+  },
+  "@obdNoPaired": {
+    "description": "OBD adapter connection interface: obdNoPaired"
+  },
+  "@obdWifiHelp": {
+    "description": "OBD adapter connection interface: obdWifiHelp"
+  },
+  "@obdHost": {
+    "description": "OBD adapter connection interface: obdHost"
+  },
+  "@obdPort": {
+    "description": "OBD adapter connection interface: obdPort"
+  },
+  "@obdTechnicalDetails": {
+    "description": "OBD adapter connection interface: obdTechnicalDetails"
+  },
+  "@obdOpenSettings": {
+    "description": "OBD adapter connection interface: obdOpenSettings"
+  },
+  "@obdReadOnlyNotice": {
+    "description": "OBD adapter connection interface: obdReadOnlyNotice"
+  },
+  "@obdPendingTransports": {
+    "description": "OBD adapter connection interface: obdPendingTransports"
   }
 }

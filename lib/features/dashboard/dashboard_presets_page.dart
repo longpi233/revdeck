@@ -83,19 +83,54 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
 
   Future<void> _importProject() async {
     final l10n = AppLocalizations.of(context);
-    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-    if (!mounted) return;
-    final source = await showDialog<String>(
+    final sourceKind = await showModalBottomSheet<String>(
       context: context,
-      builder: (_) => _DashboardJsonImportDialog(
-        title: l10n.importDashboard,
-        label: l10n.dashboardJsonInput,
-        initial: clipboard?.text ?? '',
-        cancelLabel: l10n.cancel,
-        confirmLabel: l10n.importDashboard,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.content_paste_outlined),
+              title: Text(l10n.pasteJson),
+              onTap: () => Navigator.of(context).pop('paste'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: Text(l10n.importFromFile),
+              onTap: () => Navigator.of(context).pop('file'),
+            ),
+          ],
+        ),
       ),
     );
-    if (!mounted || source == null) return;
+    if (!mounted || sourceKind == null) return;
+
+    String? source;
+    if (sourceKind == 'file') {
+      try {
+        source = await ref.read(dashboardTextFilePickerProvider).pickTextFile();
+      } on PlatformException {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.filePickerUnavailable)));
+        return;
+      }
+    } else {
+      final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+      if (!mounted) return;
+      source = await showDialog<String>(
+        context: context,
+        builder: (_) => _DashboardJsonImportDialog(
+          title: l10n.importDashboard,
+          label: l10n.dashboardJsonInput,
+          initial: clipboard?.text ?? '',
+          cancelLabel: l10n.cancel,
+          confirmLabel: l10n.importDashboard,
+        ),
+      );
+    }
+    if (!mounted || source == null || source.trim().isEmpty) return;
     final id = ref
         .read(dashboardPresetControllerProvider)
         .importProjectJson(source);
@@ -150,57 +185,81 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                 ),
                 const Divider(height: 1),
                 Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(12),
+                  child: ReorderableListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    buildDefaultDragHandles: false,
                     itemCount: preset.pages.length,
+                    onReorder: controller.reorderPages,
+                    proxyDecorator: (child, index, animation) =>
+                        AnimatedBuilder(
+                          animation: animation,
+                          builder: (context, child) => Material(
+                            elevation: 6 * animation.value,
+                            color: Colors.transparent,
+                            child: child,
+                          ),
+                          child: child,
+                        ),
                     itemBuilder: (context, index) {
                       final page = preset.pages[index];
-                      return Card(
+                      return Padding(
                         key: ValueKey<String>(page.id),
-                        child: ListTile(
-                          leading: CircleAvatar(child: Text('${index + 1}')),
-                          title: Text(page.name),
-                          subtitle: Text(
-                            '${page.items.length} ${l10n.widgetsLabel}',
-                          ),
-                          onTap: () => controller.setActivePage(page.id),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              IconButton(
-                                tooltip: l10n.renameDashboardPage,
-                                onPressed: () async {
-                                  final name = await _askForName(
-                                    title: l10n.renameDashboardPage,
-                                    initial: page.name,
-                                  );
-                                  if (mounted &&
-                                      context.mounted &&
-                                      name != null) {
-                                    controller.renamePage(page.id, name);
-                                  }
-                                },
-                                icon: const Icon(Icons.edit_outlined),
-                              ),
-                              IconButton(
-                                tooltip: l10n.deleteDashboardPage,
-                                onPressed: preset.pages.length <= 1
-                                    ? null
-                                    : () async {
-                                        final accepted = await _confirm(
-                                          title: l10n.confirmDeletePageTitle,
-                                          body:
-                                              '${l10n.confirmDeletePageBody}\n\n${page.name}',
-                                        );
-                                        if (mounted &&
-                                            context.mounted &&
-                                            accepted) {
-                                          controller.removePage(page.id);
-                                        }
-                                      },
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ],
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Card(
+                          margin: EdgeInsets.zero,
+                          child: ListTile(
+                            leading: CircleAvatar(child: Text('${index + 1}')),
+                            title: Text(page.name),
+                            subtitle: Text(
+                              '${page.items.length} ${l10n.widgetsLabel}',
+                            ),
+                            onTap: () => controller.setActivePage(page.id),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: IconButton(
+                                    tooltip: l10n.reorderPages,
+                                    onPressed: null,
+                                    icon: const Icon(Icons.drag_handle),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: l10n.renameDashboardPage,
+                                  onPressed: () async {
+                                    final name = await _askForName(
+                                      title: l10n.renameDashboardPage,
+                                      initial: page.name,
+                                    );
+                                    if (mounted &&
+                                        context.mounted &&
+                                        name != null) {
+                                      controller.renamePage(page.id, name);
+                                    }
+                                  },
+                                  icon: const Icon(Icons.edit_outlined),
+                                ),
+                                IconButton(
+                                  tooltip: l10n.deleteDashboardPage,
+                                  onPressed: preset.pages.length <= 1
+                                      ? null
+                                      : () async {
+                                          final accepted = await _confirm(
+                                            title: l10n.confirmDeletePageTitle,
+                                            body:
+                                                '${l10n.confirmDeletePageBody}\n\n${page.name}',
+                                          );
+                                          if (mounted &&
+                                              context.mounted &&
+                                              accepted) {
+                                            controller.removePage(page.id);
+                                          }
+                                        },
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

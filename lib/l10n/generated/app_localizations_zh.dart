@@ -146,6 +146,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get simulatorAdapter => '模拟适配器';
 
   @override
+  String get elmLoopbackAdapter => 'ELM327 回环适配器';
+
+  @override
+  String get elmLoopbackAdapterDescription =>
+      '用脚本化适配器跑通 传输→ELM327→解码 全链路，供开发验证，无需真实硬件。';
+
+  @override
   String get lastUpdated => '最后更新';
 
   @override
@@ -419,6 +426,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clusterAudiSportDescription => '左右两个异形进度条，中间显示车速与转速。';
 
   @override
+  String get clusterTwinDial => '双炮筒组合仪表';
+
+  @override
+  String get clusterTwinDialDescription => '参考宝马/奔驰经典双圆盘布局，中间显示冷却液、负载等辅助读数。';
+
+  @override
+  String get clusterDigitalDash => '数字座舱';
+
+  @override
+  String get clusterDigitalDashDescription =>
+      '参考特斯拉/大众 ID 数字座舱：中央大数字车速，两侧细长仪表条，底部状态信息条。';
+
+  @override
   String get clusterTemplate => '组合仪表样式';
 
   @override
@@ -511,6 +531,181 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get retryDashboardStorage => '重试';
+
+  @override
+  String get pressBackAgainToExit => '再按一次返回以退出仪表盘';
+
+  @override
+  String get reorderPages => '调整页面顺序';
+
+  @override
+  String get importFromFile => '从文件导入';
+
+  @override
+  String get pasteJson => '粘贴 JSON';
+
+  @override
+  String get filePickerUnavailable => '此设备暂不支持文件选择。';
+
+  @override
+  String get keepSquare => '保持组件为正方形';
+
+  @override
+  String get statusNormalText => '正常文本';
+
+  @override
+  String get statusWarningText => '警告文本';
+
+  @override
+  String get statusCriticalText => '严重文本';
+
+  @override
+  String get statusWarningAt => '警告阈值';
+
+  @override
+  String get statusCriticalAt => '严重阈值';
+
+  @override
+  String get labelColor => '名称颜色';
+
+  @override
+  String get valueColor => '数值颜色';
+
+  @override
+  String get backgroundColor => '背景颜色';
+
+  @override
+  String get borderColor => '边框颜色';
+
+  @override
+  String get warningColor => '警告颜色';
+
+  @override
+  String get slotSettings => '槽位设置';
+
+  @override
+  String get editSlot => '编辑槽位';
+
+  @override
+  String get showSlotName => '显示槽位名称';
+
+  @override
+  String get showSlotValue => '显示槽位数值';
+
+  @override
+  String get showSlotUnit => '显示槽位单位';
+
+  @override
+  String get slotLabel => '槽位名称';
+
+  @override
+  String get slotUnit => '槽位单位';
+
+  @override
+  String get slotMin => '槽位最小值';
+
+  @override
+  String get slotMax => '槽位最大值';
+
+  @override
+  String get gaugeTicks => '指针刻度';
+
+  @override
+  String get needleStyle => '指针样式';
+
+  @override
+  String get needleOuter => '外半截指针';
+
+  @override
+  String get needleCenter => '中心指针';
+
+  @override
+  String get showChartAxis => '显示图表坐标轴';
+
+  @override
+  String get widgetAlign => '数值对齐';
+
+  @override
+  String get alignLeft => '靠左';
+
+  @override
+  String get alignCenter => '居中';
+
+  @override
+  String get alignRight => '靠右';
+
+  @override
+  String get turnDistance => '距转向距离';
+
+  @override
+  String get tripDuration => '行驶时长';
+
+  @override
+  String get tripDistance => '行驶距离';
+
+  @override
+  String get averageSpeed => '平均车速';
+
+  @override
+  String get maximumSpeed => '最高车速';
+
+  @override
+  String get sampleCount => '采样点';
+
+  @override
+  String get obdConnectionTitle => 'OBD 适配器连接';
+
+  @override
+  String get obdBluetoothSpp => '经典蓝牙 SPP';
+
+  @override
+  String get obdWifiTcp => 'Wi-Fi TCP';
+
+  @override
+  String get obdBluetoothPermission => '请允许附近设备权限，以列出和连接已配对的适配器。';
+
+  @override
+  String get obdDiscoveryFailed => '无法读取已配对设备，请检查蓝牙开关与权限。';
+
+  @override
+  String get obdSelectPaired => '请先选择已配对的适配器。';
+
+  @override
+  String get obdInvalidEndpoint => '请输入有效的主机地址和 1–65535 范围内的端口。';
+
+  @override
+  String get obdSessionFailed => '连接中断或车辆未响应。请检查适配器、点火状态和网络，然后重新连接。';
+
+  @override
+  String get obdPairedHelp => '请先在安卓蓝牙设置中配对 ELM327。此列表不扫描新设备。';
+
+  @override
+  String get obdRefreshPaired => '刷新已配对设备';
+
+  @override
+  String get obdNoPaired => '尚未选择已配对的适配器。';
+
+  @override
+  String get obdWifiHelp => '请先连接适配器的 Wi-Fi，再输入其 TCP 地址。';
+
+  @override
+  String get obdHost => '主机 / IP 地址';
+
+  @override
+  String get obdPort => 'TCP 端口';
+
+  @override
+  String get obdTechnicalDetails => '技术详情';
+
+  @override
+  String get obdOpenSettings => '打开应用设置';
+
+  @override
+  String get obdReadOnlyNotice =>
+      '只读前台预览：收到车辆 PID 回复后才显示就绪。请勿在驾驶中配置。尚未开放 CAN 控制或故障码清除。';
+
+  @override
+  String get obdPendingTransports => 'SPP 与 TCP 已接线，仍待真机验收。USB、BLE 和后台采集暂未启用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -655,6 +850,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get simulatorAdapter => '模拟适配器';
 
   @override
+  String get elmLoopbackAdapter => 'ELM327 回环适配器';
+
+  @override
+  String get elmLoopbackAdapterDescription =>
+      '用脚本化适配器跑通 传输→ELM327→解码 全链路，供开发验证，无需真实硬件。';
+
+  @override
   String get lastUpdated => '最后更新';
 
   @override
@@ -928,6 +1130,19 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get clusterAudiSportDescription => '左右两个异形进度条，中间显示车速与转速。';
 
   @override
+  String get clusterTwinDial => '双炮筒组合仪表';
+
+  @override
+  String get clusterTwinDialDescription => '参考宝马/奔驰经典双圆盘布局，中间显示冷却液、负载等辅助读数。';
+
+  @override
+  String get clusterDigitalDash => '数字座舱';
+
+  @override
+  String get clusterDigitalDashDescription =>
+      '参考特斯拉/大众 ID 数字座舱：中央大数字车速，两侧细长仪表条，底部状态信息条。';
+
+  @override
   String get clusterTemplate => '组合仪表样式';
 
   @override
@@ -1020,4 +1235,179 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get retryDashboardStorage => '重试';
+
+  @override
+  String get pressBackAgainToExit => '再按一次返回以退出仪表盘';
+
+  @override
+  String get reorderPages => '调整页面顺序';
+
+  @override
+  String get importFromFile => '从文件导入';
+
+  @override
+  String get pasteJson => '粘贴 JSON';
+
+  @override
+  String get filePickerUnavailable => '此设备暂不支持文件选择。';
+
+  @override
+  String get keepSquare => '保持组件为正方形';
+
+  @override
+  String get statusNormalText => '正常文本';
+
+  @override
+  String get statusWarningText => '警告文本';
+
+  @override
+  String get statusCriticalText => '严重文本';
+
+  @override
+  String get statusWarningAt => '警告阈值';
+
+  @override
+  String get statusCriticalAt => '严重阈值';
+
+  @override
+  String get labelColor => '名称颜色';
+
+  @override
+  String get valueColor => '数值颜色';
+
+  @override
+  String get backgroundColor => '背景颜色';
+
+  @override
+  String get borderColor => '边框颜色';
+
+  @override
+  String get warningColor => '警告颜色';
+
+  @override
+  String get slotSettings => '槽位设置';
+
+  @override
+  String get editSlot => '编辑槽位';
+
+  @override
+  String get showSlotName => '显示槽位名称';
+
+  @override
+  String get showSlotValue => '显示槽位数值';
+
+  @override
+  String get showSlotUnit => '显示槽位单位';
+
+  @override
+  String get slotLabel => '槽位名称';
+
+  @override
+  String get slotUnit => '槽位单位';
+
+  @override
+  String get slotMin => '槽位最小值';
+
+  @override
+  String get slotMax => '槽位最大值';
+
+  @override
+  String get gaugeTicks => '指针刻度';
+
+  @override
+  String get needleStyle => '指针样式';
+
+  @override
+  String get needleOuter => '外半截指针';
+
+  @override
+  String get needleCenter => '中心指针';
+
+  @override
+  String get showChartAxis => '显示图表坐标轴';
+
+  @override
+  String get widgetAlign => '数值对齐';
+
+  @override
+  String get alignLeft => '靠左';
+
+  @override
+  String get alignCenter => '居中';
+
+  @override
+  String get alignRight => '靠右';
+
+  @override
+  String get turnDistance => '距转向距离';
+
+  @override
+  String get tripDuration => '行驶时长';
+
+  @override
+  String get tripDistance => '行驶距离';
+
+  @override
+  String get averageSpeed => '平均车速';
+
+  @override
+  String get maximumSpeed => '最高车速';
+
+  @override
+  String get sampleCount => '采样点';
+
+  @override
+  String get obdConnectionTitle => 'OBD 适配器连接';
+
+  @override
+  String get obdBluetoothSpp => '经典蓝牙 SPP';
+
+  @override
+  String get obdWifiTcp => 'Wi-Fi TCP';
+
+  @override
+  String get obdBluetoothPermission => '请允许附近设备权限，以列出和连接已配对的适配器。';
+
+  @override
+  String get obdDiscoveryFailed => '无法读取已配对设备，请检查蓝牙开关与权限。';
+
+  @override
+  String get obdSelectPaired => '请先选择已配对的适配器。';
+
+  @override
+  String get obdInvalidEndpoint => '请输入有效的主机地址和 1–65535 范围内的端口。';
+
+  @override
+  String get obdSessionFailed => '连接中断或车辆未响应。请检查适配器、点火状态和网络，然后重新连接。';
+
+  @override
+  String get obdPairedHelp => '请先在安卓蓝牙设置中配对 ELM327。此列表不扫描新设备。';
+
+  @override
+  String get obdRefreshPaired => '刷新已配对设备';
+
+  @override
+  String get obdNoPaired => '尚未选择已配对的适配器。';
+
+  @override
+  String get obdWifiHelp => '请先连接适配器的 Wi-Fi，再输入其 TCP 地址。';
+
+  @override
+  String get obdHost => '主机 / IP 地址';
+
+  @override
+  String get obdPort => 'TCP 端口';
+
+  @override
+  String get obdTechnicalDetails => '技术详情';
+
+  @override
+  String get obdOpenSettings => '打开应用设置';
+
+  @override
+  String get obdReadOnlyNotice =>
+      '只读前台预览：收到车辆 PID 回复后才显示就绪。请勿在驾驶中配置。尚未开放 CAN 控制或故障码清除。';
+
+  @override
+  String get obdPendingTransports => 'SPP 与 TCP 已接线，仍待真机验收。USB、BLE 和后台采集暂未启用。';
 }

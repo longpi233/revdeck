@@ -148,6 +148,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get simulatorAdapter => 'Simulator adapter';
 
   @override
+  String get elmLoopbackAdapter => 'ELM327 loopback adapter';
+
+  @override
+  String get elmLoopbackAdapterDescription =>
+      'Runs the full transport → ELM327 → decoder pipeline against a scripted adapter. Development aid, no hardware required.';
+
+  @override
   String get lastUpdated => 'Last updated';
 
   @override
@@ -431,6 +438,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Two shaped side bars with central speed and engine RPM values.';
 
   @override
+  String get clusterTwinDial => 'Twin dial cluster';
+
+  @override
+  String get clusterTwinDialDescription =>
+      'Two full round dials inspired by classic BMW and Mercedes clusters, with auxiliary readings in the middle.';
+
+  @override
+  String get clusterDigitalDash => 'Digital cockpit';
+
+  @override
+  String get clusterDigitalDashDescription =>
+      'Tesla and VW ID inspired layout: a huge central speed readout, slim side gauges, and a bottom status strip.';
+
+  @override
   String get clusterTemplate => 'Cluster style';
 
   @override
@@ -526,4 +547,187 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retryDashboardStorage => 'Retry';
+
+  @override
+  String get pressBackAgainToExit => 'Press back again to exit the dashboard';
+
+  @override
+  String get reorderPages => 'Reorder pages';
+
+  @override
+  String get importFromFile => 'Import from file';
+
+  @override
+  String get pasteJson => 'Paste JSON';
+
+  @override
+  String get filePickerUnavailable =>
+      'The file picker is unavailable on this device.';
+
+  @override
+  String get keepSquare => 'Keep widget square';
+
+  @override
+  String get statusNormalText => 'Normal text';
+
+  @override
+  String get statusWarningText => 'Warning text';
+
+  @override
+  String get statusCriticalText => 'Critical text';
+
+  @override
+  String get statusWarningAt => 'Warning threshold';
+
+  @override
+  String get statusCriticalAt => 'Critical threshold';
+
+  @override
+  String get labelColor => 'Label color';
+
+  @override
+  String get valueColor => 'Value color';
+
+  @override
+  String get backgroundColor => 'Background color';
+
+  @override
+  String get borderColor => 'Border color';
+
+  @override
+  String get warningColor => 'Warning color';
+
+  @override
+  String get slotSettings => 'Slot settings';
+
+  @override
+  String get editSlot => 'Edit slot';
+
+  @override
+  String get showSlotName => 'Show slot name';
+
+  @override
+  String get showSlotValue => 'Show slot value';
+
+  @override
+  String get showSlotUnit => 'Show slot unit';
+
+  @override
+  String get slotLabel => 'Slot label';
+
+  @override
+  String get slotUnit => 'Slot unit';
+
+  @override
+  String get slotMin => 'Slot minimum';
+
+  @override
+  String get slotMax => 'Slot maximum';
+
+  @override
+  String get gaugeTicks => 'Gauge ticks';
+
+  @override
+  String get needleStyle => 'Needle style';
+
+  @override
+  String get needleOuter => 'Outer needle';
+
+  @override
+  String get needleCenter => 'Center needle';
+
+  @override
+  String get showChartAxis => 'Show chart axis';
+
+  @override
+  String get widgetAlign => 'Value alignment';
+
+  @override
+  String get alignLeft => 'Left';
+
+  @override
+  String get alignCenter => 'Center';
+
+  @override
+  String get alignRight => 'Right';
+
+  @override
+  String get turnDistance => 'Distance to turn';
+
+  @override
+  String get tripDuration => 'Trip duration';
+
+  @override
+  String get tripDistance => 'Trip distance';
+
+  @override
+  String get averageSpeed => 'Average speed';
+
+  @override
+  String get maximumSpeed => 'Maximum speed';
+
+  @override
+  String get sampleCount => 'Sample points';
+
+  @override
+  String get obdConnectionTitle => 'OBD adapter connection';
+
+  @override
+  String get obdBluetoothSpp => 'Bluetooth Classic SPP';
+
+  @override
+  String get obdWifiTcp => 'Wi-Fi TCP';
+
+  @override
+  String get obdBluetoothPermission =>
+      'Allow nearby-device access to list and connect paired adapters.';
+
+  @override
+  String get obdDiscoveryFailed =>
+      'Could not list paired adapters. Check Bluetooth and permissions.';
+
+  @override
+  String get obdSelectPaired => 'Select a paired adapter first.';
+
+  @override
+  String get obdInvalidEndpoint =>
+      'Enter a valid host and a port from 1 to 65535.';
+
+  @override
+  String get obdSessionFailed =>
+      'Connection interrupted or vehicle did not respond. Check the adapter, ignition and network, then reconnect.';
+
+  @override
+  String get obdPairedHelp =>
+      'Pair your ELM327 in Android Bluetooth settings first. This list does not scan for new devices.';
+
+  @override
+  String get obdRefreshPaired => 'Refresh paired devices';
+
+  @override
+  String get obdNoPaired => 'No paired adapter selected.';
+
+  @override
+  String get obdWifiHelp =>
+      'Join the adapter’s Wi-Fi network first, then enter its TCP endpoint.';
+
+  @override
+  String get obdHost => 'Host / IP address';
+
+  @override
+  String get obdPort => 'TCP port';
+
+  @override
+  String get obdTechnicalDetails => 'Technical details';
+
+  @override
+  String get obdOpenSettings => 'Open app settings';
+
+  @override
+  String get obdReadOnlyNotice =>
+      'Read-only, foreground preview. Ready requires a vehicle PID response. Never configure while driving. No CAN control or DTC clearing is enabled.';
+
+  @override
+  String get obdPendingTransports =>
+      'SPP and TCP are implemented but require hardware acceptance. USB, BLE and background collection are not enabled.';
 }

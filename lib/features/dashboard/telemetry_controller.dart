@@ -10,7 +10,7 @@ class TelemetryController extends ChangeNotifier {
         sample = sample.copyWith(value: null);
       }
       _latest[sample.signalId] = sample;
-      if (sample.value != null) {
+      if (sample.isUsable) {
         final values = _history.putIfAbsent(sample.signalId, () => <double>[]);
         values.add(sample.value!);
         if (values.length > 64) values.removeAt(0);

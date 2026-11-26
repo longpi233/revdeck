@@ -177,6 +177,14 @@
   "@simulatorAdapter": {
     "description": "Label for the development simulator adapter."
   },
+  "elmLoopbackAdapter": "ELM327 回环适配器",
+  "@elmLoopbackAdapter": {
+    "description": "Label for the scripted ELM327 loopback adapter used to exercise the transport stack."
+  },
+  "elmLoopbackAdapterDescription": "用脚本化适配器跑通 传输→ELM327→解码 全链路，供开发验证，无需真实硬件。",
+  "@elmLoopbackAdapterDescription": {
+    "description": "Description of the ELM327 loopback adapter card."
+  },
   "lastUpdated": "最后更新",
   "@lastUpdated": {
     "description": "Label before the last telemetry update time."
@@ -265,71 +273,134 @@
   "@dashboardEditorScaffoldBody": {
     "description": "Description shown in the dashboard editor scaffold."
   },
-  "@navigationPreview": {"description": "Navigation preview label."},
-  "@navigationPreviewBody": {"description": "Navigation preview explanation."},
-  "@waitingForTelemetry": {"description": "Status shown before the first telemetry sample."},
+  "@navigationPreview": {
+    "description": "Navigation preview label."
+  },
+  "@navigationPreviewBody": {
+    "description": "Navigation preview explanation."
+  },
+  "@waitingForTelemetry": {
+    "description": "Status shown before the first telemetry sample."
+  },
   "navigationPreview": "导航预览",
   "navigationPreviewBody": "后续导航提供方将显示下个路口距离、剩余时间和路线详情。",
   "waitingForTelemetry": "等待遥测数据",
   "lockWidget": "锁定组件",
-  "@lockWidget": {"description": "锁定或解锁组件编辑。"},
+  "@lockWidget": {
+    "description": "锁定或解锁组件编辑。"
+  },
   "showWidget": "显示组件",
-  "@showWidget": {"description": "显示或隐藏仪表盘组件。"},
+  "@showWidget": {
+    "description": "显示或隐藏仪表盘组件。"
+  },
   "bringToFront": "置于顶层",
-  "@bringToFront": {"description": "将选中组件移动到最上层。"},
+  "@bringToFront": {
+    "description": "将选中组件移动到最上层。"
+  },
   "sendToBack": "置于底层",
-  "@sendToBack": {"description": "将选中组件移动到最底层。"},
+  "@sendToBack": {
+    "description": "将选中组件移动到最底层。"
+  },
   "exportDashboard": "复制仪表盘 JSON",
-  "@exportDashboard": {"description": "将当前仪表盘预设 JSON 复制到剪贴板。"},
+  "@exportDashboard": {
+    "description": "将当前仪表盘预设 JSON 复制到剪贴板。"
+  },
   "importDashboard": "导入仪表盘 JSON",
-  "@importDashboard": {"description": "通过粘贴 JSON 导入仪表盘预设。"},
+  "@importDashboard": {
+    "description": "通过粘贴 JSON 导入仪表盘预设。"
+  },
   "renameDashboardPage": "重命名页面",
-  "@renameDashboardPage": {"description": "重命名当前仪表盘页面。"},
+  "@renameDashboardPage": {
+    "description": "重命名当前仪表盘页面。"
+  },
   "dashboardJsonInput": "仪表盘 JSON",
-  "@dashboardJsonInput": {"description": "多行仪表盘 JSON 输入框。"},
+  "@dashboardJsonInput": {
+    "description": "多行仪表盘 JSON 输入框。"
+  },
   "gridCellSize": "网格单元格尺寸",
-  "@gridCellSize": {"description": "网格单元格尺寸属性标签。"},
+  "@gridCellSize": {
+    "description": "网格单元格尺寸属性标签。"
+  },
   "widgetMin": "最小值",
-  "@widgetMin": {"description": "组件最小值属性标签。"},
+  "@widgetMin": {
+    "description": "组件最小值属性标签。"
+  },
   "widgetMax": "最大值",
-  "@widgetMax": {"description": "组件最大值属性标签。"},
+  "@widgetMax": {
+    "description": "组件最大值属性标签。"
+  },
   "widgetPrecision": "精度",
-  "@widgetPrecision": {"description": "组件小数精度属性标签。"},
+  "@widgetPrecision": {
+    "description": "组件小数精度属性标签。"
+  },
   "widgetAccent": "强调色",
-  "@widgetAccent": {"description": "组件强调色属性标签。"},
+  "@widgetAccent": {
+    "description": "组件强调色属性标签。"
+  },
   "editDashboard": "编辑仪表盘",
-  "@editDashboard": {"description": "进入仪表盘布局编辑器。"},
+  "@editDashboard": {
+    "description": "进入仪表盘布局编辑器。"
+  },
   "resetDashboard": "重置仪表盘",
-  "@resetDashboard": {"description": "恢复内置仪表盘预设。"},
+  "@resetDashboard": {
+    "description": "恢复内置仪表盘预设。"
+  },
   "exitFullscreen": "退出全屏",
-  "@exitFullscreen": {"description": "退出沉浸式仪表盘模式。"},
+  "@exitFullscreen": {
+    "description": "退出沉浸式仪表盘模式。"
+  },
   "dashboardRuntimeMenu": "仪表盘操作",
-  "@dashboardRuntimeMenu": {"description": "运行时仪表盘操作提示。"},
+  "@dashboardRuntimeMenu": {
+    "description": "运行时仪表盘操作提示。"
+  },
   "saveDashboard": "保存仪表盘",
-  "@saveDashboard": {"description": "保存当前仪表盘预设。"},
+  "@saveDashboard": {
+    "description": "保存当前仪表盘预设。"
+  },
   "addWidget": "添加组件",
-  "@addWidget": {"description": "向当前仪表盘页面添加组件。"},
+  "@addWidget": {
+    "description": "向当前仪表盘页面添加组件。"
+  },
   "removeWidget": "删除组件",
-  "@removeWidget": {"description": "删除选中的仪表盘组件。"},
+  "@removeWidget": {
+    "description": "删除选中的仪表盘组件。"
+  },
   "undo": "撤销",
-  "@undo": {"description": "撤销上一次仪表盘编辑。"},
+  "@undo": {
+    "description": "撤销上一次仪表盘编辑。"
+  },
   "redo": "重做",
-  "@redo": {"description": "重做上一次仪表盘编辑。"},
+  "@redo": {
+    "description": "重做上一次仪表盘编辑。"
+  },
   "newDashboardPage": "新建页面",
-  "@newDashboardPage": {"description": "创建一个仪表盘页面。"},
+  "@newDashboardPage": {
+    "description": "创建一个仪表盘页面。"
+  },
   "deleteDashboardPage": "删除页面",
-  "@deleteDashboardPage": {"description": "删除当前仪表盘页面。"},
+  "@deleteDashboardPage": {
+    "description": "删除当前仪表盘页面。"
+  },
   "selectWidget": "请选择组件",
-  "@selectWidget": {"description": "未选中组件时显示的提示。"},
+  "@selectWidget": {
+    "description": "未选中组件时显示的提示。"
+  },
   "widgetType": "组件类型",
-  "@widgetType": {"description": "组件类型属性标签。"},
+  "@widgetType": {
+    "description": "组件类型属性标签。"
+  },
   "binding": "数据绑定",
-  "@binding": {"description": "数据绑定属性标签。"},
+  "@binding": {
+    "description": "数据绑定属性标签。"
+  },
   "dashboardGridOverlay": "网格辅助线",
-  "@dashboardGridOverlay": {"description": "切换编辑器网格辅助线。"},
+  "@dashboardGridOverlay": {
+    "description": "切换编辑器网格辅助线。"
+  },
   "dashboardNoWidgets": "此页面暂无组件",
-  "@dashboardNoWidgets": {"description": "空仪表盘页面提示。"}
-,
+  "@dashboardNoWidgets": {
+    "description": "空仪表盘页面提示。"
+  },
   "dashboardProjects": "仪表项目",
   "dashboardProjectsDescription": "创建和管理多个仪表项目，选择项目后再进入全屏运行模式。",
   "newDashboardProject": "新建仪表项目",
@@ -348,8 +419,6 @@
   "dashboardCopied": "仪表项目 JSON 已复制到剪贴板。",
   "dashboardImported": "仪表项目已导入。",
   "importFailed": "无法导入此仪表项目 JSON。",
-  "cancel": "取消",
-  "confirm": "确认",
   "deleteAction": "删除",
   "exitDashboard": "退出仪表",
   "exitEditing": "退出编辑",
@@ -368,6 +437,10 @@
   "clusterClassicQuadDescription": "两个大指针表、两个小指针表和中间数字车速。",
   "clusterAudiSport": "奥迪风格运动仪表",
   "clusterAudiSportDescription": "左右两个异形进度条，中间显示车速与转速。",
+  "clusterTwinDial": "双炮筒组合仪表",
+  "clusterTwinDialDescription": "参考宝马/奔驰经典双圆盘布局，中间显示冷却液、负载等辅助读数。",
+  "clusterDigitalDash": "数字座舱",
+  "clusterDigitalDashDescription": "参考特斯拉/大众 ID 数字座舱：中央大数字车速，两侧细长仪表条，底部状态信息条。",
   "clusterTemplate": "组合仪表样式",
   "widgetNumericValue": "纯数字",
   "widgetArcGauge": "圆形指针表",
@@ -398,5 +471,237 @@
   "invalidDashboardSettings": "请输入有限数值，确保最大值大于最小值、警报下限不大于上限，小数位数为 0–6 的整数。",
   "dashboardLoadFailed": "无法读取仪表项目。原始数据已保留，暂时禁止修改；排除存储问题后请重试。",
   "dashboardWriteFailed": "仪表修改尚未保存成功。请在关闭应用前重试。",
-  "retryDashboardStorage": "重试"
+  "retryDashboardStorage": "重试",
+  "pressBackAgainToExit": "再按一次返回以退出仪表盘",
+  "@pressBackAgainToExit": {
+    "description": "Runtime double-back confirmation message."
+  },
+  "reorderPages": "调整页面顺序",
+  "@reorderPages": {
+    "description": "Dashboard customization text."
+  },
+  "importFromFile": "从文件导入",
+  "@importFromFile": {
+    "description": "Dashboard customization text."
+  },
+  "pasteJson": "粘贴 JSON",
+  "@pasteJson": {
+    "description": "Dashboard customization text."
+  },
+  "filePickerUnavailable": "此设备暂不支持文件选择。",
+  "@filePickerUnavailable": {
+    "description": "Dashboard customization text."
+  },
+  "keepSquare": "保持组件为正方形",
+  "@keepSquare": {
+    "description": "Dashboard customization text."
+  },
+  "statusNormalText": "正常文本",
+  "@statusNormalText": {
+    "description": "Dashboard customization text."
+  },
+  "statusWarningText": "警告文本",
+  "@statusWarningText": {
+    "description": "Dashboard customization text."
+  },
+  "statusCriticalText": "严重文本",
+  "@statusCriticalText": {
+    "description": "Dashboard customization text."
+  },
+  "statusWarningAt": "警告阈值",
+  "@statusWarningAt": {
+    "description": "Dashboard customization text."
+  },
+  "statusCriticalAt": "严重阈值",
+  "@statusCriticalAt": {
+    "description": "Dashboard customization text."
+  },
+  "labelColor": "名称颜色",
+  "@labelColor": {
+    "description": "Dashboard customization text."
+  },
+  "valueColor": "数值颜色",
+  "@valueColor": {
+    "description": "Dashboard customization text."
+  },
+  "backgroundColor": "背景颜色",
+  "@backgroundColor": {
+    "description": "Dashboard customization text."
+  },
+  "borderColor": "边框颜色",
+  "@borderColor": {
+    "description": "Dashboard customization text."
+  },
+  "warningColor": "警告颜色",
+  "@warningColor": {
+    "description": "Dashboard customization text."
+  },
+  "slotSettings": "槽位设置",
+  "@slotSettings": {
+    "description": "Dashboard customization text."
+  },
+  "editSlot": "编辑槽位",
+  "@editSlot": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotName": "显示槽位名称",
+  "@showSlotName": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotValue": "显示槽位数值",
+  "@showSlotValue": {
+    "description": "Dashboard customization text."
+  },
+  "showSlotUnit": "显示槽位单位",
+  "@showSlotUnit": {
+    "description": "Dashboard customization text."
+  },
+  "slotLabel": "槽位名称",
+  "@slotLabel": {
+    "description": "Dashboard customization text."
+  },
+  "slotUnit": "槽位单位",
+  "@slotUnit": {
+    "description": "Dashboard customization text."
+  },
+  "slotMin": "槽位最小值",
+  "@slotMin": {
+    "description": "Dashboard customization text."
+  },
+  "slotMax": "槽位最大值",
+  "@slotMax": {
+    "description": "Dashboard customization text."
+  },
+  "gaugeTicks": "指针刻度",
+  "@gaugeTicks": {
+    "description": "Dashboard customization text."
+  },
+  "needleStyle": "指针样式",
+  "@needleStyle": {
+    "description": "Dashboard customization text."
+  },
+  "needleOuter": "外半截指针",
+  "@needleOuter": {
+    "description": "Dashboard customization text."
+  },
+  "needleCenter": "中心指针",
+  "@needleCenter": {
+    "description": "Dashboard customization text."
+  },
+  "showChartAxis": "显示图表坐标轴",
+  "@showChartAxis": {
+    "description": "Dashboard customization text."
+  },
+  "widgetAlign": "数值对齐",
+  "@widgetAlign": {
+    "description": "Dashboard customization text."
+  },
+  "alignLeft": "靠左",
+  "@alignLeft": {
+    "description": "Dashboard customization text."
+  },
+  "alignCenter": "居中",
+  "@alignCenter": {
+    "description": "Dashboard customization text."
+  },
+  "alignRight": "靠右",
+  "@alignRight": {
+    "description": "Dashboard customization text."
+  },
+  "turnDistance": "距转向距离",
+  "@turnDistance": {
+    "description": "Dashboard customization text."
+  },
+  "tripDuration": "行驶时长",
+  "@tripDuration": {
+    "description": "Dashboard customization text."
+  },
+  "tripDistance": "行驶距离",
+  "@tripDistance": {
+    "description": "Dashboard customization text."
+  },
+  "averageSpeed": "平均车速",
+  "@averageSpeed": {
+    "description": "Dashboard customization text."
+  },
+  "maximumSpeed": "最高车速",
+  "@maximumSpeed": {
+    "description": "Dashboard customization text."
+  },
+  "sampleCount": "采样点",
+  "@sampleCount": {
+    "description": "Dashboard customization text."
+  },
+  "obdConnectionTitle": "OBD 适配器连接",
+  "obdBluetoothSpp": "经典蓝牙 SPP",
+  "obdWifiTcp": "Wi-Fi TCP",
+  "obdBluetoothPermission": "请允许附近设备权限，以列出和连接已配对的适配器。",
+  "obdDiscoveryFailed": "无法读取已配对设备，请检查蓝牙开关与权限。",
+  "obdSelectPaired": "请先选择已配对的适配器。",
+  "obdInvalidEndpoint": "请输入有效的主机地址和 1–65535 范围内的端口。",
+  "obdSessionFailed": "连接中断或车辆未响应。请检查适配器、点火状态和网络，然后重新连接。",
+  "obdPairedHelp": "请先在安卓蓝牙设置中配对 ELM327。此列表不扫描新设备。",
+  "obdRefreshPaired": "刷新已配对设备",
+  "obdNoPaired": "尚未选择已配对的适配器。",
+  "obdWifiHelp": "请先连接适配器的 Wi-Fi，再输入其 TCP 地址。",
+  "obdHost": "主机 / IP 地址",
+  "obdPort": "TCP 端口",
+  "obdTechnicalDetails": "技术详情",
+  "obdOpenSettings": "打开应用设置",
+  "obdReadOnlyNotice": "只读前台预览：收到车辆 PID 回复后才显示就绪。请勿在驾驶中配置。尚未开放 CAN 控制或故障码清除。",
+  "obdPendingTransports": "SPP 与 TCP 已接线，仍待真机验收。USB、BLE 和后台采集暂未启用。",
+  "@obdConnectionTitle": {
+    "description": "OBD adapter connection interface: obdConnectionTitle"
+  },
+  "@obdBluetoothSpp": {
+    "description": "OBD adapter connection interface: obdBluetoothSpp"
+  },
+  "@obdWifiTcp": {
+    "description": "OBD adapter connection interface: obdWifiTcp"
+  },
+  "@obdBluetoothPermission": {
+    "description": "OBD adapter connection interface: obdBluetoothPermission"
+  },
+  "@obdDiscoveryFailed": {
+    "description": "OBD adapter connection interface: obdDiscoveryFailed"
+  },
+  "@obdSelectPaired": {
+    "description": "OBD adapter connection interface: obdSelectPaired"
+  },
+  "@obdInvalidEndpoint": {
+    "description": "OBD adapter connection interface: obdInvalidEndpoint"
+  },
+  "@obdSessionFailed": {
+    "description": "OBD adapter connection interface: obdSessionFailed"
+  },
+  "@obdPairedHelp": {
+    "description": "OBD adapter connection interface: obdPairedHelp"
+  },
+  "@obdRefreshPaired": {
+    "description": "OBD adapter connection interface: obdRefreshPaired"
+  },
+  "@obdNoPaired": {
+    "description": "OBD adapter connection interface: obdNoPaired"
+  },
+  "@obdWifiHelp": {
+    "description": "OBD adapter connection interface: obdWifiHelp"
+  },
+  "@obdHost": {
+    "description": "OBD adapter connection interface: obdHost"
+  },
+  "@obdPort": {
+    "description": "OBD adapter connection interface: obdPort"
+  },
+  "@obdTechnicalDetails": {
+    "description": "OBD adapter connection interface: obdTechnicalDetails"
+  },
+  "@obdOpenSettings": {
+    "description": "OBD adapter connection interface: obdOpenSettings"
+  },
+  "@obdReadOnlyNotice": {
+    "description": "OBD adapter connection interface: obdReadOnlyNotice"
+  },
+  "@obdPendingTransports": {
+    "description": "OBD adapter connection interface: obdPendingTransports"
+  }
 }

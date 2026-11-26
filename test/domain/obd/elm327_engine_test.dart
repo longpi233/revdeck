@@ -1,0 +1,369 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:obd_dashboard/domain/obd/elm327/elm327_engine.dart';
+import 'package:obd_dashboard/domain/obd/obd_models.dart';
+import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
+
+/// Scripted byte pipe: records writes and replays canned replies, one reply
+/// per write, terminated with the ELM `>` prompt.
+class _ScriptedConnection implements TransportConnection {
+  _ScriptedConnection({this.autoReplies = const <String, List<String>>{}});
+
+  final Map<String, List<String>> autoReplies;
+  final writes = <String>[];
+  final _controller = StreamController<Uint8List>();
+
+  @override
+  Stream<Uint8List> get bytes => _controller.stream;
+
+  void reply(List<String> lines) {
+    _controller.add(Uint8List.fromList('${lines.join('\r')}\r\r>'.codeUnits));
+  }
+
+  @override
+  Future<void> write(Uint8List data) async {
+    final command = String.fromCharCodes(data).trim().toUpperCase();
+    writes.add(command);
+    final canned = autoReplies[command];
+    if (canned != null) reply(canned);
+  }
+
+  @override
+  Future<void> close() async {
+    await _controller.close();
+  }
+}
+
+void main() {
+  const defaultInit = <String, List<String>>{
+    'ATD': <String>['OK'],
+    'ATZ': <String>['ELM327 v1.5'],
+    'ATE0': <String>['OK'],
+    'ATL0': <String>['OK'],
+    'ATS0': <String>['OK'],
+    'ATH0': <String>['OK'],
+    'ATSP0': <String>['OK'],
+  };
+
+  test(
+    'initialization walks the standard transcript and strips echo',
+    () async {
+      final connection = _ScriptedConnection(
+        autoReplies: <String, List<String>>{
+          // Echo is on until ATE0; the engine must drop the echoed command.
+          ...defaultInit,
+          'ATD': <String>['ATD', 'OK'],
+        },
+      );
+      final engine = Elm327ProtocolEngine(connection);
+      await engine.initialize();
+      expect(engine.isInitialized, isTrue);
+      expect(
+        connection.writes,
+        containsAllInOrder(<String>['ATD', 'ATZ', 'ATE0', 'ATSP0']),
+      );
+      await engine.close();
+    },
+  );
+
+  test('UNABLE TO CONNECT during init fails with a typed exception', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: <String, List<String>>{
+        ...defaultInit,
+        'ATSP0': <String>['UNABLE TO CONNECT'],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    await expectLater(engine.initialize(), throwsA(isA<ElmInitException>()));
+    expect(engine.isInitialized, isFalse);
+    await engine.close();
+  });
+
+  test(
+    'mode 01 response with spaces and echo decodes to payload bytes',
+    () async {
+      final connection = _ScriptedConnection(
+        autoReplies: <String, List<String>>{
+          ...defaultInit,
+          '010C': <String>['010C', '41 0C 1A B0'],
+        },
+      );
+      final engine = Elm327ProtocolEngine(connection);
+      await engine.initialize();
+      final response = await engine.execute(
+        const ObdRequest(requestId: 'engine_rpm', service: '01', pid: '0C'),
+      );
+      expect(response.quality, ResponseQuality.good);
+      // Payload bytes after `41 0C`: 1A B0 = 0x1AB0 = 6832 → /4 = 1708 rpm.
+      expect(response.payload, <int>[0x1A, 0xB0]);
+      await engine.close();
+    },
+  );
+
+  test('NO DATA maps to timeout quality and empty payload', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: <String, List<String>>{
+        ...defaultInit,
+        '010C': <String>['NO DATA'],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    await engine.initialize();
+    final response = await engine.execute(
+      const ObdRequest(requestId: 'engine_rpm', service: '01', pid: '0C'),
+    );
+    expect(response.quality, ResponseQuality.timeout);
+    expect(response.payload, isEmpty);
+    await engine.close();
+  });
+
+  test('unknown command reports unsupported quality', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: <String, List<String>>{
+        ...defaultInit,
+        '0199': <String>['?'],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    await engine.initialize();
+    final response = await engine.execute(
+      const ObdRequest(requestId: 'x', service: '01', pid: '99'),
+    );
+    expect(response.quality, ResponseQuality.unsupported);
+    await engine.close();
+  });
+
+  test('silent adapter surfaces as a timeout exchange', () async {
+    // No canned reply for 010C at all: the scripted connection stays silent.
+    final connection = _ScriptedConnection(autoReplies: defaultInit);
+    final engine = Elm327ProtocolEngine(connection);
+    await engine.initialize();
+    final response = await engine.execute(
+      const ObdRequest(
+        requestId: 'engine_rpm',
+        service: '01',
+        pid: '0C',
+        timeout: Duration(milliseconds: 150),
+      ),
+    );
+    expect(response.quality, ResponseQuality.timeout);
+    expect(response.payload, isEmpty);
+    await engine.close();
+  });
+
+  test('multi-ECU replies pick the first positive line', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: <String, List<String>>{
+        ...defaultInit,
+        '010D': <String>['41 0D 00', '41 0D 2A'],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    await engine.initialize();
+    final response = await engine.execute(
+      const ObdRequest(requestId: 'vehicle_speed', service: '01', pid: '0D'),
+    );
+    expect(response.quality, ResponseQuality.good);
+    expect(response.payload, <int>[0x00]);
+    await engine.close();
+  });
+
+  test('close fails a pending exchange with a connection error', () async {
+    final connection = _ScriptedConnection(autoReplies: defaultInit);
+    final engine = Elm327ProtocolEngine(connection);
+    await engine.initialize();
+    // Attach the expectation before closing: a future completed with an
+    // error must never sit listener-less across an await gap.
+    final pending = expectLater(
+      engine.execute(
+        const ObdRequest(requestId: 'vehicle_speed', service: '01', pid: '0D'),
+      ),
+      throwsA(isA<ElmConnectionClosedException>()),
+    );
+    await engine.close();
+    await pending;
+  });
+  test(
+    'simultaneous requests are serialized, never overwrite the reply slot',
+    () async {
+      final connection = _ScriptedConnection();
+      final engine = Elm327ProtocolEngine(connection, initSequence: []);
+      addTearDown(engine.close);
+      final first = engine.exchange('010C');
+      final second = engine.exchange('010D');
+      await Future<void>.delayed(Duration.zero);
+      expect(connection.writes, ['010C']);
+      connection.reply(['410C0FA0']);
+      expect((await first).rawText, '410C0FA0');
+      await Future<void>.delayed(Duration.zero);
+      expect(connection.writes, ['010C', '010D']);
+      connection.reply(['410D2A']);
+      expect((await second).rawText, '410D2A');
+    },
+  );
+
+  test(
+    'wire timeout closes session and fails queued requests without writing',
+    () async {
+      final connection = _ScriptedConnection();
+      final engine = Elm327ProtocolEngine(connection);
+      final first = engine.exchange(
+        '010C',
+        timeout: const Duration(milliseconds: 10),
+      );
+      final second = expectLater(
+        engine.exchange('010D'),
+        throwsA(isA<ElmConnectionClosedException>()),
+      );
+      expect((await first).timedOut, isTrue);
+      await second;
+      expect(connection.writes, ['010C']);
+      await expectLater(
+        engine.exchange('010C'),
+        throwsA(isA<ElmConnectionClosedException>()),
+      );
+    },
+  );
+
+  test(
+    'timeout also bounds a blocked write; close during write has no unhandled error',
+    () async {
+      final connection = _BlockedWriteConnection();
+      final engine = Elm327ProtocolEngine(connection);
+      final result = await engine.exchange(
+        '010C',
+        timeout: const Duration(milliseconds: 10),
+      );
+      expect(result.timedOut, isTrue);
+      expect(connection.closed, isTrue);
+      connection.writeGate.completeError(
+        StateError('late native write failure'),
+      );
+      await Future<void>.delayed(Duration.zero);
+    },
+  );
+
+  for (final reply in [
+    <String>['?'],
+    <String>[''],
+    <String>['STOPPED'],
+    <String>['BUS INIT: ...ERROR'],
+  ]) {
+    test('initialization rejects invalid response $reply', () async {
+      final engine = Elm327ProtocolEngine(
+        _ScriptedConnection(autoReplies: {'ATD': reply}),
+      );
+      await expectLater(engine.initialize(), throwsA(isA<ElmInitException>()));
+      expect(engine.isInitialized, isFalse);
+    });
+  }
+
+  test('silent initialization never becomes ready', () async {
+    final engine = Elm327ProtocolEngine(
+      _ScriptedConnection(),
+      requestTimeout: const Duration(milliseconds: 10),
+    );
+    await expectLater(engine.initialize(), throwsA(isA<ElmInitException>()));
+    expect(engine.isInitialized, isFalse);
+  });
+
+  test(
+    'inline progress is removed but BUS INIT errors are preserved',
+    () async {
+      final connection = _ScriptedConnection(
+        autoReplies: {
+          '010C': ['SEARCHING...410C0FA0'],
+          '010D': ['BUS INIT: ...ERROR'],
+        },
+      );
+      final engine = Elm327ProtocolEngine(connection);
+      expect(
+        (await engine.execute(
+          const ObdRequest(requestId: 'rpm', service: '01', pid: '0C'),
+        )).payload,
+        [15, 160],
+      );
+      expect((await engine.exchange('010D')).errorKind, ElmErrorKind.busError);
+      await engine.close();
+    },
+  );
+
+  for (final malformed in [
+    'ERROR 410C0FA0',
+    '410D00410C0FA0',
+    '7E8 04 41 0C 0F A0',
+    '410C0FA',
+  ]) {
+    test(
+      'strict ATH0 frame cannot decode arbitrary embedded hex: $malformed',
+      () async {
+        final engine = Elm327ProtocolEngine(
+          _ScriptedConnection(
+            autoReplies: {
+              '010C': [malformed],
+            },
+          ),
+        );
+        final response = await engine.execute(
+          const ObdRequest(requestId: 'rpm', service: '01', pid: '0C'),
+        );
+        expect(response.quality, ResponseQuality.malformed);
+        await engine.close();
+      },
+    );
+  }
+
+  test('oversized frames fail closed with bounded buffering', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: {
+        '010C': ['A' * 17000],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    await expectLater(engine.exchange('010C'), throwsStateError);
+    await expectLater(
+      engine.exchange('010D'),
+      throwsA(isA<ElmConnectionClosedException>()),
+    );
+  });
+
+  test(
+    'command injection and mutating services cannot reach the wire',
+    () async {
+      final connection = _ScriptedConnection();
+      final engine = Elm327ProtocolEngine(connection);
+      for (final command in [
+        '04',
+        'ATSH7E0',
+        '010C\r04',
+        'ATMA',
+        '2F123400',
+        '',
+      ]) {
+        await expectLater(engine.exchange(command), throwsArgumentError);
+      }
+      expect(connection.writes, isEmpty);
+      // Start the stream before closing this particular test fixture.
+      final subscription = connection.bytes.listen((_) {});
+      await engine.close();
+      await subscription.cancel();
+    },
+  );
+}
+
+class _BlockedWriteConnection implements TransportConnection {
+  final input = StreamController<Uint8List>();
+  final writeGate = Completer<void>();
+  bool closed = false;
+  @override
+  Stream<Uint8List> get bytes => input.stream;
+  @override
+  Future<void> write(Uint8List bytes) => writeGate.future;
+  @override
+  Future<void> close() async {
+    closed = true;
+    await input.close();
+  }
+}
