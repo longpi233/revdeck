@@ -1,0 +1,216 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
+import 'package:obd_dashboard/domain/recording/recording_models.dart';
+import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
+import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
+import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
+
+const double dashboardWidgetCornerRadius = 18;
+
+BorderRadius dashboardWidgetBorderRadiusForSize(Size size) {
+  final shortest = math.max(0.0, math.min(size.width, size.height));
+  return BorderRadius.circular(
+    math.min(dashboardWidgetCornerRadius, shortest / 2),
+  );
+}
+
+/// Immutable rendering context passed into every dashboard widget renderer.
+/// Widgets consume only this context and never access repositories, sockets,
+/// or platform bridges directly.
+class DashboardWidgetContext {
+  const DashboardWidgetContext({
+    required this.item,
+    required this.telemetry,
+    required this.historyFor,
+    required this.l10n,
+    this.recording = const RecordingSnapshot(),
+    this.parentBindings = const <String, String>{},
+  });
+
+  final DashboardItem item;
+  final TelemetrySnapshot telemetry;
+  final List<double> Function(String signalId) historyFor;
+  final AppLocalizations l10n;
+  final RecordingSnapshot recording;
+  final Map<String, String> parentBindings;
+
+  /// Resolves a binding slot key to a concrete signal ID, including
+  /// `$parent.<slot>` delegation inside composite child widgets.
+  String signalIdFor(String slot) {
+    final bound = item.bindings[slot] ?? slot;
+    if (bound.startsWith(r'$parent.')) {
+      final parentSlot = bound.substring(r'$parent.'.length);
+      return parentBindings[parentSlot] ?? parentSlot;
+    }
+    return bound;
+  }
+
+  TelemetrySample? sampleFor(String slot) => telemetry[signalIdFor(slot)];
+
+  List<double> historyForSlot(String slot) => historyFor(signalIdFor(slot));
+
+  SignalDefinition? signalDefinitionFor(String slot) =>
+      SignalCatalog.byId(signalIdFor(slot));
+
+  bool settingBool(String key, {bool fallback = true}) {
+    final value = item.settings[key];
+    return value is bool ? value : fallback;
+  }
+
+  double settingDouble(String key, double fallback) {
+    final value = item.settings[key];
+    return value is num && value.isFinite ? value.toDouble() : fallback;
+  }
+
+  double? settingDoubleOrNull(String key) {
+    final value = item.settings[key];
+    return value is num && value.isFinite ? value.toDouble() : null;
+  }
+
+  int settingInt(String key, int fallback) {
+    final value = item.settings[key];
+    return value is num && value.isFinite
+        ? value.toInt().clamp(0, 6)
+        : fallback;
+  }
+
+  double? styleDoubleOrNull(String key) {
+    final value = item.style[key];
+    return value is num && value.isFinite ? value.toDouble() : null;
+  }
+
+  bool get showName => settingBool('showName');
+  bool get showValue => settingBool('showValue');
+  bool get showUnit => settingBool('showUnit');
+
+  double resolvedMin({String slot = 'value'}) {
+    final fallback = signalDefinitionFor(slot)?.defaultMin ?? 0;
+    return settingDouble('min', fallback);
+  }
+
+  double resolvedMax({String slot = 'value'}) {
+    final fallback = signalDefinitionFor(slot)?.defaultMax ?? 100;
+    final candidate = settingDouble('max', fallback);
+    final minVal = resolvedMin(slot: slot);
+    return candidate > minVal ? candidate : minVal + 1;
+  }
+
+  int resolvedPrecision({String slot = 'value'}) {
+    final fallback = signalDefinitionFor(slot)?.defaultPrecision ?? 0;
+    return settingInt('precision', fallback);
+  }
+
+  String labelFor({String? fallback, String slot = 'value'}) {
+    final custom = item.settings['label'] as String?;
+    if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+    final key = item.settings['labelKey'] as String?;
+    final localized = switch (key) {
+      'engineRpm' => l10n.engineRpm,
+      'vehicleSpeed' => l10n.vehicleSpeed,
+      'coolantTemperature' => l10n.coolantTemperature,
+      'engineLoad' => l10n.engineLoad,
+      'intakeAirTemperature' => l10n.intakeAirTemperature,
+      'batteryVoltage' => l10n.batteryVoltage,
+      'navigation' => l10n.navigation,
+      _ => null,
+    };
+    if (localized != null) return localized;
+    final signal = signalIdFor(slot);
+    if (item.bindings.containsKey(slot)) {
+      return DashboardWidgetCatalog.signalName(l10n, signal);
+    }
+    return fallback ?? DashboardWidgetCatalog.widgetName(l10n, item.type);
+  }
+
+  String unitFor(String slot) {
+    final custom = item.settings['unit'] as String?;
+    if (custom != null && custom.trim().isNotEmpty) return custom.trim();
+    return sampleFor(slot)?.unit ?? signalDefinitionFor(slot)?.unit ?? '';
+  }
+
+  bool isAlerting(double? value, double min, double max) {
+    if (value == null || !settingBool('alertEnabled', fallback: false)) {
+      return false;
+    }
+    final lower = settingDoubleOrNull('alertMin') ?? min;
+    final upper = settingDoubleOrNull('alertMax') ?? max;
+    return value < lower || value > upper;
+  }
+
+  /// Returns a concise localized status label when sample quality is degraded
+  /// (never returning `null` for non-good states, so quality is always visible
+  /// without relying solely on color).
+  String? qualityBadgeFor(TelemetrySample? sample) {
+    if (sample == null) return null;
+    return switch (sample.quality) {
+      SignalQuality.good => null,
+      SignalQuality.stale => l10n.dataStale,
+      SignalQuality.unsupported => l10n.unsupported,
+      SignalQuality.timeout => l10n.qualityTimeout,
+      SignalQuality.decodeError => l10n.dataUnavailable,
+      SignalQuality.outOfRange => l10n.qualityOutOfRange,
+      SignalQuality.estimated => l10n.qualityEstimated,
+    };
+  }
+
+  Color valueColor(
+    BuildContext context,
+    double? value,
+    double min,
+    double max, {
+    SignalQuality? quality,
+  }) {
+    final theme = Theme.of(context);
+    if (value == null) return theme.colorScheme.outline;
+    if (quality == SignalQuality.stale || quality == SignalQuality.timeout) {
+      return theme.colorScheme.outline;
+    }
+    if (isAlerting(value, min, max)) {
+      return DashboardWidgetCatalog.parseHexColor(
+        item.style['alarm'],
+        theme.colorScheme.error,
+      );
+    }
+    final critical = styleDoubleOrNull('criticalAt');
+    final warning = styleDoubleOrNull('warningAt');
+    final criticalColor = DashboardWidgetCatalog.parseHexColor(
+      item.style['critical'],
+      theme.colorScheme.error,
+    );
+    final warningColor = DashboardWidgetCatalog.parseHexColor(
+      item.style['warning'],
+      theme.colorScheme.tertiary,
+    );
+    final accentColor = DashboardWidgetCatalog.parseHexColor(
+      item.style['accent'],
+      theme.colorScheme.primary,
+    );
+    if (critical != null && value >= critical) return criticalColor;
+    if (warning != null && value >= warning) return warningColor;
+    return accentColor;
+  }
+
+  /// Builds a concise, screen-reader-friendly WCAG semantic description.
+  String semanticDescription({String slot = 'value'}) {
+    final label = labelFor(slot: slot);
+    final sample = sampleFor(slot);
+    final value = sample?.value;
+    if (value == null) {
+      return '$label, ${l10n.dataUnavailable}';
+    }
+    final precision = resolvedPrecision(slot: slot);
+    final unit = unitFor(slot);
+    final reading = unit.isNotEmpty
+        ? '${value.toStringAsFixed(precision)} $unit'
+        : value.toStringAsFixed(precision);
+    final parts = <String>[label, reading];
+    final quality = qualityBadgeFor(sample);
+    if (quality != null) parts.add(quality);
+    final min = resolvedMin(slot: slot);
+    final max = resolvedMax(slot: slot);
+    if (isAlerting(value, min, max)) parts.add(l10n.alertActiveLabel);
+    return parts.join(', ');
+  }
+}

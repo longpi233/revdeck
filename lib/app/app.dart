@@ -1,38 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/app_router.dart';
+import 'package:obd_dashboard/app/localization/locale_resolution.dart';
 import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/app/theme/app_theme.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
-class ObdDashboardApp extends ConsumerWidget {
+class ObdDashboardApp extends ConsumerStatefulWidget {
   const ObdDashboardApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ObdDashboardApp> createState() => _ObdDashboardAppState();
+}
+
+class _ObdDashboardAppState extends ConsumerState<ObdDashboardApp> {
+  late final GoRouter _router = createAppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final localeController = ref.watch(localeControllerProvider);
+    final preferences = ref.watch(appPreferencesControllerProvider);
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.dark,
+      themeMode: preferences.themeMode,
       locale: localeController.effectiveLocale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      localeResolutionCallback: (locale, supportedLocales) {
-        if (locale == null) return null;
-        for (final candidate in supportedLocales) {
-          if (candidate.languageCode == locale.languageCode &&
-              (candidate.scriptCode == null ||
-                  candidate.scriptCode == locale.scriptCode)) {
-            return candidate;
-          }
-        }
-        return supportedLocales.isEmpty ? null : supportedLocales.first;
-      },
-      routerConfig: appRouter,
+      localeResolutionCallback: resolveSupportedLocale,
+      routerConfig: _router,
     );
   }
 }

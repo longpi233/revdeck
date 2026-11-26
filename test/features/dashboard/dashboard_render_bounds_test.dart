@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
-import 'package:obd_dashboard/features/dashboard/dashboard_widget_registry.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_registry.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/painters/bar_painter.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/painters/sparkline_painter.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -86,8 +88,7 @@ void main() {
           final paints = find.byWidgetPredicate(
             (w) =>
                 w is CustomPaint &&
-                (w.painter.runtimeType.toString() == '_BarPainter' ||
-                    w.painter.runtimeType.toString() == '_SparklinePainter'),
+                (w.painter is BarPainter || w.painter is SparklinePainter),
           );
           expect(paints, findsOneWidget);
           final painted = tester.getSize(paints);

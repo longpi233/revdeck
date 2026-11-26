@@ -526,4 +526,274 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retryDashboardStorage => 'Retry';
+
+  @override
+  String get widgetDtcSummary => 'Fault code summary';
+
+  @override
+  String get clusterTrackDigital => 'Track digital cluster';
+
+  @override
+  String get clusterTrackDigitalDescription =>
+      'Top shift-style RPM bar, large digital speed, and compact vital bars.';
+
+  @override
+  String get inspectorDataTab => 'Data';
+
+  @override
+  String get inspectorDisplayTab => 'Display';
+
+  @override
+  String get inspectorAlertsTab => 'Alerts';
+
+  @override
+  String get inspectorLayoutTab => 'Layout';
+
+  @override
+  String get inspectorPanel => 'Inspector';
+
+  @override
+  String get snapToGrid => 'Snap to grid';
+
+  @override
+  String get alignmentGuides => 'Alignment guides';
+
+  @override
+  String get canvasSettings => 'Canvas & grid';
+
+  @override
+  String get canvasBackground => 'Background color';
+
+  @override
+  String get gridSizingMode => 'Grid sizing mode';
+
+  @override
+  String get gridModeAdaptive => 'Adaptive density';
+
+  @override
+  String get gridModeFixed => 'Fixed cell size';
+
+  @override
+  String get gridTargetDensity => 'Short-axis target cells';
+
+  @override
+  String get gridGap => 'Cell gap (dp)';
+
+  @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get zoomOut => 'Zoom out';
+
+  @override
+  String get zoomReset => 'Reset zoom';
+
+  @override
+  String get previewDataMode => 'Preview data';
+
+  @override
+  String get previewLive => 'Live telemetry';
+
+  @override
+  String get previewNormal => 'Normal cruising';
+
+  @override
+  String get previewSport => 'High RPM / Sport';
+
+  @override
+  String get previewWarning => 'Warning state';
+
+  @override
+  String get previewCritical => 'Critical / Redline';
+
+  @override
+  String get previewStale => 'Stale signal';
+
+  @override
+  String get previewNoData => 'No data';
+
+  @override
+  String get redlineThreshold => 'Redline value';
+
+  @override
+  String get warningThreshold => 'Warning threshold';
+
+  @override
+  String get criticalThreshold => 'Critical threshold';
+
+  @override
+  String get customText => 'Display text';
+
+  @override
+  String get positionX => 'Column (X)';
+
+  @override
+  String get positionY => 'Row (Y)';
+
+  @override
+  String get sizeWidth => 'Width (cols)';
+
+  @override
+  String get sizeHeight => 'Height (rows)';
+
+  @override
+  String get centerHorizontally => 'Center H';
+
+  @override
+  String get centerVertically => 'Center V';
+
+  @override
+  String get moveForward => 'Bring forward';
+
+  @override
+  String get moveBackward => 'Send backward';
+
+  @override
+  String get unlockWidget => 'Unlock widget';
+
+  @override
+  String get duplicateDashboard => 'Duplicate dashboard';
+
+  @override
+  String get duplicatePage => 'Duplicate page';
+
+  @override
+  String get createFromTemplate => 'Starter template';
+
+  @override
+  String get templateBlank => 'Blank canvas';
+
+  @override
+  String get templateDefaultDriving => 'Default driving';
+
+  @override
+  String get templateSportCluster => 'Sport cluster';
+
+  @override
+  String get overlapWarning => 'Overlaps another widget';
+
+  @override
+  String get widgetCategoriesGauges => 'Gauges & bars';
+
+  @override
+  String get widgetCategoriesInfo => 'Info & labels';
+
+  @override
+  String get drivingMode => 'Driving mode lock';
+
+  @override
+  String get drivingModeDescription =>
+      'Lock dashboard editing while driving to reduce distraction.';
+
+  @override
+  String get drivingModeBlockedEdit =>
+      'Editing is locked in driving mode. Disable driving mode when safely parked.';
+
+  @override
+  String get themeMode => 'Theme appearance';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeSystem => 'Follow system';
+
+  @override
+  String get simulatorScenario => 'Simulator scenario';
+
+  @override
+  String get scenarioCruising => 'Normal cruising';
+
+  @override
+  String get scenarioSpirited => 'High-RPM sport';
+
+  @override
+  String get scenarioOverheating => 'Overheat warning';
+
+  @override
+  String get scenarioDegraded => 'Degraded / stale signal';
+
+  @override
+  String get recordingActive => 'Recording in progress';
+
+  @override
+  String get driveSessions => 'Recorded sessions';
+
+  @override
+  String get noDriveSessions => 'No recorded sessions yet';
+
+  @override
+  String get exportCsvCopied => 'Session CSV copied to clipboard.';
+
+  @override
+  String get exportJsonCopied => 'Session JSON copied to clipboard.';
+
+  @override
+  String get deleteSessionTitle => 'Delete drive session?';
+
+  @override
+  String get deleteSessionBody =>
+      'This recorded session and all its telemetry samples will be permanently deleted.';
+
+  @override
+  String get qualityEstimated => 'Estimated';
+
+  @override
+  String get qualityTimeout => 'Timeout';
+
+  @override
+  String get qualityOutOfRange => 'Out of range';
+
+  @override
+  String get alertActiveLabel => 'Alert';
+
+  @override
+  String get applyChanges => 'Apply';
+
+  @override
+  String get closeInspector => 'Close inspector';
+
+  @override
+  String get openInspector => 'Edit properties';
+
+  @override
+  String get widgetPropertiesHint =>
+      'Select a widget on the canvas to configure its data, display, alerts, and layout.';
+
+  @override
+  String get localeSaveFailed => 'Could not save language preference.';
+
+  @override
+  String get orientationPolicy => 'Screen orientation';
+
+  @override
+  String get orientationAuto => 'Auto-adapt (Landscape & Portrait)';
+
+  @override
+  String get orientationLandscape => 'Lock landscape';
+
+  @override
+  String get orientationPortrait => 'Lock portrait';
+
+  @override
+  String get editingOrientation => 'Editing layout';
+
+  @override
+  String get layoutLandscape => 'Landscape';
+
+  @override
+  String get layoutPortrait => 'Portrait';
+
+  @override
+  String get autoArrangeLayout => 'Smart auto-arrange';
+
+  @override
+  String get resetPortraitLayout => 'Reset portrait to auto-reflow';
+
+  @override
+  String get portraitAutoReflowHint =>
+      'Auto-arranged for portrait · drag to customize';
 }

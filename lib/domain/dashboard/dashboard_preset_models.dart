@@ -321,6 +321,85 @@ class DashboardPreset {
 
   String toJsonString() => jsonEncode(toJson());
 
+  /// Deep-clones the preset via canonical JSON encoding so queued saves or
+  /// editor baselines are completely isolated from mutable caller maps.
+  DashboardPreset deepClone() => DashboardPreset.fromJson(
+    jsonDecode(toJsonString()) as Map<String, dynamic>,
+  );
+
+  /// Compares persistent dashboard content while ignoring transient navigation
+  /// (`activePageId`) and provenance (`source`) metadata.
+  bool contentEquals(DashboardPreset other) {
+    Map<String, dynamic> strip(DashboardPreset value) => value.toJson()
+      ..remove('activePageId')
+      ..remove('source');
+    return jsonEncode(strip(this)) == jsonEncode(strip(other));
+  }
+
+  static DashboardPreset blank({required String id, required String name}) {
+    const page = DashboardPage(id: 'main', name: 'Main', order: 0);
+    return DashboardPreset(
+      schemaVersion: 2,
+      type: 'dashboard_preset',
+      id: id,
+      name: name.trim().isEmpty ? 'Dashboard' : name.trim(),
+      source: 'user',
+      grid: const DashboardGridPolicy(),
+      theme: const DashboardTheme(),
+      deck: const DashboardDeck(
+        pages: <DashboardPage>[page],
+        activePageId: 'main',
+      ),
+    );
+  }
+
+  static DashboardPreset sportCluster({
+    required String id,
+    required String name,
+  }) {
+    return DashboardPreset(
+      schemaVersion: 2,
+      type: 'dashboard_preset',
+      id: id,
+      name: name.trim().isEmpty ? 'Sport cluster' : name.trim(),
+      source: 'user',
+      grid: const DashboardGridPolicy(
+        designSpace: DashboardDesignSpace(columns: 80, rows: 40),
+      ),
+      theme: const DashboardTheme(id: 'dark-fluent-m3', background: '#070A10'),
+      deck: const DashboardDeck(
+        activePageId: 'cluster',
+        pages: <DashboardPage>[
+          DashboardPage(
+            id: 'cluster',
+            name: 'Sport',
+            order: 0,
+            items: <DashboardItem>[
+              DashboardItem(
+                id: 'sport-cluster',
+                type: 'composite_gauge',
+                rect: DashboardRect(x: 4, y: 2, w: 68, h: 34),
+                zIndex: 1,
+                bindings: <String, String>{
+                  'rpm': 'engine_rpm',
+                  'speed': 'vehicle_speed',
+                  'coolant': 'coolant_temperature',
+                  'load': 'engine_load',
+                  'value': 'vehicle_speed',
+                },
+                settings: <String, dynamic>{
+                  'template': 'track_digital',
+                  'min': 0,
+                  'max': 240,
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   factory DashboardPreset.fromJsonString(String source) {
     if (utf8.encode(source).length > 2 * 1024 * 1024) {
       throw const FormatException('Dashboard JSON exceeds 2 MiB');

@@ -511,6 +511,270 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get retryDashboardStorage => '重试';
+
+  @override
+  String get widgetDtcSummary => '故障码摘要';
+
+  @override
+  String get clusterTrackDigital => '赛道数字组合仪表';
+
+  @override
+  String get clusterTrackDigitalDescription => '顶部换挡灯风格转速条、大号数字车速与关键状态条。';
+
+  @override
+  String get inspectorDataTab => '数据';
+
+  @override
+  String get inspectorDisplayTab => '外观';
+
+  @override
+  String get inspectorAlertsTab => '警报';
+
+  @override
+  String get inspectorLayoutTab => '布局';
+
+  @override
+  String get inspectorPanel => '属性面板';
+
+  @override
+  String get snapToGrid => '网格吸附';
+
+  @override
+  String get alignmentGuides => '对齐辅助线';
+
+  @override
+  String get canvasSettings => '画布与网格';
+
+  @override
+  String get canvasBackground => '画布背景色';
+
+  @override
+  String get gridSizingMode => '网格尺寸模式';
+
+  @override
+  String get gridModeAdaptive => '自适应密度';
+
+  @override
+  String get gridModeFixed => '固定单元格尺寸';
+
+  @override
+  String get gridTargetDensity => '短边目标格数';
+
+  @override
+  String get gridGap => '单元格间距 (dp)';
+
+  @override
+  String get zoomIn => '放大画布';
+
+  @override
+  String get zoomOut => '缩小画布';
+
+  @override
+  String get zoomReset => '重置缩放';
+
+  @override
+  String get previewDataMode => '预览数据';
+
+  @override
+  String get previewLive => '实时遥测';
+
+  @override
+  String get previewNormal => '正常巡航';
+
+  @override
+  String get previewSport => '高转运动';
+
+  @override
+  String get previewWarning => '警告状态';
+
+  @override
+  String get previewCritical => '严重/红线';
+
+  @override
+  String get previewStale => '过期信号';
+
+  @override
+  String get previewNoData => '无数据';
+
+  @override
+  String get redlineThreshold => '红线值';
+
+  @override
+  String get warningThreshold => '警告阈值';
+
+  @override
+  String get criticalThreshold => '严重阈值';
+
+  @override
+  String get customText => '显示文本';
+
+  @override
+  String get positionX => '列位置 (X)';
+
+  @override
+  String get positionY => '行位置 (Y)';
+
+  @override
+  String get sizeWidth => '宽度 (列)';
+
+  @override
+  String get sizeHeight => '高度 (行)';
+
+  @override
+  String get centerHorizontally => '水平居中';
+
+  @override
+  String get centerVertically => '垂直居中';
+
+  @override
+  String get moveForward => '上移一层';
+
+  @override
+  String get moveBackward => '下移一层';
+
+  @override
+  String get unlockWidget => '解锁组件';
+
+  @override
+  String get duplicateDashboard => '复制仪表项目';
+
+  @override
+  String get duplicatePage => '复制页面';
+
+  @override
+  String get createFromTemplate => '初始模板';
+
+  @override
+  String get templateBlank => '空白画布';
+
+  @override
+  String get templateDefaultDriving => '默认驾驶仪表';
+
+  @override
+  String get templateSportCluster => '运动组合仪表';
+
+  @override
+  String get overlapWarning => '与其他组件重叠';
+
+  @override
+  String get widgetCategoriesGauges => '指针与进度条';
+
+  @override
+  String get widgetCategoriesInfo => '摘要与标签';
+
+  @override
+  String get drivingMode => '驾驶模式锁定';
+
+  @override
+  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑以减少分心。';
+
+  @override
+  String get drivingModeBlockedEdit => '驾驶模式下已锁定编辑，请在车辆安全停稳后关闭驾驶模式。';
+
+  @override
+  String get themeMode => '主题外观';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeSystem => '跟随系统';
+
+  @override
+  String get simulatorScenario => '模拟器场景';
+
+  @override
+  String get scenarioCruising => '日常巡航';
+
+  @override
+  String get scenarioSpirited => '高转运动';
+
+  @override
+  String get scenarioOverheating => '高温告警';
+
+  @override
+  String get scenarioDegraded => '信号异常/过期';
+
+  @override
+  String get recordingActive => '正在记录行程';
+
+  @override
+  String get driveSessions => '历史行程记录';
+
+  @override
+  String get noDriveSessions => '暂无行程记录';
+
+  @override
+  String get exportCsvCopied => '行程 CSV 已复制到剪贴板。';
+
+  @override
+  String get exportJsonCopied => '行程 JSON 已复制到剪贴板。';
+
+  @override
+  String get deleteSessionTitle => '删除行程记录？';
+
+  @override
+  String get deleteSessionBody => '该行程记录及其全部遥测采样将被永久删除。';
+
+  @override
+  String get qualityEstimated => '估算';
+
+  @override
+  String get qualityTimeout => '超时';
+
+  @override
+  String get qualityOutOfRange => '超范围';
+
+  @override
+  String get alertActiveLabel => '警报';
+
+  @override
+  String get applyChanges => '应用';
+
+  @override
+  String get closeInspector => '收起属性面板';
+
+  @override
+  String get openInspector => '编辑属性';
+
+  @override
+  String get widgetPropertiesHint => '在画布上点选任意组件，即可配置数据绑定、外观样式、警报区间与精确网格位置。';
+
+  @override
+  String get localeSaveFailed => '语言偏好保存失败。';
+
+  @override
+  String get orientationPolicy => '屏幕方向策略';
+
+  @override
+  String get orientationAuto => '自动适配（横竖屏双布局）';
+
+  @override
+  String get orientationLandscape => '锁定横屏';
+
+  @override
+  String get orientationPortrait => '锁定竖屏';
+
+  @override
+  String get editingOrientation => '当前编辑布局';
+
+  @override
+  String get layoutLandscape => '横屏布局';
+
+  @override
+  String get layoutPortrait => '竖屏布局';
+
+  @override
+  String get autoArrangeLayout => '智能重排当前布局';
+
+  @override
+  String get resetPortraitLayout => '重置竖屏为自动重排';
+
+  @override
+  String get portraitAutoReflowHint => '已自动适配竖屏 · 拖动组件可独立定制竖屏位置';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -1020,4 +1284,268 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get retryDashboardStorage => '重试';
+
+  @override
+  String get widgetDtcSummary => '故障码摘要';
+
+  @override
+  String get clusterTrackDigital => '赛道数字组合仪表';
+
+  @override
+  String get clusterTrackDigitalDescription => '顶部换挡灯风格转速条、大号数字车速与关键状态条。';
+
+  @override
+  String get inspectorDataTab => '数据';
+
+  @override
+  String get inspectorDisplayTab => '外观';
+
+  @override
+  String get inspectorAlertsTab => '警报';
+
+  @override
+  String get inspectorLayoutTab => '布局';
+
+  @override
+  String get inspectorPanel => '属性面板';
+
+  @override
+  String get snapToGrid => '网格吸附';
+
+  @override
+  String get alignmentGuides => '对齐辅助线';
+
+  @override
+  String get canvasSettings => '画布与网格';
+
+  @override
+  String get canvasBackground => '画布背景色';
+
+  @override
+  String get gridSizingMode => '网格尺寸模式';
+
+  @override
+  String get gridModeAdaptive => '自适应密度';
+
+  @override
+  String get gridModeFixed => '固定单元格尺寸';
+
+  @override
+  String get gridTargetDensity => '短边目标格数';
+
+  @override
+  String get gridGap => '单元格间距 (dp)';
+
+  @override
+  String get zoomIn => '放大画布';
+
+  @override
+  String get zoomOut => '缩小画布';
+
+  @override
+  String get zoomReset => '重置缩放';
+
+  @override
+  String get previewDataMode => '预览数据';
+
+  @override
+  String get previewLive => '实时遥测';
+
+  @override
+  String get previewNormal => '正常巡航';
+
+  @override
+  String get previewSport => '高转运动';
+
+  @override
+  String get previewWarning => '警告状态';
+
+  @override
+  String get previewCritical => '严重/红线';
+
+  @override
+  String get previewStale => '过期信号';
+
+  @override
+  String get previewNoData => '无数据';
+
+  @override
+  String get redlineThreshold => '红线值';
+
+  @override
+  String get warningThreshold => '警告阈值';
+
+  @override
+  String get criticalThreshold => '严重阈值';
+
+  @override
+  String get customText => '显示文本';
+
+  @override
+  String get positionX => '列位置 (X)';
+
+  @override
+  String get positionY => '行位置 (Y)';
+
+  @override
+  String get sizeWidth => '宽度 (列)';
+
+  @override
+  String get sizeHeight => '高度 (行)';
+
+  @override
+  String get centerHorizontally => '水平居中';
+
+  @override
+  String get centerVertically => '垂直居中';
+
+  @override
+  String get moveForward => '上移一层';
+
+  @override
+  String get moveBackward => '下移一层';
+
+  @override
+  String get unlockWidget => '解锁组件';
+
+  @override
+  String get duplicateDashboard => '复制仪表项目';
+
+  @override
+  String get duplicatePage => '复制页面';
+
+  @override
+  String get createFromTemplate => '初始模板';
+
+  @override
+  String get templateBlank => '空白画布';
+
+  @override
+  String get templateDefaultDriving => '默认驾驶仪表';
+
+  @override
+  String get templateSportCluster => '运动组合仪表';
+
+  @override
+  String get overlapWarning => '与其他组件重叠';
+
+  @override
+  String get widgetCategoriesGauges => '指针与进度条';
+
+  @override
+  String get widgetCategoriesInfo => '摘要与标签';
+
+  @override
+  String get drivingMode => '驾驶模式锁定';
+
+  @override
+  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑以减少分心。';
+
+  @override
+  String get drivingModeBlockedEdit => '驾驶模式下已锁定编辑，请在车辆安全停稳后关闭驾驶模式。';
+
+  @override
+  String get themeMode => '主题外观';
+
+  @override
+  String get themeDark => '深色';
+
+  @override
+  String get themeLight => '浅色';
+
+  @override
+  String get themeSystem => '跟随系统';
+
+  @override
+  String get simulatorScenario => '模拟器场景';
+
+  @override
+  String get scenarioCruising => '日常巡航';
+
+  @override
+  String get scenarioSpirited => '高转运动';
+
+  @override
+  String get scenarioOverheating => '高温告警';
+
+  @override
+  String get scenarioDegraded => '信号异常/过期';
+
+  @override
+  String get recordingActive => '正在记录行程';
+
+  @override
+  String get driveSessions => '历史行程记录';
+
+  @override
+  String get noDriveSessions => '暂无行程记录';
+
+  @override
+  String get exportCsvCopied => '行程 CSV 已复制到剪贴板。';
+
+  @override
+  String get exportJsonCopied => '行程 JSON 已复制到剪贴板。';
+
+  @override
+  String get deleteSessionTitle => '删除行程记录？';
+
+  @override
+  String get deleteSessionBody => '该行程记录及其全部遥测采样将被永久删除。';
+
+  @override
+  String get qualityEstimated => '估算';
+
+  @override
+  String get qualityTimeout => '超时';
+
+  @override
+  String get qualityOutOfRange => '超范围';
+
+  @override
+  String get alertActiveLabel => '警报';
+
+  @override
+  String get applyChanges => '应用';
+
+  @override
+  String get closeInspector => '收起属性面板';
+
+  @override
+  String get openInspector => '编辑属性';
+
+  @override
+  String get widgetPropertiesHint => '在画布上点选任意组件，即可配置数据绑定、外观样式、警报区间与精确网格位置。';
+
+  @override
+  String get localeSaveFailed => '语言偏好保存失败。';
+
+  @override
+  String get orientationPolicy => '屏幕方向策略';
+
+  @override
+  String get orientationAuto => '自动适配（横竖屏双布局）';
+
+  @override
+  String get orientationLandscape => '锁定横屏';
+
+  @override
+  String get orientationPortrait => '锁定竖屏';
+
+  @override
+  String get editingOrientation => '当前编辑布局';
+
+  @override
+  String get layoutLandscape => '横屏布局';
+
+  @override
+  String get layoutPortrait => '竖屏布局';
+
+  @override
+  String get autoArrangeLayout => '智能重排当前布局';
+
+  @override
+  String get resetPortraitLayout => '重置竖屏为自动重排';
+
+  @override
+  String get portraitAutoReflowHint => '已自动适配竖屏 · 拖动组件可独立定制竖屏位置';
 }

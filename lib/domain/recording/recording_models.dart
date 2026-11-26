@@ -17,10 +17,26 @@ class DriveSession with _$DriveSession {
       _$DriveSessionFromJson(json);
 }
 
+/// Read-only snapshot of the current recording session for dashboard widgets.
+class RecordingSnapshot {
+  const RecordingSnapshot({
+    this.isRecording = false,
+    this.activeSessionId,
+    this.startedAt,
+    this.sampleCount = 0,
+  });
+
+  final bool isRecording;
+  final String? activeSessionId;
+  final DateTime? startedAt;
+  final int sampleCount;
+}
+
 abstract interface class RecordingRepository {
   Future<DriveSession> startSession();
   Future<void> appendSamples(String sessionId, List<TelemetrySample> samples);
   Future<void> endSession(String sessionId);
   Future<List<DriveSession>> listSessions();
+  Future<List<TelemetrySample>> listSamples(String sessionId);
   Future<void> deleteSession(String sessionId);
 }

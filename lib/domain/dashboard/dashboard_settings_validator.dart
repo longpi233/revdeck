@@ -4,7 +4,14 @@ class DashboardSettingsValidator {
 
   List<String> validate(Map<String, dynamic> settings) {
     final errors = <String>[];
-    for (final key in ['min', 'max', 'alertMin', 'alertMax', 'precision']) {
+    for (final key in [
+      'min',
+      'max',
+      'alertMin',
+      'alertMax',
+      'precision',
+      'redline',
+    ]) {
       if (!settings.containsKey(key)) continue;
       final value = settings[key];
       if (value is! num || !value.isFinite) errors.add('finite:$key');
@@ -20,7 +27,7 @@ class DashboardSettingsValidator {
         errors.add('boolean:$key');
       }
     }
-    for (final key in ['label', 'labelKey', 'unit', 'template']) {
+    for (final key in ['label', 'labelKey', 'unit', 'template', 'text']) {
       if (settings.containsKey(key) && settings[key] is! String) {
         errors.add('text:$key');
       }

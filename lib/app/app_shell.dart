@@ -4,20 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
+/// Management shell hosting the non-fullscreen app tabs (projects, connections,
+/// diagnostics, recordings, settings). Full-screen dashboard runtime and editor
+/// routes render directly on the root navigator outside this shell.
 class AppShell extends ConsumerWidget {
-  const AppShell({
-    required this.navigationShell,
-    this.isDashboardRuntime = false,
-    super.key,
-  });
+  const AppShell({required this.navigationShell, super.key});
 
   final StatefulNavigationShell navigationShell;
-  final bool isDashboardRuntime;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final connection = ref.watch(connectionControllerProvider);
+    final recording = ref.watch(recordingControllerProvider);
     final destinations = <NavigationDestination>[
       NavigationDestination(
         icon: const Icon(Icons.speed_outlined),
@@ -47,39 +46,45 @@ class AppShell extends ConsumerWidget {
     ];
 
     return Scaffold(
-      appBar: isDashboardRuntime
-          ? null
-          : AppBar(
-              title: Text(l10n.appTitle),
-              actions: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Center(
-                    child: Chip(
-                      avatar: Icon(
-                        connection.isReady ? Icons.link : Icons.developer_mode,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      label: Text(
-                        connection.isReady ? l10n.connectionReady : 'SIM',
-                      ),
-                    ),
-                  ),
+      appBar: AppBar(
+        title: Text(l10n.appTitle),
+        actions: <Widget>[
+          if (recording.isRecording)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Chip(
+                avatar: Icon(
+                  Icons.fiber_manual_record,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.error,
                 ),
-              ],
-            ),
-      body: navigationShell,
-      bottomNavigationBar: isDashboardRuntime
-          ? null
-          : NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              destinations: destinations,
-              onDestinationSelected: (index) => navigationShell.goBranch(
-                index,
-                initialLocation: index == navigationShell.currentIndex,
+                label: Text('${recording.liveSampleCount}'),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: Chip(
+                avatar: Icon(
+                  connection.isReady ? Icons.link : Icons.developer_mode,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                label: Text(connection.isReady ? l10n.connectionReady : 'SIM'),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        destinations: destinations,
+        onDestinationSelected: (index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == navigationShell.currentIndex,
+        ),
+      ),
     );
   }
 }

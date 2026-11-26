@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
-import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_sheets.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard_editor/panels/item_inspector_panel.dart';
+import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -12,7 +14,6 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 640));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        Future<DashboardItemEditResult?>? editResult;
         const item = DashboardItem(
           id: 'vertical-rpm',
           type: 'vertical_bar',
@@ -27,6 +28,19 @@ void main() {
             'showUnit': true,
           },
         );
+        final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+          const DashboardPage(
+            id: 'main',
+            name: 'Main',
+            order: 0,
+            items: <DashboardItem>[item],
+          ),
+        ], activePageId: 'main');
+        final editor = DashboardEditorController(
+          initialPreset: preset,
+          onPersist: (_) async => true,
+        );
+        addTearDown(editor.dispose);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -37,7 +51,11 @@ void main() {
               body: Builder(
                 builder: (context) => FilledButton(
                   onPressed: () {
-                    editResult = showDashboardItemEditor(context, item);
+                    showItemInspectorSheet(
+                      context: context,
+                      editor: editor,
+                      item: item,
+                    );
                   },
                   child: const Text('Open editor'),
                 ),
@@ -50,21 +68,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        final form = find.byKey(
-          const ValueKey<String>('dashboard-item-editor-form'),
-        );
+        // Switch to Display tab where numeric range fields live.
+        await tester.tap(find.text('Display'));
+        await tester.pumpAndSettle();
+
         final maximumField = find.byKey(
           const ValueKey<String>('dashboard-item-max-field'),
         );
-        expect(form, findsOneWidget);
-        for (
-          var attempt = 0;
-          attempt < 5 && maximumField.evaluate().isEmpty;
-          attempt++
-        ) {
-          await tester.drag(form, const Offset(0, -220));
-          await tester.pumpAndSettle();
-        }
         expect(maximumField, findsOneWidget);
         await tester.enterText(maximumField, maximum);
         await tester.pump();
@@ -85,20 +95,17 @@ void main() {
             find.byKey(const ValueKey<String>('dashboard-item-editor-form')),
             findsOneWidget,
           );
-          // Dismiss through the route, allowing the controller-owning State to dispose.
           Navigator.of(
             tester.element(
               find.byKey(const ValueKey<String>('dashboard-settings-error')),
             ),
           ).pop();
           await tester.pumpAndSettle();
-          expect(await editResult, isNull);
+          expect(editor.activePage.items.single.settings['max'], 8000);
           expect(tester.takeException(), isNull);
           return;
         }
-        final result = await editResult;
-        expect(result?.action, DashboardItemEditAction.save);
-        expect(result?.item?.settings['max'], 10000);
+        expect(editor.activePage.items.single.settings['max'], 10000);
       },
     );
   }

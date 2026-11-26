@@ -9,9 +9,10 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.watch(localeControllerProvider);
+    final localeController = ref.watch(localeControllerProvider);
+    final preferences = ref.watch(appPreferencesControllerProvider);
     final l10n = AppLocalizations.of(context);
-    final locale = controller.manualLocale;
+    final locale = localeController.manualLocale;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -26,9 +27,18 @@ class SettingsPage extends ConsumerWidget {
                   l10n.language,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
+                if (localeController.error != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.localeSaveFailed,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 DropdownButtonFormField<LocaleMode>(
-                  initialValue: controller.mode,
+                  initialValue: localeController.mode,
                   decoration: InputDecoration(labelText: l10n.currentLanguage),
                   items: <DropdownMenuItem<LocaleMode>>[
                     DropdownMenuItem(
@@ -65,7 +75,7 @@ class SettingsPage extends ConsumerWidget {
                       child: Text(l10n.simplifiedChinese),
                     ),
                   ],
-                  onChanged: controller.mode == LocaleMode.manual
+                  onChanged: localeController.mode == LocaleMode.manual
                       ? (selected) {
                           if (selected != null) {
                             ref
@@ -77,6 +87,57 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.themeMode,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<ThemeMode>(
+                  segments: <ButtonSegment<ThemeMode>>[
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.dark,
+                      label: Text(l10n.themeDark),
+                      icon: const Icon(Icons.dark_mode_outlined),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.light,
+                      label: Text(l10n.themeLight),
+                      icon: const Icon(Icons.light_mode_outlined),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.system,
+                      label: Text(l10n.themeSystem),
+                      icon: const Icon(Icons.brightness_auto_outlined),
+                    ),
+                  ],
+                  selected: <ThemeMode>{preferences.themeMode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isNotEmpty) {
+                      preferences.setThemeMode(selection.first);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: SwitchListTile(
+            secondary: const Icon(Icons.directions_car_outlined),
+            title: Text(l10n.drivingMode),
+            subtitle: Text(l10n.drivingModeDescription),
+            value: preferences.drivingModeLocked,
+            onChanged: preferences.setDrivingModeLocked,
           ),
         ),
         const SizedBox(height: 12),

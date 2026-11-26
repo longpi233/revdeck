@@ -1082,6 +1082,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retryDashboardStorage;
+
+  /// Read-only diagnostic trouble code summary widget label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fault code summary'**
+  String get widgetDtcSummary;
+
+  /// Track-focused digital combination cluster template name.
+  ///
+  /// In en, this message translates to:
+  /// **'Track digital cluster'**
+  String get clusterTrackDigital;
+
+  /// Description of the track digital combination cluster template.
+  ///
+  /// In en, this message translates to:
+  /// **'Top shift-style RPM bar, large digital speed, and compact vital bars.'**
+  String get clusterTrackDigitalDescription;
+
+  /// Data binding tab in the dashboard widget inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get inspectorDataTab;
+
+  /// Appearance and range tab in the dashboard widget inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get inspectorDisplayTab;
+
+  /// Thresholds and alert bounds tab in the dashboard widget inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get inspectorAlertsTab;
+
+  /// Grid coordinates and layer tab in the dashboard widget inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get inspectorLayoutTab;
+
+  /// Title of the dashboard widget property inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspector'**
+  String get inspectorPanel;
+
+  /// Toggle snapping widgets to grid cells and alignment guides.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap to grid'**
+  String get snapToGrid;
+
+  /// Toggle visual alignment snap guides while dragging widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Alignment guides'**
+  String get alignmentGuides;
+
+  /// Open dashboard canvas theme and grid policy settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas & grid'**
+  String get canvasSettings;
+
+  /// Dashboard canvas background color setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Background color'**
+  String get canvasBackground;
+
+  /// Grid cell sizing mode selector label.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid sizing mode'**
+  String get gridSizingMode;
+
+  /// Adaptive square-cell grid density policy.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive density'**
+  String get gridModeAdaptive;
+
+  /// Fixed logical dp square-cell grid policy.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed cell size'**
+  String get gridModeFixed;
+
+  /// Target cell count along the shorter viewport axis.
+  ///
+  /// In en, this message translates to:
+  /// **'Short-axis target cells'**
+  String get gridTargetDensity;
+
+  /// Uniform logical spacing between grid cells.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell gap (dp)'**
+  String get gridGap;
+
+  /// Zoom in on the dashboard editor canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// Zoom out on the dashboard editor canvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
+
+  /// Reset dashboard editor canvas zoom to 100 percent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get zoomReset;
+
+  /// Selector for preview telemetry state in the dashboard editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview data'**
+  String get previewDataMode;
+
+  /// Preview editor widgets using live telemetry stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Live telemetry'**
+  String get previewLive;
+
+  /// Preview editor widgets with normal cruising values.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal cruising'**
+  String get previewNormal;
+
+  /// Preview editor widgets with spirited driving values.
+  ///
+  /// In en, this message translates to:
+  /// **'High RPM / Sport'**
+  String get previewSport;
+
+  /// Preview editor widgets near warning thresholds.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning state'**
+  String get previewWarning;
+
+  /// Preview editor widgets in critical or redline state.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical / Redline'**
+  String get previewCritical;
+
+  /// Preview editor widgets with stale telemetry quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale signal'**
+  String get previewStale;
+
+  /// Preview editor widgets with unavailable telemetry.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get previewNoData;
+
+  /// Redline marker threshold for gauge widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Redline value'**
+  String get redlineThreshold;
+
+  /// Value above which warning highlight color applies.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning threshold'**
+  String get warningThreshold;
+
+  /// Value above which critical highlight color applies.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical threshold'**
+  String get criticalThreshold;
+
+  /// Static text label content property.
+  ///
+  /// In en, this message translates to:
+  /// **'Display text'**
+  String get customText;
+
+  /// Widget horizontal grid coordinate.
+  ///
+  /// In en, this message translates to:
+  /// **'Column (X)'**
+  String get positionX;
+
+  /// Widget vertical grid coordinate.
+  ///
+  /// In en, this message translates to:
+  /// **'Row (Y)'**
+  String get positionY;
+
+  /// Widget grid column span.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cols)'**
+  String get sizeWidth;
+
+  /// Widget grid row span.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (rows)'**
+  String get sizeHeight;
+
+  /// Center widget horizontally on the derived grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Center H'**
+  String get centerHorizontally;
+
+  /// Center widget vertically on the derived grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Center V'**
+  String get centerVertically;
+
+  /// Move widget up one z-index layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring forward'**
+  String get moveForward;
+
+  /// Move widget down one z-index layer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send backward'**
+  String get moveBackward;
+
+  /// Unlock a locked widget for dragging and resizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock widget'**
+  String get unlockWidget;
+
+  /// Create a copy of a dashboard project.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate dashboard'**
+  String get duplicateDashboard;
+
+  /// Create a copy of a dashboard page.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate page'**
+  String get duplicatePage;
+
+  /// Initial template choice when creating a dashboard project.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter template'**
+  String get createFromTemplate;
+
+  /// Empty dashboard project template.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank canvas'**
+  String get templateBlank;
+
+  /// Standard multi-widget driving dashboard template.
+  ///
+  /// In en, this message translates to:
+  /// **'Default driving'**
+  String get templateDefaultDriving;
+
+  /// Combination sport cluster dashboard template.
+  ///
+  /// In en, this message translates to:
+  /// **'Sport cluster'**
+  String get templateSportCluster;
+
+  /// Warning shown when a widget overlaps another widget on the grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlaps another widget'**
+  String get overlapWarning;
+
+  /// Widget palette category for gauges, bars, and charts.
+  ///
+  /// In en, this message translates to:
+  /// **'Gauges & bars'**
+  String get widgetCategoriesGauges;
+
+  /// Widget palette category for summaries, badges, and text.
+  ///
+  /// In en, this message translates to:
+  /// **'Info & labels'**
+  String get widgetCategoriesInfo;
+
+  /// Toggle safety lock that prevents entering layout editing while driving.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving mode lock'**
+  String get drivingMode;
+
+  /// Explanation of driving mode editor lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock dashboard editing while driving to reduce distraction.'**
+  String get drivingModeDescription;
+
+  /// Safety message when user attempts to edit while driving mode is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing is locked in driving mode. Disable driving mode when safely parked.'**
+  String get drivingModeBlockedEdit;
+
+  /// Theme mode setting label.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme appearance'**
+  String get themeMode;
+
+  /// Dark color theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// Light color theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// System color theme option.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system'**
+  String get themeSystem;
+
+  /// Driving telemetry scenario for the development simulator.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulator scenario'**
+  String get simulatorScenario;
+
+  /// Normal cruising simulator telemetry profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal cruising'**
+  String get scenarioCruising;
+
+  /// Spirited high-RPM simulator telemetry profile.
+  ///
+  /// In en, this message translates to:
+  /// **'High-RPM sport'**
+  String get scenarioSpirited;
+
+  /// High coolant temperature warning simulator profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Overheat warning'**
+  String get scenarioOverheating;
+
+  /// Intermittent and stale quality simulator profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Degraded / stale signal'**
+  String get scenarioDegraded;
+
+  /// Status shown while recording a drive session.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording in progress'**
+  String get recordingActive;
+
+  /// Heading for persisted drive sessions list.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded sessions'**
+  String get driveSessions;
+
+  /// Empty state when no drive sessions exist in the database.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded sessions yet'**
+  String get noDriveSessions;
+
+  /// Confirmation after exporting drive session as CSV.
+  ///
+  /// In en, this message translates to:
+  /// **'Session CSV copied to clipboard.'**
+  String get exportCsvCopied;
+
+  /// Confirmation after exporting drive session as JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'Session JSON copied to clipboard.'**
+  String get exportJsonCopied;
+
+  /// Confirmation dialog title before deleting a drive session.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete drive session?'**
+  String get deleteSessionTitle;
+
+  /// Confirmation dialog message before deleting a drive session.
+  ///
+  /// In en, this message translates to:
+  /// **'This recorded session and all its telemetry samples will be permanently deleted.'**
+  String get deleteSessionBody;
+
+  /// Short label for estimated telemetry quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get qualityEstimated;
+
+  /// Short label for timed-out telemetry quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout'**
+  String get qualityTimeout;
+
+  /// Short label for out-of-range telemetry quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of range'**
+  String get qualityOutOfRange;
+
+  /// Short non-color alert status badge label.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get alertActiveLabel;
+
+  /// Apply widget property changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get applyChanges;
+
+  /// Tooltip to collapse the widget property inspector panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close inspector'**
+  String get closeInspector;
+
+  /// Tooltip to open the widget property inspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit properties'**
+  String get openInspector;
+
+  /// Placeholder hint shown in the inspector when no widget is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a widget on the canvas to configure its data, display, alerts, and layout.'**
+  String get widgetPropertiesHint;
+
+  /// Error message when saving locale preference fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save language preference.'**
+  String get localeSaveFailed;
+
+  /// Dashboard screen orientation policy label.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen orientation'**
+  String get orientationPolicy;
+
+  /// Automatically adapt layout between landscape and portrait orientations.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-adapt (Landscape & Portrait)'**
+  String get orientationAuto;
+
+  /// Lock full-screen dashboard to landscape orientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock landscape'**
+  String get orientationLandscape;
+
+  /// Lock full-screen dashboard to portrait orientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock portrait'**
+  String get orientationPortrait;
+
+  /// Active orientation layout being edited.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing layout'**
+  String get editingOrientation;
+
+  /// Landscape layout variant label.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get layoutLandscape;
+
+  /// Portrait layout variant label.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get layoutPortrait;
+
+  /// Automatically arrange widgets on the active page for the current orientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart auto-arrange'**
+  String get autoArrangeLayout;
+
+  /// Clear custom portrait coordinates and revert to automatic portrait reflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset portrait to auto-reflow'**
+  String get resetPortraitLayout;
+
+  /// Badge shown when portrait layout is automatically reflowed from landscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-arranged for portrait · drag to customize'**
+  String get portraitAutoReflowHint;
 }
 
 class _AppLocalizationsDelegate

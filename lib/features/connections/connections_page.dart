@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/data/simulator/simulator_telemetry_source.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
-class ConnectionsPage extends ConsumerWidget {
+class ConnectionsPage extends ConsumerStatefulWidget {
   const ConnectionsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConnectionsPage> createState() => _ConnectionsPageState();
+}
+
+class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
+  @override
+  Widget build(BuildContext context) {
     final controller = ref.watch(connectionControllerProvider);
+    final source = ref.watch(telemetrySourceProvider);
+    final simulator = source is SimulatorTelemetrySource ? source : null;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final isBusy =
@@ -44,6 +52,38 @@ class ConnectionsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(l10n.readOnlySimulator),
+                if (simulator != null) ...<Widget>[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<SimulatorScenario>(
+                    initialValue: simulator.scenario,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.simulatorScenario,
+                    ),
+                    items: <DropdownMenuItem<SimulatorScenario>>[
+                      DropdownMenuItem(
+                        value: SimulatorScenario.cruising,
+                        child: Text(l10n.scenarioCruising),
+                      ),
+                      DropdownMenuItem(
+                        value: SimulatorScenario.spirited,
+                        child: Text(l10n.scenarioSpirited),
+                      ),
+                      DropdownMenuItem(
+                        value: SimulatorScenario.overheating,
+                        child: Text(l10n.scenarioOverheating),
+                      ),
+                      DropdownMenuItem(
+                        value: SimulatorScenario.degraded,
+                        child: Text(l10n.scenarioDegraded),
+                      ),
+                    ],
+                    onChanged: (scenario) {
+                      if (scenario == null) return;
+                      setState(() => simulator.scenario = scenario);
+                    },
+                  ),
+                ],
                 if (controller.lastError != null) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(

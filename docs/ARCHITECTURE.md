@@ -34,7 +34,7 @@
 └─ tool/                            # schema generation, fixtures, transcript tools
 ```
 
-目标约束：`domain/` 不依赖 Flutter；`features/` 依赖 domain interface，不直接依赖 Kotlin 实现。当前例外：`domain/dashboard/grid_transform.dart` 使用 `dart:ui` 与 Flutter foundation，且 controller 依赖 feature catalog；后续应将坐标适配层移到 presentation、把纯默认值/信号目录下沉到 domain，不在本轮为满足目录形状而大规模搬迁。
+目标约束：`domain/` 不依赖 Flutter；`features/` 依赖 domain interface，不直接依赖 Kotlin 实现。已消除此前的例外：正方形网格几何与策略解析下沉至纯 Dart 的 `domain/dashboard/grid_policy_resolver.dart` 与 `grid_layout_math.dart`，Flutter `Size`/`Offset`/`Rect` 适配层位于 `features/dashboard/canvas/flutter_grid_transform.dart`；纯组件规格与默认属性/槽位目录位于 `domain/dashboard/dashboard_widget_spec.dart`，信号默认区间与阈值统一由 `domain/telemetry/telemetry_models.dart` 中的 `SignalCatalog` 提供。
 
 ## 2. Runtime components
 
@@ -314,3 +314,21 @@ Do not add a transport or OBD plugin directly to a feature widget. Every externa
 写入按 FIFO 串行，每次排队即复制快照，失败不破坏后续队列。编辑 dirty 比较忽略 activePageId/source，仅确认实际保存快照；保存期间的后续编辑不得被清除。数据库读取错误不得触发旧配置或 demo 的覆盖回退。v1 -> v2 数据库迁移只新增表，不删除旧 session/sample；迁移完成后保留原偏好字节，不自动双写。
 
 本轮没有引入新依赖、Rust、事件总线或新的状态管理库；先通过 Riverpod 的替换边界验证真实 I/O，再决定是否需要进一步拆分 controller/reducer。
+
+## 2026-11-19：仪表盘与编辑器架构重构
+
+1. **纯 Dart 领域层边界（`lib/domain/` 零 Flutter 依赖）**
+   - `grid_policy_resolver.dart` 与 `grid_layout_math.dart`：纯 Dart 正方形网格解析、8 方向缩放、对齐吸附辅助线、碰撞检测与智能空位布局；
+   - `dashboard_widget_spec.dart`：纯 Dart 组件规格、输入槽位定义、编辑器能力掩码（`WidgetCapabilities`）与组合模板定义；
+   - `dashboard_editor_commands.dart`、`dashboard_editor_reducer.dart` 与 `dashboard_editor_history.dart`：确定性命令集、纯函数 reducer 与带基线快照比对的撤销/重做历史；
+   - `dashboard_preview_telemetry.dart`：编辑器多场景模拟预览快照（实时、巡航、运动、警告、严重/红线、信号过期、无数据）。
+2. **职责解耦的控制器体系**
+   - `DashboardLibraryController`：仅管理项目库 CRUD、导入/导出、运行态激活页与 Drift FIFO 串行持久化；不包含任何编辑会话或撤销栈状态；
+   - `DashboardEditorController`：独立于项目库的编辑会话控制器，基于深拷贝草稿派发 `DashboardCommand`，支持拖拽/8 方向缩放临时预览、原子提交、并发保存脏状态保留及安全退出；
+   - `TelemetryController` + `ScopedTelemetryWidget`：按 `signalId` 提供细粒度 `ValueListenable` 通道并对全局通知做事件循环合并，遥测更新仅重绘绑定了该信号的组件，彻底消除整页无差别 rebuild；
+   - `RecordingController`：惰性连接 `RecordingRepository`（不在应用启动时抢先实例化 SQLite），支持批量写入、历史列表、删除与 CSV/JSON 导出；
+   - `AppPreferencesController`：统一管理主题模式（深色/浅色/跟随系统）与驾驶模式编辑安全锁。
+3. **模块化渲染与自适应编辑器界面**
+   - 原本 1400+ 行的 `dashboard_widget_registry.dart` 拆分为 `rendering/dashboard_widget_context.dart`、`widget_surface.dart`、`scoped_telemetry_widget.dart`、`painters/*` 与 `widgets/*`，所有组件内置 WCAG `Semantics` 描述及非纯色警报/质量徽标；
+   - `/dashboard/runtime` 与 `/dashboard/editor` 挂载于根 `Navigator`（完全脱离 `AppShell`），运行态不加载任何编辑器手势、网格画笔或控制栏；
+   - 编辑器在画布前景层直接渲染 48×48dp 8 方向缩放手柄、实时坐标胶囊与上下文快捷操作栏，并在宽屏/横屏下停靠可折叠的分组属性侧边栏（数据、外观、警报、布局 ±1 格微调），窄屏下自动切换为底部面板。

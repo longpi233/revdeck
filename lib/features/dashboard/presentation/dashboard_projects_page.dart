@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
+import 'package:obd_dashboard/features/dashboard/state/dashboard_library_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 class DashboardPresetsPage extends ConsumerStatefulWidget {
@@ -44,10 +47,14 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 
   Future<void> _createProject() async {
-    final l10n = AppLocalizations.of(context);
-    final name = await _askForName(title: l10n.newDashboardProject);
-    if (!mounted || name == null || name.trim().isEmpty) return;
-    ref.read(dashboardPresetControllerProvider).createProject(name);
+    final result = await showDialog<_NewProjectSpec>(
+      context: context,
+      builder: (_) => const _NewProjectDialog(),
+    );
+    if (!mounted || result == null || result.name.trim().isEmpty) return;
+    ref
+        .read(dashboardLibraryControllerProvider)
+        .createProject(result.name, template: result.template);
   }
 
   Future<void> _renameProject(DashboardPreset project) async {
@@ -57,7 +64,13 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
       initial: project.name,
     );
     if (!mounted || name == null) return;
-    ref.read(dashboardPresetControllerProvider).renameProject(project.id, name);
+    ref
+        .read(dashboardLibraryControllerProvider)
+        .renameProject(project.id, name);
+  }
+
+  void _duplicateProject(DashboardPreset project) {
+    ref.read(dashboardLibraryControllerProvider).duplicateProject(project.id);
   }
 
   Future<void> _deleteProject(DashboardPreset project) async {
@@ -67,12 +80,12 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
       body: '${l10n.confirmDeleteDashboardBody}\n\n${project.name}',
     );
     if (!mounted || !accepted) return;
-    ref.read(dashboardPresetControllerProvider).deleteProject(project.id);
+    ref.read(dashboardLibraryControllerProvider).deleteProject(project.id);
   }
 
   Future<void> _exportProject(DashboardPreset project) async {
     final source = ref
-        .read(dashboardPresetControllerProvider)
+        .read(dashboardLibraryControllerProvider)
         .exportProjectJson(project.id);
     await Clipboard.setData(ClipboardData(text: source));
     if (!mounted) return;
@@ -97,7 +110,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
     );
     if (!mounted || source == null) return;
     final id = ref
-        .read(dashboardPresetControllerProvider)
+        .read(dashboardLibraryControllerProvider)
         .importProjectJson(source);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -107,13 +120,22 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 
   void _startProject(DashboardPreset project, {required bool editing}) {
-    final controller = ref.read(dashboardPresetControllerProvider);
+    final controller = ref.read(dashboardLibraryControllerProvider);
     controller.selectProject(project.id);
+    if (editing &&
+        ref.read(appPreferencesControllerProvider).drivingModeLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).drivingModeBlockedEdit),
+        ),
+      );
+      return;
+    }
     context.push(editing ? '/dashboard/editor' : '/dashboard/runtime');
   }
 
   Future<void> _managePages(DashboardPreset project) async {
-    ref.read(dashboardPresetControllerProvider).selectProject(project.id);
+    ref.read(dashboardLibraryControllerProvider).selectProject(project.id);
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -122,8 +144,8 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
         heightFactor: 0.8,
         child: Consumer(
           builder: (context, ref, _) {
-            final controller = ref.watch(dashboardPresetControllerProvider);
-            final preset = controller.preset;
+            final controller = ref.watch(dashboardLibraryControllerProvider);
+            final preset = controller.activePreset;
             final l10n = AppLocalizations.of(context);
             return Column(
               children: <Widget>[
@@ -139,9 +161,12 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                       ),
                       IconButton(
                         tooltip: l10n.newDashboardPage,
-                        onPressed: () => controller.addPage(
-                          name:
-                              '${l10n.dashboardPage} ${preset.pages.length + 1}',
+                        onPressed: () => controller.applyProjectCommand(
+                          preset.id,
+                          AddPageCommand(
+                            name:
+                                '${l10n.dashboardPage} ${preset.pages.length + 1}',
+                          ),
                         ),
                         icon: const Icon(Icons.add_box_outlined),
                       ),
@@ -150,15 +175,30 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                 ),
                 const Divider(height: 1),
                 Expanded(
-                  child: ListView.builder(
+                  child: ReorderableListView.builder(
                     padding: const EdgeInsets.all(12),
                     itemCount: preset.pages.length,
+                    onReorder: (oldIndex, newIndex) =>
+                        controller.applyProjectCommand(
+                          preset.id,
+                          ReorderPagesCommand(
+                            oldIndex: oldIndex,
+                            newIndex: newIndex,
+                          ),
+                        ),
                     itemBuilder: (context, index) {
                       final page = preset.pages[index];
+                      final isActive = page.id == preset.activePageId;
                       return Card(
                         key: ValueKey<String>(page.id),
+                        margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
-                          leading: CircleAvatar(child: Text('${index + 1}')),
+                          leading: CircleAvatar(
+                            backgroundColor: isActive
+                                ? Theme.of(context).colorScheme.primaryContainer
+                                : null,
+                            child: Text('${index + 1}'),
+                          ),
                           title: Text(page.name),
                           subtitle: Text(
                             '${page.items.length} ${l10n.widgetsLabel}',
@@ -167,6 +207,14 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
+                              IconButton(
+                                tooltip: l10n.duplicatePage,
+                                onPressed: () => controller.applyProjectCommand(
+                                  preset.id,
+                                  DuplicatePageCommand(pageId: page.id),
+                                ),
+                                icon: const Icon(Icons.copy_outlined),
+                              ),
                               IconButton(
                                 tooltip: l10n.renameDashboardPage,
                                 onPressed: () async {
@@ -177,7 +225,13 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                   if (mounted &&
                                       context.mounted &&
                                       name != null) {
-                                    controller.renamePage(page.id, name);
+                                    controller.applyProjectCommand(
+                                      preset.id,
+                                      RenamePageCommand(
+                                        pageId: page.id,
+                                        name: name,
+                                      ),
+                                    );
                                   }
                                 },
                                 icon: const Icon(Icons.edit_outlined),
@@ -195,7 +249,10 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                         if (mounted &&
                                             context.mounted &&
                                             accepted) {
-                                          controller.removePage(page.id);
+                                          controller.applyProjectCommand(
+                                            preset.id,
+                                            RemovePageCommand(page.id),
+                                          );
                                         }
                                       },
                                 icon: const Icon(Icons.delete_outline),
@@ -217,7 +274,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = ref.watch(dashboardPresetControllerProvider);
+    final controller = ref.watch(dashboardLibraryControllerProvider);
     final l10n = AppLocalizations.of(context);
     if (!controller.isLoading && !controller.isLoaded) {
       return Scaffold(
@@ -226,8 +283,8 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(l10n.dashboardLoadFailed),
+              children: <Widget>[
+                Text(l10n.dashboardLoadFailed, textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: controller.load,
@@ -239,6 +296,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
         ),
       );
     }
+
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: controller.isLoaded ? _createProject : null,
@@ -251,20 +309,39 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: <Widget>[
                 if (controller.error != null)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.dashboardWriteFailed),
-                          TextButton(
-                            onPressed: controller.isSaving
-                                ? null
-                                : controller.save,
-                            child: Text(l10n.retryDashboardStorage),
-                          ),
-                        ],
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Card(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.dashboardWriteFailed,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: controller.isSaving
+                                  ? null
+                                  : controller.retrySave,
+                              child: Text(l10n.retryDashboardStorage),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -317,6 +394,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                     _startProject(project, editing: false),
                                 onEdit: () =>
                                     _startProject(project, editing: true),
+                                onDuplicate: () => _duplicateProject(project),
                                 onRename: () => _renameProject(project),
                                 onDelete: () => _deleteProject(project),
                                 onPages: () => _managePages(project),
@@ -330,6 +408,100 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _NewProjectSpec {
+  const _NewProjectSpec({required this.name, required this.template});
+
+  final String name;
+  final DashboardStarterTemplate template;
+}
+
+class _NewProjectDialog extends StatefulWidget {
+  const _NewProjectDialog();
+
+  @override
+  State<_NewProjectDialog> createState() => _NewProjectDialogState();
+}
+
+class _NewProjectDialogState extends State<_NewProjectDialog> {
+  final TextEditingController _controller = TextEditingController();
+  DashboardStarterTemplate _template = DashboardStarterTemplate.blank;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(
+      context,
+    ).pop(_NewProjectSpec(name: _controller.text, template: _template));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.newDashboardProject),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              decoration: InputDecoration(labelText: l10n.projectName),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.createFromTemplate,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                ChoiceChip(
+                  label: Text(l10n.templateBlank),
+                  selected: _template == DashboardStarterTemplate.blank,
+                  onSelected: (_) => setState(
+                    () => _template = DashboardStarterTemplate.blank,
+                  ),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.templateDefaultDriving),
+                  selected:
+                      _template == DashboardStarterTemplate.defaultDriving,
+                  onSelected: (_) => setState(
+                    () => _template = DashboardStarterTemplate.defaultDriving,
+                  ),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.templateSportCluster),
+                  selected: _template == DashboardStarterTemplate.sportCluster,
+                  onSelected: (_) => setState(
+                    () => _template = DashboardStarterTemplate.sportCluster,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(l10n.confirm)),
+      ],
     );
   }
 }
@@ -445,6 +617,7 @@ class _ProjectCard extends StatelessWidget {
     required this.active,
     required this.onStart,
     required this.onEdit,
+    required this.onDuplicate,
     required this.onRename,
     required this.onDelete,
     required this.onPages,
@@ -455,6 +628,7 @@ class _ProjectCard extends StatelessWidget {
   final bool active;
   final VoidCallback onStart;
   final VoidCallback onEdit;
+  final VoidCallback onDuplicate;
   final VoidCallback onRename;
   final VoidCallback onDelete;
   final VoidCallback onPages;
@@ -463,20 +637,33 @@ class _ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final widgetCount = project.pages.fold<int>(
       0,
       (sum, page) => sum + page.items.length,
     );
+
     return Card(
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: active
+            ? BorderSide(color: theme.colorScheme.primary, width: 1.5)
+            : BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            _MiniLayoutPreview(project: project),
+            const SizedBox(height: 12),
             Row(
               children: <Widget>[
                 CircleAvatar(
+                  backgroundColor: active
+                      ? theme.colorScheme.primaryContainer
+                      : null,
                   child: Icon(
                     active ? Icons.dashboard : Icons.dashboard_outlined,
                   ),
@@ -490,10 +677,11 @@ class _ProjectCard extends StatelessWidget {
                         project.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: theme.textTheme.titleMedium,
                       ),
                       Text(
                         '${project.pages.length} ${l10n.pagesLabel} · $widgetCount ${l10n.widgetsLabel}',
+                        style: theme.textTheme.bodySmall,
                       ),
                     ],
                   ),
@@ -503,6 +691,8 @@ class _ProjectCard extends StatelessWidget {
                     switch (value) {
                       case 'rename':
                         onRename();
+                      case 'duplicate':
+                        onDuplicate();
                       case 'pages':
                         onPages();
                       case 'export':
@@ -517,6 +707,13 @@ class _ProjectCard extends StatelessWidget {
                       child: ListTile(
                         leading: const Icon(Icons.drive_file_rename_outline),
                         title: Text(l10n.renameDashboard),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'duplicate',
+                      child: ListTile(
+                        leading: const Icon(Icons.copy_outlined),
+                        title: Text(l10n.duplicateDashboard),
                       ),
                     ),
                     PopupMenuItem(
@@ -545,7 +742,7 @@ class _ProjectCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Row(
               children: <Widget>[
                 Expanded(
@@ -570,4 +767,94 @@ class _ProjectCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Schematic miniature preview of the active page's widget layout.
+class _MiniLayoutPreview extends StatelessWidget {
+  const _MiniLayoutPreview({required this.project});
+
+  final DashboardPreset project;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = DashboardWidgetCatalog.parseHexColor(
+      project.theme.background,
+      Theme.of(context).colorScheme.surfaceContainerLowest,
+    );
+    final page = project.activePage;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AspectRatio(
+        aspectRatio: 16 / 7,
+        child: ColoredBox(
+          color: bg,
+          child: CustomPaint(
+            painter: _MiniLayoutPainter(
+              page: page,
+              designCols: project.grid.designSpace.columns.toDouble(),
+              designRows: project.grid.designSpace.rows.toDouble(),
+              defaultAccent: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniLayoutPainter extends CustomPainter {
+  const _MiniLayoutPainter({
+    required this.page,
+    required this.designCols,
+    required this.designRows,
+    required this.defaultAccent,
+  });
+
+  final DashboardPage page;
+  final double designCols;
+  final double designRows;
+  final Color defaultAccent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (page.items.isEmpty) return;
+    var maxRight = designCols;
+    var maxBottom = designRows;
+    for (final item in page.items) {
+      if (item.rect.x + item.rect.w > maxRight) {
+        maxRight = (item.rect.x + item.rect.w).toDouble();
+      }
+      if (item.rect.y + item.rect.h > maxBottom) {
+        maxBottom = (item.rect.y + item.rect.h).toDouble();
+      }
+    }
+    final pad = 6.0;
+    final usableW = (size.width - pad * 2).clamp(1.0, size.width);
+    final usableH = (size.height - pad * 2).clamp(1.0, size.height);
+    for (final item in page.items) {
+      final accent = DashboardWidgetCatalog.parseHexColor(
+        item.style['accent'],
+        defaultAccent,
+      );
+      final rect = Rect.fromLTWH(
+        pad + (item.rect.x / maxRight) * usableW,
+        pad + (item.rect.y / maxBottom) * usableH,
+        ((item.rect.w / maxRight) * usableW).clamp(4.0, usableW),
+        ((item.rect.h / maxBottom) * usableH).clamp(4.0, usableH),
+      );
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(4));
+      canvas.drawRRect(rrect, Paint()..color = accent.withAlpha(55));
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..color = accent.withAlpha(190)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniLayoutPainter oldDelegate) =>
+      oldDelegate.page != page || oldDelegate.defaultAccent != defaultAccent;
 }
