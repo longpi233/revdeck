@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/data/simulator/simulator_telemetry_source.dart';
 import 'package:obd_dashboard/data/transport/wifi_tcp_transport.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 enum _Adapter { simulator, loopback, bluetooth, wifi }
 
@@ -152,6 +153,8 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.watch(connectionControllerProvider);
+    final source = ref.watch(telemetrySourceProvider);
+    final simulator = source is SimulatorTelemetrySource ? source : null;
     final busy =
         _working ||
         controller.status == ConnectionStatus.connecting ||
@@ -210,8 +213,42 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
                         }),
                 ),
                 const SizedBox(height: 12),
-                if (_adapter == _Adapter.simulator)
+                if (_adapter == _Adapter.simulator) ...[
                   Text(l10n.readOnlySimulator),
+                  if (simulator != null) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<SimulatorScenario>(
+                      key: const ValueKey('simulator-scenario-selector'),
+                      initialValue: simulator.scenario,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l10n.simulatorScenario,
+                      ),
+                      items: <DropdownMenuItem<SimulatorScenario>>[
+                        DropdownMenuItem(
+                          value: SimulatorScenario.cruising,
+                          child: Text(l10n.scenarioCruising),
+                        ),
+                        DropdownMenuItem(
+                          value: SimulatorScenario.spirited,
+                          child: Text(l10n.scenarioSpirited),
+                        ),
+                        DropdownMenuItem(
+                          value: SimulatorScenario.overheating,
+                          child: Text(l10n.scenarioOverheating),
+                        ),
+                        DropdownMenuItem(
+                          value: SimulatorScenario.degraded,
+                          child: Text(l10n.scenarioDegraded),
+                        ),
+                      ],
+                      onChanged: (scenario) {
+                        if (scenario == null) return;
+                        setState(() => simulator.scenario = scenario);
+                      },
+                    ),
+                  ],
+                ],
                 if (_adapter == _Adapter.loopback)
                   Text(l10n.elmLoopbackAdapterDescription),
                 if (_adapter == _Adapter.bluetooth) ...[

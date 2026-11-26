@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:obd_dashboard/domain/obd/obd_models.dart';
 import 'package:obd_dashboard/features/connections/connection_controller.dart';
-import 'package:obd_dashboard/features/dashboard/telemetry_controller.dart';
+import 'package:obd_dashboard/features/dashboard/state/telemetry_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/data/transport/simulator_elm_transport.dart';
 import 'package:obd_dashboard/domain/obd/elm327/elm327_engine.dart';

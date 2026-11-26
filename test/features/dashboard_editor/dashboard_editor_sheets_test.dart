@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
-import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_sheets.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard_editor/panels/item_inspector_panel.dart';
+import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -12,7 +14,6 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 640));
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
-        Future<DashboardItemEditResult?>? editResult;
         const item = DashboardItem(
           id: 'vertical-rpm',
           type: 'vertical_bar',
@@ -27,6 +28,19 @@ void main() {
             'showUnit': true,
           },
         );
+        final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+          const DashboardPage(
+            id: 'main',
+            name: 'Main',
+            order: 0,
+            items: <DashboardItem>[item],
+          ),
+        ], activePageId: 'main');
+        final editor = DashboardEditorController(
+          initialPreset: preset,
+          onPersist: (_) async => true,
+        );
+        addTearDown(editor.dispose);
 
         await tester.pumpWidget(
           MaterialApp(
@@ -37,7 +51,11 @@ void main() {
               body: Builder(
                 builder: (context) => FilledButton(
                   onPressed: () {
-                    editResult = showDashboardItemEditor(context, item);
+                    showItemInspectorSheet(
+                      context: context,
+                      editor: editor,
+                      item: item,
+                    );
                   },
                   child: const Text('Open editor'),
                 ),
@@ -50,21 +68,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        final form = find.byKey(
-          const ValueKey<String>('dashboard-item-editor-form'),
-        );
+        // Switch to Display tab where numeric range fields live.
+        await tester.tap(find.text('Display'));
+        await tester.pumpAndSettle();
+
         final maximumField = find.byKey(
           const ValueKey<String>('dashboard-item-max-field'),
         );
-        expect(form, findsOneWidget);
-        for (
-          var attempt = 0;
-          attempt < 5 && maximumField.evaluate().isEmpty;
-          attempt++
-        ) {
-          await tester.drag(form, const Offset(0, -220));
-          await tester.pumpAndSettle();
-        }
         expect(maximumField, findsOneWidget);
         await tester.enterText(maximumField, maximum);
         await tester.pump();
@@ -85,94 +95,111 @@ void main() {
             find.byKey(const ValueKey<String>('dashboard-item-editor-form')),
             findsOneWidget,
           );
-          // Dismiss through the route, allowing the controller-owning State to dispose.
           Navigator.of(
             tester.element(
               find.byKey(const ValueKey<String>('dashboard-settings-error')),
             ),
           ).pop();
           await tester.pumpAndSettle();
-          expect(await editResult, isNull);
+          expect(editor.activePage.items.single.settings['max'], 8000);
           expect(tester.takeException(), isNull);
           return;
         }
-        final result = await editResult;
-        expect(result?.action, DashboardItemEditAction.save);
-        expect(result?.item?.settings['max'], 10000);
+        expect(editor.activePage.items.single.settings['max'], 10000);
       },
     );
   }
 
-  testWidgets(
-    'trip summary persists the custom name and show-name toggle',
-    (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 640));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets('trip summary persists the custom name and show-name toggle', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      Future<DashboardItemEditResult?>? editResult;
-      const item = DashboardItem(
-        id: 'trip',
-        type: 'trip_summary',
-        rect: DashboardRect(x: 0, y: 0, w: 4, h: 2),
-        bindings: <String, String>{},
-        settings: <String, dynamic>{},
-      );
+    const item = DashboardItem(
+      id: 'trip',
+      type: 'trip_summary',
+      rect: DashboardRect(x: 0, y: 0, w: 32, h: 12),
+      bindings: <String, String>{},
+      settings: <String, dynamic>{},
+    );
+    final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+      const DashboardPage(
+        id: 'main',
+        name: 'Main',
+        order: 0,
+        items: <DashboardItem>[item],
+      ),
+    ], activePageId: 'main');
+    final editor = DashboardEditorController(
+      initialPreset: preset,
+      onPersist: (_) async => true,
+    );
+    addTearDown(editor.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => FilledButton(
-                onPressed: () {
-                  editResult = showDashboardItemEditor(context, item);
-                },
-                child: const Text('Open editor'),
-              ),
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () {
+                showItemInspectorSheet(
+                  context: context,
+                  editor: editor,
+                  item: item,
+                );
+              },
+              child: const Text('Open editor'),
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.tap(find.text('Open editor'));
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final form = find.byKey(
+      const ValueKey<String>('dashboard-item-editor-form'),
+    );
+    final nameField = find.widgetWithText(TextField, 'Custom display name');
+    for (
+      var attempt = 0;
+      attempt < 5 && nameField.evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.drag(form, const Offset(0, -160));
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+    }
+    expect(nameField, findsOneWidget);
+    await tester.enterText(nameField, 'My trip');
 
-      final form = find.byKey(
-        const ValueKey<String>('dashboard-item-editor-form'),
-      );
-      final nameField = find.widgetWithText(TextField, 'Custom display name');
-      for (var attempt = 0; attempt < 5 && nameField.evaluate().isEmpty; attempt++) {
-        await tester.drag(form, const Offset(0, -160));
-        await tester.pumpAndSettle();
-      }
-      expect(nameField, findsOneWidget);
-      await tester.enterText(nameField, 'My trip');
-
-      final showNameToggle = find.widgetWithText(SwitchListTile, 'Show name');
-      for (var attempt = 0;
-          attempt < 5 && showNameToggle.evaluate().isEmpty;
-          attempt++) {
-        await tester.drag(form, const Offset(0, -120));
-        await tester.pumpAndSettle();
-      }
-      expect(showNameToggle, findsOneWidget);
-      await tester.tap(showNameToggle);
+    final showNameToggle = find.widgetWithText(SwitchListTile, 'Show name');
+    for (
+      var attempt = 0;
+      attempt < 5 && showNameToggle.evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.drag(form, const Offset(0, -120));
       await tester.pumpAndSettle();
+    }
+    expect(showNameToggle, findsOneWidget);
+    await tester.tap(showNameToggle);
+    await tester.pumpAndSettle();
 
-      tester.testTextInput.hide();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save dashboard'));
-      await tester.pumpAndSettle();
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save dashboard'));
+    await tester.pumpAndSettle();
 
-      final result = await editResult;
-      expect(result?.action, DashboardItemEditAction.save);
-      expect(result?.item?.settings['label'], 'My trip');
-      expect(result?.item?.settings['showName'], isFalse);
-    },
-  );
+    final saved = editor.activePage.items.single;
+    expect(saved.settings['label'], 'My trip');
+    expect(saved.settings['showName'], isFalse);
+  });
 
   testWidgets(
     'composite slot editing expands inline and persists slot changes',
@@ -180,14 +207,26 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      Future<DashboardItemEditResult?>? editResult;
       const item = DashboardItem(
         id: 'cluster',
         type: 'composite_gauge',
-        rect: DashboardRect(x: 0, y: 0, w: 6, h: 3),
+        rect: DashboardRect(x: 0, y: 0, w: 64, h: 34),
         bindings: <String, String>{},
         settings: <String, dynamic>{'template': 'classic_quad'},
       );
+      final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+        const DashboardPage(
+          id: 'main',
+          name: 'Main',
+          order: 0,
+          items: <DashboardItem>[item],
+        ),
+      ], activePageId: 'main');
+      final editor = DashboardEditorController(
+        initialPreset: preset,
+        onPersist: (_) async => true,
+      );
+      addTearDown(editor.dispose);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -198,7 +237,11 @@ void main() {
             body: Builder(
               builder: (context) => FilledButton(
                 onPressed: () {
-                  editResult = showDashboardItemEditor(context, item);
+                  showItemInspectorSheet(
+                    context: context,
+                    editor: editor,
+                    item: item,
+                  );
                 },
                 child: const Text('Open editor'),
               ),
@@ -215,7 +258,11 @@ void main() {
         const ValueKey<String>('dashboard-item-editor-form'),
       );
       final slotHandle = find.byIcon(Icons.tune).first;
-      for (var attempt = 0; attempt < 5 && slotHandle.evaluate().isEmpty; attempt++) {
+      for (
+        var attempt = 0;
+        attempt < 5 && slotHandle.evaluate().isEmpty;
+        attempt++
+      ) {
         await tester.drag(form, const Offset(0, -160));
         await tester.pumpAndSettle();
       }
@@ -224,9 +271,11 @@ void main() {
       await tester.pumpAndSettle();
 
       final slotLabelField = find.widgetWithText(TextField, 'Slot label');
-      for (var attempt = 0;
-          attempt < 5 && slotLabelField.evaluate().isEmpty;
-          attempt++) {
+      for (
+        var attempt = 0;
+        attempt < 5 && slotLabelField.evaluate().isEmpty;
+        attempt++
+      ) {
         await tester.drag(form, const Offset(0, -120));
         await tester.pumpAndSettle();
       }
@@ -239,9 +288,8 @@ void main() {
       await tester.tap(find.text('Save dashboard'));
       await tester.pumpAndSettle();
 
-      final result = await editResult;
-      expect(result?.action, DashboardItemEditAction.save);
-      final slots = result?.item?.settings['slots'] as Map<dynamic, dynamic>?;
+      final saved = editor.activePage.items.single;
+      final slots = saved.settings['slots'] as Map<dynamic, dynamic>?;
       expect(slots, isNotNull);
       final rpm = slots!['rpm'] as Map<dynamic, dynamic>;
       expect(rpm['label'], 'Tach');

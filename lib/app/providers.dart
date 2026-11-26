@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obd_dashboard/app/localization/locale_controller.dart';
 import 'package:obd_dashboard/app/localization/locale_preference_store.dart';
+import 'package:obd_dashboard/app/preferences/app_preferences_controller.dart';
 import 'package:obd_dashboard/data/database/app_database.dart';
 import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
 import 'package:obd_dashboard/data/profiles/drift_dashboard_preset_repository.dart';
@@ -14,8 +15,9 @@ import 'package:obd_dashboard/domain/obd/obd_telemetry_source.dart';
 import 'package:obd_dashboard/domain/recording/recording_models.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/features/connections/connection_controller.dart';
-import 'package:obd_dashboard/features/dashboard/telemetry_controller.dart';
-import 'package:obd_dashboard/features/dashboard/dashboard_preset_controller.dart';
+import 'package:obd_dashboard/features/dashboard/state/dashboard_library_controller.dart';
+import 'package:obd_dashboard/features/dashboard/state/telemetry_controller.dart';
+import 'package:obd_dashboard/features/recordings/state/recording_controller.dart';
 import 'package:obd_dashboard/platform/permissions/permission_service.dart';
 import 'package:obd_dashboard/platform/files/dashboard_text_file_picker.dart';
 
@@ -101,12 +103,16 @@ final dashboardPresetRepositoryProvider = Provider<DashboardPresetRepository>(
   ),
 );
 
-final dashboardPresetControllerProvider =
-    ChangeNotifierProvider<DashboardPresetController>((ref) {
-      final controller = DashboardPresetController(
+final dashboardLibraryControllerProvider =
+    ChangeNotifierProvider<DashboardLibraryController>((ref) {
+      return DashboardLibraryController(
         ref.watch(dashboardPresetRepositoryProvider),
       );
-      return controller;
+    });
+
+final appPreferencesControllerProvider =
+    ChangeNotifierProvider<AppPreferencesController>((ref) {
+      return AppPreferencesController();
     });
 
 final localeControllerProvider = ChangeNotifierProvider<LocaleController>((
@@ -127,13 +133,20 @@ final recordingRepositoryProvider = Provider<RecordingRepository>((ref) {
   return RecordingDatabaseRepository(ref.watch(databaseProvider));
 });
 
+final recordingControllerProvider = ChangeNotifierProvider<RecordingController>(
+  (ref) {
+    return RecordingController(
+      () => ref.read(recordingRepositoryProvider),
+      ref.watch(telemetrySourceProvider),
+    );
+  },
+);
+
 final permissionServiceProvider = Provider<PermissionService>((ref) {
   return PermissionService();
 });
 
-/// ProviderScope is deliberately kept behind this helper while the app grows.
-/// It gives tests and future hardware integrations one place to override the
-/// simulator, database, and platform services.
+/// Single composition root wrapper for dependency injection.
 Widget createAppDependencies({required Widget child}) {
   return ProviderScope(child: child);
 }

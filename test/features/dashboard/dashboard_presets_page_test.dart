@@ -5,7 +5,7 @@ import 'package:obd_dashboard/app/app.dart';
 import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
-import 'package:obd_dashboard/features/dashboard/dashboard_presets_page.dart';
+import 'package:obd_dashboard/features/dashboard/presentation/dashboard_projects_page.dart';
 
 void main() {
   testWidgets(

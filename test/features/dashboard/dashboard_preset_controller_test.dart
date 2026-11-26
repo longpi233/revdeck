@@ -1,47 +1,59 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:obd_dashboard/data/profiles/dashboard_preset_repository.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
-import 'package:obd_dashboard/features/dashboard/dashboard_preset_controller.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preset_repository.dart';
+import 'package:obd_dashboard/features/dashboard/state/dashboard_library_controller.dart';
+import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
 
 void main() {
-  test('manages projects and restores an unsaved edit session', () async {
-    final demo = DashboardPreset.demo();
-    final repository = _MemoryDashboardRepository(
-      DashboardPresetLibrary(
-        presets: <DashboardPreset>[demo],
-        activePresetId: demo.id,
-      ),
-    );
-    final controller = DashboardPresetController(repository);
-    await _waitForLoad(controller);
+  test(
+    'manages projects and restores an isolated unsaved edit session',
+    () async {
+      final demo = DashboardPreset.demo();
+      final repository = _MemoryDashboardRepository(
+        DashboardPresetLibrary(
+          presets: <DashboardPreset>[demo],
+          activePresetId: demo.id,
+        ),
+      );
+      final library = DashboardLibraryController(repository);
+      addTearDown(library.dispose);
+      await _waitForLoad(library);
 
-    final secondId = controller.createProject('Second dashboard');
-    expect(controller.projects, hasLength(2));
-    expect(controller.activeProjectId, secondId);
-    expect(controller.activePage.items, isEmpty);
+      final secondId = library.createProject('Second dashboard');
+      expect(library.projects, hasLength(2));
+      expect(library.activeProjectId, secondId);
+      expect(library.activePage.items, isEmpty);
 
-    controller.beginEditing();
-    controller.addItem(type: 'numeric_value');
-    expect(controller.hasUnsavedChanges, isTrue);
-    expect(controller.activePage.items, hasLength(1));
+      final editor = DashboardEditorController(
+        initialPreset: library.activePreset,
+        onPersist: library.commitEditedPreset,
+      );
+      addTearDown(editor.dispose);
 
-    controller.restoreEditingSnapshot();
-    expect(controller.activePage.items, isEmpty);
-    expect(controller.hasUnsavedChanges, isFalse);
+      editor.dispatch(const AddItemCommand(type: 'numeric_value'));
+      expect(editor.hasUnsavedChanges, isTrue);
+      expect(editor.activePage.items, hasLength(1));
+      // Library remains isolated from unsaved editor drafts.
+      expect(library.activePage.items, isEmpty);
 
-    controller.addItem(type: 'sparkline');
-    expect(await controller.saveEditing(), isTrue);
-    expect(controller.hasUnsavedChanges, isFalse);
-    expect(repository.library.activePreset.activePage.items, hasLength(1));
+      editor.restoreToSaved();
+      expect(editor.activePage.items, isEmpty);
+      expect(editor.hasUnsavedChanges, isFalse);
 
-    await controller.finishEditing(saveChanges: true);
-    expect(controller.isEditing, isFalse);
-    controller.deleteProject(secondId);
-    expect(controller.projects, hasLength(1));
-  });
+      editor.dispatch(const AddItemCommand(type: 'sparkline'));
+      expect(await editor.save(), isTrue);
+      expect(editor.hasUnsavedChanges, isFalse);
+      expect(repository.library.activePreset.activePage.items, hasLength(1));
+
+      expect(await editor.finish(saveChanges: true), isTrue);
+      library.deleteProject(secondId);
+      expect(library.projects, hasLength(1));
+    },
+  );
 }
 
-Future<void> _waitForLoad(DashboardPresetController controller) async {
+Future<void> _waitForLoad(DashboardLibraryController controller) async {
   for (var attempt = 0; attempt < 20 && controller.isLoading; attempt++) {
     await Future<void>.delayed(Duration.zero);
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
-import 'package:obd_dashboard/features/dashboard/dashboard_widget_registry.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_registry.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 void main() {

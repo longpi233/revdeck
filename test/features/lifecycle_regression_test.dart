@@ -6,7 +6,7 @@ import 'package:obd_dashboard/app/localization/locale_controller.dart';
 import 'package:obd_dashboard/app/localization/locale_preference_store.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/features/connections/connection_controller.dart';
-import 'package:obd_dashboard/features/dashboard/telemetry_controller.dart';
+import 'package:obd_dashboard/features/dashboard/state/telemetry_controller.dart';
 
 void main() {
   testWidgets('disconnect invalidates a pending simulated connection', (

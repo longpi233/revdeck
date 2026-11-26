@@ -173,6 +173,18 @@ class AppDatabase extends _$AppDatabase {
     )..orderBy([(row) => OrderingTerm.desc(row.startedAt)])).get();
   }
 
+  Future<List<TelemetrySampleRow>> listTelemetrySamplesForSession(
+    String sessionId,
+  ) {
+    return (select(telemetrySamples)
+          ..where((row) => row.sessionId.equals(sessionId))
+          ..orderBy([
+            (row) => OrderingTerm.asc(row.timestamp),
+            (row) => OrderingTerm.asc(row.sequence),
+          ]))
+        .get();
+  }
+
   Future<void> deleteDriveSession(String sessionId) async {
     await transaction(() async {
       await (delete(
@@ -269,6 +281,31 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
             startedAt: row.startedAt,
             endedAt: row.endedAt,
             sampleCount: row.sampleCount,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<domain.TelemetrySample>> listSamples(String sessionId) async {
+    final rows = await _database.listTelemetrySamplesForSession(sessionId);
+    return rows
+        .map(
+          (row) => domain.TelemetrySample(
+            signalId: row.signalId,
+            value: row.value,
+            unit: row.unit,
+            timestamp: row.timestamp,
+            source: domain.SignalSource.values.firstWhere(
+              (candidate) => candidate.name == row.source,
+              orElse: () => domain.SignalSource.simulator,
+            ),
+            quality: domain.SignalQuality.values.firstWhere(
+              (candidate) => candidate.name == row.quality,
+              orElse: () => domain.SignalQuality.good,
+            ),
+            rawResponse: row.rawResponse,
+            sequence: row.sequence,
           ),
         )
         .toList(growable: false);

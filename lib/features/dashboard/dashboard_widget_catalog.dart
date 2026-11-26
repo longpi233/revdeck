@@ -1,62 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_preview_telemetry.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_widget_spec.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
-class DashboardWidgetDefinition {
-  const DashboardWidgetDefinition({required this.type, required this.icon});
-
-  final String type;
-  final IconData icon;
-}
-
-class DashboardCompositeTemplateDefinition {
-  const DashboardCompositeTemplateDefinition({
-    required this.id,
-    required this.icon,
-  });
-
-  final String id;
-  final IconData icon;
-}
-
+/// Presentation-layer catalog mapping pure domain [DashboardWidgetSpecs] and
+/// signal/template IDs to Flutter icons, color swatches, and localized labels.
 abstract final class DashboardWidgetCatalog {
-  static const basic = <DashboardWidgetDefinition>[
-    DashboardWidgetDefinition(type: 'numeric_value', icon: Icons.pin),
-    DashboardWidgetDefinition(type: 'arc_gauge', icon: Icons.speed),
-    DashboardWidgetDefinition(type: 'semi_gauge', icon: Icons.speed_outlined),
-    DashboardWidgetDefinition(
-      type: 'horizontal_bar',
-      icon: Icons.horizontal_rule,
-    ),
-    DashboardWidgetDefinition(type: 'vertical_bar', icon: Icons.bar_chart),
-    DashboardWidgetDefinition(type: 'sparkline', icon: Icons.show_chart),
-    DashboardWidgetDefinition(
-      type: 'status_badge',
-      icon: Icons.circle_outlined,
-    ),
-    DashboardWidgetDefinition(
-      type: 'navigation_summary',
-      icon: Icons.navigation_outlined,
-    ),
-    DashboardWidgetDefinition(type: 'trip_summary', icon: Icons.route_outlined),
-    DashboardWidgetDefinition(type: 'text_label', icon: Icons.text_fields),
+  static const List<String> accentSwatches = <String>[
+    '#6BD6FF',
+    '#7EA2FF',
+    '#62D7A6',
+    '#FFC857',
+    '#FF7A59',
+    '#FF5C70',
+    '#C69BFF',
+    '#F5F7FA',
   ];
 
-  static const compositeTemplates = <DashboardCompositeTemplateDefinition>[
-    DashboardCompositeTemplateDefinition(
-      id: 'classic_quad',
-      icon: Icons.dashboard_customize_outlined,
-    ),
-    DashboardCompositeTemplateDefinition(id: 'audi_sport', icon: Icons.tune),
-    DashboardCompositeTemplateDefinition(
-      id: 'twin_dial',
-      icon: Icons.settings_input_component_outlined,
-    ),
-    DashboardCompositeTemplateDefinition(
-      id: 'digital_dash',
-      icon: Icons.monitor_outlined,
-    ),
+  static const List<String> backgroundSwatches = <String>[
+    '#080B10',
+    '#0E141F',
+    '#121318',
+    '#0A1512',
+    '#1A0E12',
+    '#000000',
+    '#F3F6FB',
   ];
+
+  static IconData widgetIcon(String type) {
+    return switch (type) {
+      'numeric_value' => Icons.pin_outlined,
+      'arc_gauge' => Icons.speed,
+      'semi_gauge' => Icons.speed_outlined,
+      'horizontal_bar' || 'linear_bar' => Icons.horizontal_rule,
+      'vertical_bar' => Icons.bar_chart,
+      'sparkline' => Icons.show_chart,
+      'status_badge' => Icons.circle_outlined,
+      'navigation_summary' => Icons.navigation_outlined,
+      'trip_summary' => Icons.route_outlined,
+      'dtc_summary' => Icons.car_repair_outlined,
+      'text_label' => Icons.text_fields,
+      'composite_gauge' => Icons.dashboard_customize_outlined,
+      'container' => Icons.crop_square_outlined,
+      'spacer' => Icons.space_bar,
+      _ => Icons.widgets_outlined,
+    };
+  }
+
+  static IconData templateIcon(String templateId) {
+    return switch (templateId) {
+      'audi_sport' => Icons.tune,
+      'twin_dial' => Icons.settings_input_component_outlined,
+      'digital_dash' => Icons.monitor_outlined,
+      'track_digital' => Icons.bolt_outlined,
+      _ => Icons.dashboard_customize_outlined,
+    };
+  }
 
   static String widgetName(AppLocalizations l10n, String type) {
     return switch (type) {
@@ -69,6 +69,7 @@ abstract final class DashboardWidgetCatalog {
       'status_badge' => l10n.widgetStatusBadge,
       'navigation_summary' => l10n.widgetNavigationSummary,
       'trip_summary' => l10n.widgetTripSummary,
+      'dtc_summary' => l10n.widgetDtcSummary,
       'text_label' => l10n.widgetTextLabel,
       'composite_gauge' => l10n.widgetCompositeGauge,
       'container' => l10n.widgetContainer,
@@ -82,6 +83,7 @@ abstract final class DashboardWidgetCatalog {
       'audi_sport' => l10n.clusterAudiSport,
       'twin_dial' => l10n.clusterTwinDial,
       'digital_dash' => l10n.clusterDigitalDash,
+      'track_digital' => l10n.clusterTrackDigital,
       _ => l10n.clusterClassicQuad,
     };
   }
@@ -91,6 +93,7 @@ abstract final class DashboardWidgetCatalog {
       'audi_sport' => l10n.clusterAudiSportDescription,
       'twin_dial' => l10n.clusterTwinDialDescription,
       'digital_dash' => l10n.clusterDigitalDashDescription,
+      'track_digital' => l10n.clusterTrackDigitalDescription,
       _ => l10n.clusterClassicQuadDescription,
     };
   }
@@ -98,8 +101,13 @@ abstract final class DashboardWidgetCatalog {
   /// Every template renders the same five logical slots so presets stay
   /// switchable between templates; individual templates decide how prominently
   /// each slot is displayed.
-  static List<String> templateSlots(String templateId) =>
-      const <String>['rpm', 'speed', 'coolant', 'load', 'center'];
+  static List<String> templateSlots(String templateId) => const <String>[
+    'rpm',
+    'speed',
+    'coolant',
+    'load',
+    'center',
+  ];
 
   static String signalName(AppLocalizations l10n, String signalId) {
     return switch (signalId) {
@@ -113,69 +121,58 @@ abstract final class DashboardWidgetCatalog {
     };
   }
 
-  static Map<String, String> defaultBindings(String type) {
-    if (type == 'composite_gauge') {
-      return const <String, String>{
-        'rpm': 'engine_rpm',
-        'speed': 'vehicle_speed',
-        'coolant': 'coolant_temperature',
-        'load': 'engine_load',
-        'center': 'battery_voltage',
-        'value': 'vehicle_speed',
-      };
-    }
-    return const <String, String>{'value': 'engine_rpm'};
+  static String slotLabel(AppLocalizations l10n, String slotKey) {
+    return switch (slotKey) {
+      'rpm' => l10n.engineRpm,
+      'speed' => l10n.vehicleSpeed,
+      'coolant' => l10n.coolantTemperature,
+      'load' => l10n.engineLoad,
+      'center' => l10n.slotCenter,
+      'value' => l10n.binding,
+      _ => slotKey,
+    };
   }
+
+  static String previewScenarioLabel(
+    AppLocalizations l10n,
+    EditorPreviewScenario scenario,
+  ) {
+    return switch (scenario) {
+      EditorPreviewScenario.live => l10n.previewLive,
+      EditorPreviewScenario.normal => l10n.previewNormal,
+      EditorPreviewScenario.sport => l10n.previewSport,
+      EditorPreviewScenario.warning => l10n.previewWarning,
+      EditorPreviewScenario.critical => l10n.previewCritical,
+      EditorPreviewScenario.stale => l10n.previewStale,
+      EditorPreviewScenario.noData => l10n.previewNoData,
+    };
+  }
+
+  static Color parseHexColor(Object? value, Color fallback) {
+    if (value is! String || value.trim().isEmpty) return fallback;
+    final normalized = value.trim().replaceFirst('#', '');
+    final hex = normalized.length == 6 ? 'FF$normalized' : normalized;
+    final parsed = int.tryParse(hex, radix: 16);
+    return parsed == null ? fallback : Color(parsed);
+  }
+
+  static List<DashboardWidgetSpec> get basicSpecs => DashboardWidgetSpecs.all
+      .where((spec) => spec.showInPalette)
+      .toList(growable: false);
+
+  static Map<String, String> defaultBindings(String type) =>
+      DashboardWidgetSpecs.defaultBindings(type);
 
   static Map<String, dynamic> defaultSettings(
     String type, {
+    String? primarySignalId,
     String? templateId,
-  }) {
-    final base = <String, dynamic>{
-      'min': 0,
-      'max': type == 'arc_gauge' || type == 'semi_gauge' ? 8000 : 100,
-      'precision': 0,
-      'showName': true,
-      'showValue': true,
-      'showUnit': true,
-      'alertEnabled': false,
-      'lockAspect': false,
-    };
-    if (type == 'sparkline') {
-      base
-        ..['autoScale'] = true
-        ..['showChartAxis'] = true;
-    }
-    if (type == 'arc_gauge' || type == 'semi_gauge') {
-      base
-        ..['showTicks'] = true
-        ..['needleStyle'] = 'outer';
-    }
-    if (type == 'status_badge') {
-      base
-        ..['statusNormalText'] = 'OK'
-        ..['statusWarningText'] = 'Warning'
-        ..['statusCriticalText'] = 'Critical'
-        ..['statusWarningAt'] = 80
-        ..['statusCriticalAt'] = 95;
-    }
-    if (type == 'composite_gauge') {
-      base
-        ..['template'] = templateId ?? 'classic_quad'
-        ..['min'] = 0
-        ..['max'] = 240;
-    }
-    return base;
-  }
+  }) => DashboardWidgetSpecs.defaultSettings(
+    type,
+    primarySignalId: primarySignalId,
+    templateId: templateId,
+  );
 
-  static DashboardRect defaultRect(String type) {
-    return switch (type) {
-      'arc_gauge' ||
-      'semi_gauge' => const DashboardRect(x: 4, y: 4, w: 28, h: 28),
-      'vertical_bar' => const DashboardRect(x: 4, y: 4, w: 12, h: 28),
-      'sparkline' => const DashboardRect(x: 4, y: 4, w: 30, h: 14),
-      'composite_gauge' => const DashboardRect(x: 4, y: 4, w: 64, h: 34),
-      _ => const DashboardRect(x: 4, y: 4, w: 22, h: 12),
-    };
-  }
+  static DashboardRect defaultRect(String type, {String? templateId}) =>
+      DashboardWidgetSpecs.defaultRect(type, templateId: templateId);
 }
