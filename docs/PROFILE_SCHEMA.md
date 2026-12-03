@@ -1,6 +1,6 @@
 # Vehicle profile and dashboard schema
 
-> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+> **Wave 7 状态（2026-12-02）** 车辆配置 v1 已接入校验、公式求值、Drift v3 持久化和配置管理页面，支持 Android SAF 或粘贴导入、激活、回滚、原文导出和删除。真机与车辆验收待完成。[验收矩阵](OBD_HARDWARE_ACCEPTANCE.md)
 
 ## 1. Profile goals
 
@@ -65,35 +65,38 @@ Profile 描述如何发现、请求和解码车辆信号；它是数据，不是
         { "op": "gte", "value": 115, "severity": "critical" }
       ]
     }
-  ],
-  "diagnostics": {
-    "readServices": ["03", "07", "0A"],
-    "clearService": "04",
-    "allowClear": true
-  }
+  ]
 }
 ```
 
 ## 3. Decoder allowlist
 
-首版：`u8`、`u16_be`、`u16_le`、`u16_divide`、`u8_minus`、`bit_field`、`scaled_range`、`ascii`、`raw_hex`、`formula_ast`。
+| `decoder.type` | 必填参数 |
+| --- | --- |
+| `u8` | `byte` |
+| `u8_minus` | `byte`, `offset` |
+| `u16_be`, `u16_le` | `bytes`（两个不同的索引） |
+| `u16_divide` | `bytes`（大端序）, `divisor`（非零） |
+| `bit_field` | `byte`, `mask`, `shift`（先掩码再右移） |
+| `scaled_range` | `byte`, `min`, `max`（将字节 0–255 线性映射到区间） |
+| `ascii`, `raw_hex` | `start`, `length` |
+| `formula`, `formula_ast` | `expression`（例如 `(A * 256 + B) / 4`） |
 
-每个 decoder 必须声明字节边界；runtime 拒绝越界、NaN/Infinity、超范围和超计算量。Decoder 只解释响应，不发请求。
+字节索引从 0 开始，允许范围为 0–255。公式支持字节变量 `A`–`D`、有限数字、四则运算、括号和一元负号，最多 128 个字符和 16 层 AST。运行时会检查响应长度、除零、非有限结果和信号范围。文本 decoder 的结果通过采样记录的 `rawResponse` 字段提供。Decoder 只解释响应。
 
 ## 4. Profile 校验规则
 
-- `id` 匹配 `^[a-z0-9][a-z0-9._-]{2,63}$`；
-- schema 必须支持或有迁移；
-- signal ID 唯一；
-- service/PID/原始请求使用大写十六进制；
-- `range.min <= range.max`；
-- update group 仅 `fast`/`normal`/`slow`/`manual`；
-- 仅允许 decoder allowlist；
-- `clearService` 不等于自动授权；
-- 无可执行代码、自动抓取 URL、secret、CAN 控制命令；
-- 文件大小与资源大小有上限，导入资源不进入可执行搜索路径。
+- JSON 限制为 2 MiB、32 层容器、50,000 个值节点及 1–128 个信号。拒绝重复键和未声明字段。
+- Profile 和信号的 `id` 匹配 `^[a-z0-9][a-z0-9._-]{1,63}$`，信号 ID 唯一。`schemaVersion` 为整数 `1`，`version` 使用语义版本。
+- `request` 仅允许 `service: "01"` 和两位大写十六进制 `pid`。运行时从 `0100` 起按位图声明探测至 `01E0`。扩展信号仅在位图声明该 PID 时轮询，覆盖内置信号时保留该信号的 PID 与单位标识。`vehicle_speed` 可保留在已有配置中，但其公式、量程和采样分组不会参与运行时解码；仪表和诊断使用标准 PID `0D` 的 km/h 数据。
+- `range.min` 和 `range.max` 可分别省略。两者同时存在时要求 `min < max`。单位使用内置标识，例如 `km_h`、`celsius`、`rpm`、`%`、`V` 或 `none`。
+- `updateGroup` 允许 `fast`、`normal`、`slow`、`manual`，默认 `normal`。标为 `manual` 的信号不参与周期采样。
+- `diagnostics` 可省略，或填写 `{"allowClear": false}`。配置无法发起诊断、AT 命令、原始 CAN 帧、资源抓取或代码执行。
+- `compatibility` 可声明协议、适配器系列和车辆提示。应用根据连接探测评估协议与适配器是否匹配，车辆提示由用户核对。
 
 ## 5. Migration
+
+`profile_import` 审计与原始 JSON 在同一个 Drift 事务中提交。配置切换在现有连接内生效。删除当前配置会恢复内置配置。启动时跳过损坏或旧格式的记录并保留数据库原文，当前配置不可用时使用内置配置。可选 `layout` 校验后随原文保留，车载配置激活仅应用遥测定义。
 
 `n -> n+1` 必须是纯函数。保留原文件和迁移报告，不静默重写用户 profile。
 
@@ -303,4 +306,4 @@ profile 中的 `label` 保留默认/兼容文本；可选 `localizedLabels` 为�
 }
 ```
 
-解析回退顺序：精确 locale → language code → `label` → 内置 signal catalog。翻译字段只影响显示，不得改变 signal ID、请求、decoder、单位、权限或任何写入能力。第三方组件 manifest 可采用同等的 `localizedNames`/`localizedDescriptions` 结构。
+语言键为 `en`、`zh`、`zh-Hans`（亦可写为 `zh_Hans`）。解析回退顺序为精确 locale、语言代码、默认 `label`。Profile 名称也可提供 `localizedLabels`，默认使用 `name`。翻译字段只影响显示。第三方组件 manifest 可采用同等的 `localizedNames`/`localizedDescriptions` 结构。

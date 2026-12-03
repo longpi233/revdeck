@@ -1,6 +1,16 @@
 # Roadmap, milestones, and release gates
 
-> **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
+## Current status — Wave 8, 2026-12-02
+
+| Area | Implemented |
+| --- | --- |
+| Foreground transports | Bluetooth Classic SPP, Android BLE GATT for documented profiles, Android USB Serial, Wi-Fi TCP, ELM327 Loopback, and Simulator. ELM adapter profiles and vehicle protocol selection share the same transport boundary. |
+| Telemetry | Capability discovery follows advertised Mode 01 banks through `01E0`. Polling uses supported catalog and active-profile PIDs. |
+| Drive logs | Drift v1/v2 → v3 migration, bounded sample persistence, interrupted-session recovery, summaries, deletion, and redacted CSV/JSON through Android SAF or clipboard. |
+| Diagnostics | Stored, pending, and permanent reads, an offline SAE J2012 catalog, safety-guarded Mode `04`, and an append-only local audit with pre-dispatch attempts and linked outcomes. |
+| Vehicle profiles | Bounded JSON validation, a safe arithmetic evaluator, atomic Drift import and audit, and UI for activation, rollback, export, and deletion with bundled fallback. |
+
+Physical Android, adapter, and vehicle acceptance remains pending. This includes controlled bench acceptance of guarded clearing. CAN write/control is forbidden. Continuous background capture, external navigation integration, and ZIP export remain future work. [Hardware acceptance matrix](OBD_HARDWARE_ACCEPTANCE.md)
 
 ## 1. Delivery strategy
 
@@ -23,7 +33,7 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 - Flutter shell, Material 3 + Fluent tokens;
 - dashboard/connections/diagnostics/recordings/settings routes;
 - Kotlin transport bridge;
-- Bluetooth SPP, Wi-Fi TCP and simulator;
+- Bluetooth SPP, Android USB Serial, Wi-Fi TCP, ELM327 Loopback, and Simulator;
 - connection state machine and diagnostics page.
 
 **Exit gate:** simulator and one real adapter connect without blocking UI.
@@ -45,7 +55,7 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 - SQLite/Drift migrations;
 - session start/stop/recovery;
 - batch writer;
-- CSV/JSON/ZIP export;
+- redacted CSV/JSON export through Android SAF and clipboard;
 - DTC read/clear with confirmation and audit;
 - retention and deletion settings.
 
@@ -109,9 +119,9 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 
 **Exit gate:** navigation data is never fabricated; provider failure is visible; vehicle telemetry works without navigation.
 
-### Phase 6 — USB/BLE hardening and release candidate（3–4 weeks）
+### Phase 6 — Hardware acceptance and release candidate（3–4 weeks）
 
-- USB serial, hotplug and permission UX;
+- physical USB serial, hotplug, and permission verification;
 - BLE only for documented adapter profiles;
 - reconnection/network transition tests;
 - battery/thermal profiling;
@@ -134,9 +144,9 @@ Use vertical slices. Every milestone leaves the app runnable with `SimulatorTran
 
 Possible scope: MapLibre/OSM provider, offline region packages, route/turn geometry, track overlays, replay, attribution and tile/routing service agreements. This must not block core dashboard release.
 
-### Phase 9 — CAN write/control（独立安全发布）
+### Phase 9 — CAN write/control（独立安全评估）
 
-Only start after written safety review. Requires test bench, command allowlist, threat model, vehicle-state gating, audit design and controlled pilot. Never enable via profile import or remote flag.
+CAN write/control remains forbidden in this project scope. Any future proposal requires a separate written safety review and release gate.
 
 ## 3. Suggested issue labels
 
@@ -187,10 +197,11 @@ Only start after written safety review. Requires test bench, command allowlist, 
 
 ### Data/safety
 
-- [ ] profile import is atomic and sandboxed
-- [ ] exports redact or warn about sensitive data
-- [ ] DTC clear has confirmation and audit
-- [ ] no CAN write/control surface in MVP build
+- [x] profile import validates bounded data and commits with its audit atomically
+- [x] exports redact raw responses and adapter names by default
+- [x] DTC clear uses safety confirmations and an append-only audit
+- [x] generic bus write/control commands are excluded
+- [ ] guarded clear and export complete bench and physical acceptance
 
 ### Navigation
 
@@ -204,7 +215,7 @@ Only start after written safety review. Requires test bench, command allowlist, 
 - [ ] unit/integration/golden tests pass
 - [ ] hardware matrix attached
 - [ ] no known ANR or unbounded queue
-- [ ] database migration and recovery tested
+- [x] database migration and recovery covered by automated tests
 - [ ] grid transform, widget rendering and editor commands have unit/golden coverage;
 - [ ] adaptive square-cell runtime/editor performance tested across portrait, landscape and multiple aspect ratios;
 - [ ] `cellWidth == cellHeight`, centered origin and symmetric edge clipping covered by unit/golden tests;
@@ -257,38 +268,16 @@ Localization is part of the foundation, not a post-release copy-editing step.
 - [ ] dashboard and safety dialogs pass long-text/dynamic-type checks
 - [ ] missing translations fall back deterministically
 
-### 当前工程状态
-
-已初始化 Flutter Android 工程并完成基础壳层、主题、本地化、模拟遥测、连接状态、诊断/记录占位页和测试夹具。第一阶段迁移已完成：`go_router`、`shared_preferences`、Freezed/json_serializable、Drift schema v2、`permission_handler` 和 Riverpod provider graph 已落地；SPP/TCP 与 ELM parser 已完成代码接线和自动化，尚待真机验收；USB/BLE、记录闭环、导航监听和 CAN 能力仍按后续门禁推进。详见 `docs/MIGRATION_STATUS.md`。
-
 ## Open-source dependency evaluation milestone
 
 Before adding a production dependency, record its version, license, platform support, minimum SDK/toolchain, native transitive dependencies, security/privacy impact and replacement plan in `docs/OPEN_SOURCE_STACK.md`.
 
 The first dependency migration order was adjusted after the baseline: go_router → shared_preferences → Freezed/json_serializable → Drift → permission_handler → Riverpod foundation → BLE/USB providers → charts/export → Rust bridge → MapLibre.
 
-## 2026-09-05：从当前代码继续的优先队列
+## Remaining release work
 
-旧阶段与周数是产品目标，不是完成报告。以下按可验证交付推进：
+1. Run the device, adapter, and vehicle matrix, including physical SAF, recording recovery, and profile changes. [Acceptance matrix](OBD_HARDWARE_ACCEPTANCE.md)
+2. Verify dashboard editing, keyboard dismissal, rotation, dynamic type, and layout restoration after Android process restart.
+3. Evaluate AMap integration against the public contract for the target Android build and package.
 
-1. **本轮稳定性补强**：保存队列/编辑快照、无损迁移、错误提示、数值约束、系统返回和分页同步；自动化结果见审计文档。
-2. **仪表状态与展示边界收尾**：signal catalog 默认值与显示配置分离、质量/过期状态、单位真实换算、组合模板槽位配置；补 gesture cancellation、golden、字体缩放、持久化重开测试。编辑模式铺满组件时的横滑冲突需要明确手势设计。
-3. **SPP + ELM 最小闭环**：一个实际适配器、固定手机/Android 版本、连接取消/掉线 fixture、逐条 ELM 命令、标准 PID。先完成 SPP，再逐步引入 Wi-Fi/USB，不能一次增加三个未经验证的 provider。
-4. **记录与诊断**：有界采样队列、Drift session、日志导出、只读 DTC、最后添加带确认与审计的 DTC 清除。
-5. **高德兼容性 POC**：可以在协议工作开始前独立做可行性验证；产品交付仍以目标高德车机版/包名/版本的正式契约为准。收集字段样本、权限、前后台限制、断流/退出行为；无接口则显示不支持，不替换用户的导航软件。
-6. **声明式扩展与地图**：模板/插件 schema、资源预算、MapLibre/OSM 许可与坐标契约。Rust 与 CAN 控制另设决策门槛，不混入本阶段。
-
-发布前必须在真实 Android 设备检查新建/重命名 -> 键盘关闭 -> 页面返回 -> 进程重启 -> 布局恢复；单元与 widget 测试不能代替此验收。
-## 2026-09-06：下一步执行顺序调整
-
-1. 为页面拖拽排序、编辑态分页锁定、空白长按新增、双返回和旋转尺寸不变补充 widget/golden 测试。
-2. 将组件 palette/阈值/槽位 schema 纳入导入验证和版本迁移测试。
-3. 在固定 Android 设备矩阵上完成 `ACTION_OPEN_DOCUMENT`、进程重启、横竖屏和字体放大回归。
-4. 进入 SPP + ELM327 最小只读闭环，再接记录、只读 DTC 和导航 POC；CAN 写入继续禁止。
-
-
-## 2026-09-09：真实 OBD 审计与下一切片
-
-未提交的 SPP/TCP/ELM 初稿已经过审计修复，并继续接通已配对设备选择、Wi-Fi 输入、权限、取消、重连及掉线状态。当前是只读前台预览，不是硬件验收完成；旧章节的“真实连接尚未开始”属于历史状态。
-
-实现契约见 [TRANSPORT_DESIGN.md](TRANSPORT_DESIGN.md)，问题与验证见 [OBD_AUDIT_2026-09-09.md](OBD_AUDIT_2026-09-09.md)。后续按 [OBD_HARDWARE_ACCEPTANCE.md](OBD_HARDWARE_ACCEPTANCE.md) 先固定真机只读基线，再接有界批量记录/Drift session/最后一批 flush 和错误恢复，随后只读 DTC。后台服务、USB/BLE、导航、CAN 不混入本切片。
+Earlier implementation reviews are available for historical context. [September project audit](AUDIT_2026-09-05.md) · [September OBD audit](OBD_AUDIT_2026-09-09.md)

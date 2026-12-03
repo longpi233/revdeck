@@ -102,7 +102,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clearDtc => '清除故障码';
 
   @override
-  String get clearDtcWarning => '清除故障码可能会熄灭故障指示灯，但不会修复根本故障。请仅在车辆安全停稳后继续。';
+  String get clearDtcWarning =>
+      '清除已存储和待确认的排放故障码可能会重置就绪监测状态并删除冻结帧数据。清除故障码无法修复故障。永久故障码会保留，直到车辆确认故障已修复。';
 
   @override
   String get cancel => '取消';
@@ -111,7 +112,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get confirm => '确认';
 
   @override
-  String get profileImport => '导入车型配置';
+  String get profileImport => '导入配置';
 
   @override
   String get profileImportSuccess => '车型配置导入成功';
@@ -168,13 +169,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recordingNotStarted => '尚未开始记录';
 
   @override
-  String get readOnlySimulator => '只读模拟器模式';
+  String get simulatorMode => '模拟器模式';
 
   @override
   String get noFaultCodes => '未报告故障码';
 
   @override
-  String get clearDtcDisabled => '当前框架暂未启用清除故障码';
+  String get clearDtcDisabled => '此连接不支持清除故障码。';
 
   @override
   String get connectionReady => '适配器已就绪';
@@ -200,6 +201,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get connectionNotImplemented => '传输 provider 待实现';
+
+  @override
+  String get diagnosticsConnect => '连接适配器后可读取故障码。';
+
+  @override
+  String get diagnosticsUnsupported => '此数据源不支持读取故障码。';
+
+  @override
+  String get diagnosticsNotRead => '尚未读取故障码。';
+
+  @override
+  String get diagnosticsReading => '正在读取故障码…';
+
+  @override
+  String get diagnosticsEmpty => '未报告故障码。';
+
+  @override
+  String get diagnosticsReadError => '读取故障码失败。';
+
+  @override
+  String diagnosticsCodeCount(int count) {
+    return '$count 条故障码';
+  }
+
+  @override
+  String get diagnosticsStored => '已存储';
+
+  @override
+  String get diagnosticsPending => '待确认';
+
+  @override
+  String get diagnosticsPermanent => '永久';
+
+  @override
+  String diagnosticsAdapter(String banner) {
+    return '适配器：$banner';
+  }
+
+  @override
+  String diagnosticsProtocol(String protocol) {
+    return '协议：$protocol';
+  }
+
+  @override
+  String get intakeManifoldPressure => '进气歧管压力';
+
+  @override
+  String get timingAdvance => '点火提前角';
+
+  @override
+  String get mafAirFlow => '进气质量流量';
+
+  @override
+  String get throttlePosition => '节气门开度';
+
+  @override
+  String get fuelTankLevel => '燃油液位';
+
+  @override
+  String get controlModuleVoltage => '控制模块电压';
+
+  @override
+  String get engineOilTemperature => '机油温度';
+
+  @override
+  String get shortTermFuelTrimB1 => '短期燃油修正（第 1 缸组）';
+
+  @override
+  String get longTermFuelTrimB1 => '长期燃油修正（第 1 缸组）';
 
   @override
   String get diagnosticsScaffoldBody => 'DTC 读取/清除用例已隔离在诊断边界之后。';
@@ -533,7 +603,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retryDashboardStorage => '重试';
 
   @override
-  String get pressBackAgainToExit => '再按一次返回以退出仪表盘';
+  String get pressBackAgainToExit => '再按一次返回退出仪表盘';
 
   @override
   String get reorderPages => '调整页面顺序';
@@ -659,6 +729,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get obdBluetoothSpp => '经典蓝牙 SPP';
 
   @override
+  String get obdBluetoothLe => '低功耗蓝牙（BLE）';
+
+  @override
+  String get obdScanBle => '扫描 BLE 适配器';
+
+  @override
+  String get obdNoBle =>
+      '未找到 BLE 适配器。请给 Vgate、OBDGate、ELM327 BLE 或使用 Nordic UART（NUS）的 OBD 适配器通电后扫描。仅支持有公开文档的 GATT 配置。';
+
+  @override
+  String get obdBlePermission =>
+      '请允许附近设备权限以使用 BLE 适配器。Android 11 及更早版本扫描时需要位置权限。';
+
+  @override
+  String get obdBleDiscoveryFailed => '无法扫描 BLE 适配器。请检查蓝牙开关和权限。';
+
+  @override
+  String get obdSelectBle => '请先扫描并选择 BLE 适配器。';
+
+  @override
+  String get obdUnsupportedGattProfile => '此适配器未提供受支持的 BLE OBD GATT 配置。';
+
+  @override
   String get obdWifiTcp => 'Wi-Fi TCP';
 
   @override
@@ -702,10 +795,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get obdReadOnlyNotice =>
-      '只读前台预览：收到车辆 PID 回复后才显示就绪。请勿在驾驶中配置。尚未开放 CAN 控制或故障码清除。';
+      '收到车辆 PID 回复后才会显示就绪。请在车辆安全停稳时配置连接。可在诊断页面清除故障码。';
 
   @override
-  String get obdPendingTransports => 'SPP 与 TCP 已接线，仍待真机验收。USB、BLE 和后台采集暂未启用。';
+  String get obdUsbSerial => 'USB 串口';
+
+  @override
+  String get obdRefreshUsb => '刷新 USB 适配器';
+
+  @override
+  String get obdNoUsb => '未找到 USB 串口适配器。请接入适配器后刷新。';
+
+  @override
+  String get obdUsbDiscoveryFailed => '无法列出 USB 串口适配器。请检查 USB 连接后刷新。';
+
+  @override
+  String get obdSelectUsb => '请先选择已接入的 USB 串口适配器。';
+
+  @override
+  String get obdUsbPermission => '未获得 USB 访问权限。请点击连接以重新请求权限。';
+
+  @override
+  String get obdUsbBaudRate => 'USB 波特率';
+
+  @override
+  String get obdAdapterProfile => '适配器配置';
+
+  @override
+  String get obdProfileAuto => '自动';
+
+  @override
+  String get obdProfileStandard => 'ELM327 标准';
+
+  @override
+  String get obdProfileCloneSafe => 'ELM327 兼容模式';
+
+  @override
+  String get obdProfileObdGate => 'OBDGate / Vgate';
+
+  @override
+  String get obdProfileStn => 'STN / OBDLink';
+
+  @override
+  String get obdProtocol => 'OBD 协议';
+
+  @override
+  String get obdProtocolAuto => '自动 (ATSP0)';
 
   @override
   String get slotCenter => '中央读数';
@@ -864,7 +999,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get drivingMode => '驾驶模式锁定';
 
   @override
-  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑以减少分心。';
+  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑和故障码清除。';
 
   @override
   String get drivingModeBlockedEdit => '驾驶模式下已锁定编辑，请在车辆安全停稳后关闭驾驶模式。';
@@ -898,6 +1033,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get recordingActive => '正在记录行程';
+
+  @override
+  String get recordingOperationFailed => '无法完成记录，请在行程记录中查看详情。';
 
   @override
   String get driveSessions => '历史行程记录';
@@ -943,6 +1081,408 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localeSaveFailed => '语言偏好保存失败。';
+
+  @override
+  String get recordingSourceObd => 'OBD';
+
+  @override
+  String get recordingSourceSimulator => '模拟器';
+
+  @override
+  String get recordingSourceUnknown => '来源未知';
+
+  @override
+  String get sessionSummary => '行程摘要';
+
+  @override
+  String get sessionSummaryFailed => '无法加载行程摘要。';
+
+  @override
+  String sessionUsableSamples(int count) {
+    return '$count 条有效采样';
+  }
+
+  @override
+  String get sessionNoUsableSamples => '没有有效的测量值。';
+
+  @override
+  String sessionSignalStats(
+    String min,
+    String average,
+    String max,
+    String unit,
+  ) {
+    return '最小 $min · 平均 $average · 最大 $max $unit';
+  }
+
+  @override
+  String get sessionExportPrivacy => '导出隐私';
+
+  @override
+  String get sessionExportPrivacyNotice =>
+      '导出内容包含时间戳和驾驶数据。原始诊断报文可能包含车辆标识。请在分享前查看导出内容。';
+
+  @override
+  String get sessionExportRedact => '隐藏原始诊断数据和适配器名称';
+
+  @override
+  String get sessionExportSave => '保存到文件';
+
+  @override
+  String get sessionExportCopy => '复制到剪贴板';
+
+  @override
+  String get sessionExportSaved => '行程已保存到文件。';
+
+  @override
+  String get sessionExportFallback => '无法保存到文件，行程已复制到剪贴板。';
+
+  @override
+  String get sessionExportFailed => '无法导出行程。';
+
+  @override
+  String get sessionStorageCleanup => '存储与清理';
+
+  @override
+  String get sessionDeleteSimulator => '删除模拟器行程';
+
+  @override
+  String get sessionDeleteSimulatorConfirm => '要从此设备删除所有已结束的模拟器行程及其采样数据吗？';
+
+  @override
+  String get sessionDeleteOlder => '清理 30 天前的行程';
+
+  @override
+  String get sessionDeleteOlderConfirm => '要从此设备删除 30 天前开始且已结束的行程及其采样数据吗？';
+
+  @override
+  String get scenarioParked => '驻车';
+
+  @override
+  String get clearDtcConfirmStationary => '车辆已安全停放并保持静止';
+
+  @override
+  String get clearDtcConfirmWarning => '我明白清除故障码无法修复故障';
+
+  @override
+  String get clearDtcConfirmationsRequired => '必须勾选两项安全确认。';
+
+  @override
+  String get clearDtcDrivingLocked => '清除故障码前，请在车辆安全停稳后关闭驾驶模式锁定。';
+
+  @override
+  String get clearDtcMoving => '请将车辆安全停稳后再清除故障码。';
+
+  @override
+  String get clearDtcSpeedUnavailable => '需要实时车速读数才能清除故障码。';
+
+  @override
+  String get clearDtcRecordingActive => '请先结束行程记录，再清除故障码。';
+
+  @override
+  String get clearDtcConnect => 'OBD 连接就绪后才能清除故障码。';
+
+  @override
+  String get clearDtcBusy => '请等待当前诊断操作完成。';
+
+  @override
+  String get diagnosticsUnknownCode => '无法识别的故障码格式';
+
+  @override
+  String get diagnosticsAuditHistory => '审计历史';
+
+  @override
+  String get diagnosticsAuditEmpty => '暂无清除故障码的记录。';
+
+  @override
+  String get diagnosticsAuditUnavailable => '清除故障码的审计日志不可用。';
+
+  @override
+  String get diagnosticsAuditSuccess => '成功';
+
+  @override
+  String get diagnosticsAuditBlocked => '已阻止';
+
+  @override
+  String get diagnosticsAuditFailed => '失败';
+
+  @override
+  String get diagnosticsAuditUnconfirmed => '适配器未确认已清除故障码。';
+
+  @override
+  String get diagnosticsAuditRefreshFailed => '清除后无法刷新故障码列表。';
+
+  @override
+  String get diagnosticsAuditCountUnknown => '无法统计已清除的故障码数量。';
+
+  @override
+  String get vehicleProfiles => '车辆配置';
+
+  @override
+  String get profilePickFile => '选择 JSON 文件';
+
+  @override
+  String get profileRollback => '恢复上一个配置';
+
+  @override
+  String get profileLoadFailed => '无法加载车辆配置。';
+
+  @override
+  String profileSignalCount(int count) {
+    return '$count 个信号';
+  }
+
+  @override
+  String get profileBundled => '内置';
+
+  @override
+  String get profileImportedSource => '已导入';
+
+  @override
+  String get profileActive => '使用中';
+
+  @override
+  String get profileReadOnly => '只读 Mode 01';
+
+  @override
+  String get profileCompatibilityMatched => '适配器和协议匹配';
+
+  @override
+  String get profileCompatibilityUnconfirmed => '兼容性待确认';
+
+  @override
+  String get profileCompatibilityMismatch => '兼容性不匹配';
+
+  @override
+  String get profileMismatchWarning => '此配置的适配器或协议要求与当前连接不同。部分信号可能不可用或不准确。';
+
+  @override
+  String profileProtocols(String values) {
+    return '协议：$values';
+  }
+
+  @override
+  String profileAdapters(String values) {
+    return '适配器系列：$values';
+  }
+
+  @override
+  String profileVehicleHints(String values) {
+    return '适用车辆提示：$values';
+  }
+
+  @override
+  String get profileSignalSupported => '车辆支持';
+
+  @override
+  String get profileSignalUnsupported => '车辆不支持';
+
+  @override
+  String get profileManualSignal => '手动';
+
+  @override
+  String get profileActivate => '启用';
+
+  @override
+  String get profileSaveJson => '保存 JSON';
+
+  @override
+  String get profileCopyJson => '复制 JSON';
+
+  @override
+  String get profileJsonSaved => '已保存配置 JSON。';
+
+  @override
+  String get profileJsonCopied => '已复制配置 JSON。';
+
+  @override
+  String get profileImported => '已导入车辆配置。';
+
+  @override
+  String get profileJsonInput => '车辆配置 JSON';
+
+  @override
+  String get profileDeleteTitle => '删除车辆配置？';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '要删除“$name”吗？若正在使用此配置，应用将切换至内置配置。';
+  }
+
+  @override
+  String get profileOperationFailed => '无法完成车辆配置操作。';
+
+  @override
+  String get profileDuplicate => '此 ID 的配置已存在。';
+
+  @override
+  String get profileBundledProtected => '此 ID 属于内置配置。';
+
+  @override
+  String get profileTooLarge => '配置超过 2 MiB 大小上限。';
+
+  @override
+  String get profileTooComplex => '配置超过 JSON 嵌套深度或节点数量上限。';
+
+  @override
+  String get profileInvalidJson => '请输入有效的 UTF-8 JSON 配置。';
+
+  @override
+  String profileInvalidField(String field) {
+    return '$field 处的配置字段缺失或无效。';
+  }
+
+  @override
+  String profileInvalidId(String field) {
+    return '$field 处的 ID 无效或为保留值。';
+  }
+
+  @override
+  String get profileInvalidVersion => '请输入有效的配置版本，例如 1.0.0。';
+
+  @override
+  String profileInvalidRequest(String field) {
+    return '仅允许只读 Mode 01 信号 PID。请检查 $field。';
+  }
+
+  @override
+  String profileInvalidUnit(String field) {
+    return '$field 处的信号单位无效。';
+  }
+
+  @override
+  String profileInvalidDecoder(String field) {
+    return '$field 处的解码器或字节范围无效。';
+  }
+
+  @override
+  String profileInvalidFormula(String field) {
+    return '$field 处的算术公式无效或过于复杂。';
+  }
+
+  @override
+  String profileInvalidRange(String field) {
+    return '$field 处的数值范围无效。';
+  }
+
+  @override
+  String profileDuplicateField(String field) {
+    return '$field 处存在重复的字段或信号 ID。';
+  }
+
+  @override
+  String diagnosticsAuditClearedCount(int count) {
+    return '已清除 $count 个故障码';
+  }
+
+  @override
+  String get recordedSignals => '选择记录的信号';
+
+  @override
+  String get allSignals => '全部信号';
+
+  @override
+  String get dynamicMonetColor => '莫奈动态取色';
+
+  @override
+  String get dynamicMonetColorDescription => '在 Android 12+ 上自动提取系统壁纸主题色';
+
+  @override
+  String get themeColorPreset => '预设主题色';
+
+  @override
+  String get widgetProgressBar => '进度条';
+
+  @override
+  String get barOrientation => '进度条方向';
+
+  @override
+  String get barOrientationAuto => '自动（随宽高切换）';
+
+  @override
+  String get barOrientationHorizontal => '水平';
+
+  @override
+  String get barOrientationVertical => '垂直';
+
+  @override
+  String get transparentOverlay => '透明预览开关';
+
+  @override
+  String get confirmRestoreTitle => '恢复到已保存的布局？';
+
+  @override
+  String get confirmRestoreBody => '确定放弃本次未保存的全部修改并恢复到上次保存的状态吗？';
+
+  @override
+  String get signalCategoryAll => '全部';
+
+  @override
+  String get signalCategoryPowertrain => '动力系统';
+
+  @override
+  String get signalCategorySpeedAndLoad => '车速与负载';
+
+  @override
+  String get signalCategoryThermal => '温度传感';
+
+  @override
+  String get signalCategoryIntakeAndFuel => '进气与燃油';
+
+  @override
+  String get signalCategoryElectrical => '电源电压';
+
+  @override
+  String get signalCategoryCustom => '自定义 / 车型扩展';
+
+  @override
+  String get searchSignalsHint => '按名称、ID 或单位搜索信号';
+
+  @override
+  String get selectSignal => '选择信号';
+
+  @override
+  String get addSignals => '添加信号';
+
+  @override
+  String addSignalCount(int count) {
+    return '添加 ($count)';
+  }
+
+  @override
+  String get noMatchingSignals => '没有匹配的信号';
+
+  @override
+  String get addSignalAction => '添加信号';
+
+  @override
+  String selectedSignalsCount(int count) {
+    return '已添加 $count 项';
+  }
+
+  @override
+  String get viewChart => '查看曲线图';
+
+  @override
+  String get sessionChartTitle => '行程数据曲线';
+
+  @override
+  String get chartZoomIn => '放大曲线';
+
+  @override
+  String get chartZoomOut => '缩小曲线';
+
+  @override
+  String get chartResetZoom => '重置视图';
+
+  @override
+  String get normalizedScaleHint => '多信号叠加采用归一化刻度 (0%–100%)，单选时显示真实刻度';
+
+  @override
+  String get chartInspectHint => '双指缩放、左右拖动平移，点击曲线查看具体数值';
+
+  @override
+  String get chartNoData => '所选信号暂无可用数值采样';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -1043,7 +1583,8 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get clearDtc => '清除故障码';
 
   @override
-  String get clearDtcWarning => '清除故障码可能会熄灭故障指示灯，但不会修复根本故障。请仅在车辆安全停稳后继续。';
+  String get clearDtcWarning =>
+      '清除已存储和待确认的排放故障码可能会重置就绪监测状态并删除冻结帧数据。清除故障码无法修复故障。永久故障码会保留，直到车辆确认故障已修复。';
 
   @override
   String get cancel => '取消';
@@ -1052,7 +1593,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get confirm => '确认';
 
   @override
-  String get profileImport => '导入车型配置';
+  String get profileImport => '导入配置';
 
   @override
   String get profileImportSuccess => '车型配置导入成功';
@@ -1109,13 +1650,13 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get recordingNotStarted => '尚未开始记录';
 
   @override
-  String get readOnlySimulator => '只读模拟器模式';
+  String get simulatorMode => '模拟器模式';
 
   @override
   String get noFaultCodes => '未报告故障码';
 
   @override
-  String get clearDtcDisabled => '当前框架暂未启用清除故障码';
+  String get clearDtcDisabled => '此连接不支持清除故障码。';
 
   @override
   String get connectionReady => '适配器已就绪';
@@ -1141,6 +1682,75 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get connectionNotImplemented => '传输 provider 待实现';
+
+  @override
+  String get diagnosticsConnect => '连接适配器后可读取故障码。';
+
+  @override
+  String get diagnosticsUnsupported => '此数据源不支持读取故障码。';
+
+  @override
+  String get diagnosticsNotRead => '尚未读取故障码。';
+
+  @override
+  String get diagnosticsReading => '正在读取故障码…';
+
+  @override
+  String get diagnosticsEmpty => '未报告故障码。';
+
+  @override
+  String get diagnosticsReadError => '读取故障码失败。';
+
+  @override
+  String diagnosticsCodeCount(int count) {
+    return '$count 条故障码';
+  }
+
+  @override
+  String get diagnosticsStored => '已存储';
+
+  @override
+  String get diagnosticsPending => '待确认';
+
+  @override
+  String get diagnosticsPermanent => '永久';
+
+  @override
+  String diagnosticsAdapter(String banner) {
+    return '适配器：$banner';
+  }
+
+  @override
+  String diagnosticsProtocol(String protocol) {
+    return '协议：$protocol';
+  }
+
+  @override
+  String get intakeManifoldPressure => '进气歧管压力';
+
+  @override
+  String get timingAdvance => '点火提前角';
+
+  @override
+  String get mafAirFlow => '进气质量流量';
+
+  @override
+  String get throttlePosition => '节气门开度';
+
+  @override
+  String get fuelTankLevel => '燃油液位';
+
+  @override
+  String get controlModuleVoltage => '控制模块电压';
+
+  @override
+  String get engineOilTemperature => '机油温度';
+
+  @override
+  String get shortTermFuelTrimB1 => '短期燃油修正（第 1 缸组）';
+
+  @override
+  String get longTermFuelTrimB1 => '长期燃油修正（第 1 缸组）';
 
   @override
   String get diagnosticsScaffoldBody => 'DTC 读取/清除用例已隔离在诊断边界之后。';
@@ -1474,7 +2084,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get retryDashboardStorage => '重试';
 
   @override
-  String get pressBackAgainToExit => '再按一次返回以退出仪表盘';
+  String get pressBackAgainToExit => '再按一次返回退出仪表盘';
 
   @override
   String get reorderPages => '调整页面顺序';
@@ -1600,6 +2210,29 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get obdBluetoothSpp => '经典蓝牙 SPP';
 
   @override
+  String get obdBluetoothLe => '低功耗蓝牙（BLE）';
+
+  @override
+  String get obdScanBle => '扫描 BLE 适配器';
+
+  @override
+  String get obdNoBle =>
+      '未找到 BLE 适配器。请给 Vgate、OBDGate、ELM327 BLE 或使用 Nordic UART（NUS）的 OBD 适配器通电后扫描。仅支持有公开文档的 GATT 配置。';
+
+  @override
+  String get obdBlePermission =>
+      '请允许附近设备权限以使用 BLE 适配器。Android 11 及更早版本扫描时需要位置权限。';
+
+  @override
+  String get obdBleDiscoveryFailed => '无法扫描 BLE 适配器。请检查蓝牙开关和权限。';
+
+  @override
+  String get obdSelectBle => '请先扫描并选择 BLE 适配器。';
+
+  @override
+  String get obdUnsupportedGattProfile => '此适配器未提供受支持的 BLE OBD GATT 配置。';
+
+  @override
   String get obdWifiTcp => 'Wi-Fi TCP';
 
   @override
@@ -1643,10 +2276,52 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get obdReadOnlyNotice =>
-      '只读前台预览：收到车辆 PID 回复后才显示就绪。请勿在驾驶中配置。尚未开放 CAN 控制或故障码清除。';
+      '收到车辆 PID 回复后才会显示就绪。请在车辆安全停稳时配置连接。可在诊断页面清除故障码。';
 
   @override
-  String get obdPendingTransports => 'SPP 与 TCP 已接线，仍待真机验收。USB、BLE 和后台采集暂未启用。';
+  String get obdUsbSerial => 'USB 串口';
+
+  @override
+  String get obdRefreshUsb => '刷新 USB 适配器';
+
+  @override
+  String get obdNoUsb => '未找到 USB 串口适配器。请接入适配器后刷新。';
+
+  @override
+  String get obdUsbDiscoveryFailed => '无法列出 USB 串口适配器。请检查 USB 连接后刷新。';
+
+  @override
+  String get obdSelectUsb => '请先选择已接入的 USB 串口适配器。';
+
+  @override
+  String get obdUsbPermission => '未获得 USB 访问权限。请点击连接以重新请求权限。';
+
+  @override
+  String get obdUsbBaudRate => 'USB 波特率';
+
+  @override
+  String get obdAdapterProfile => '适配器配置';
+
+  @override
+  String get obdProfileAuto => '自动';
+
+  @override
+  String get obdProfileStandard => 'ELM327 标准';
+
+  @override
+  String get obdProfileCloneSafe => 'ELM327 兼容模式';
+
+  @override
+  String get obdProfileObdGate => 'OBDGate / Vgate';
+
+  @override
+  String get obdProfileStn => 'STN / OBDLink';
+
+  @override
+  String get obdProtocol => 'OBD 协议';
+
+  @override
+  String get obdProtocolAuto => '自动 (ATSP0)';
 
   @override
   String get slotCenter => '中央读数';
@@ -1805,7 +2480,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get drivingMode => '驾驶模式锁定';
 
   @override
-  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑以减少分心。';
+  String get drivingModeDescription => '驾驶期间锁定仪表盘编辑和故障码清除。';
 
   @override
   String get drivingModeBlockedEdit => '驾驶模式下已锁定编辑，请在车辆安全停稳后关闭驾驶模式。';
@@ -1839,6 +2514,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get recordingActive => '正在记录行程';
+
+  @override
+  String get recordingOperationFailed => '无法完成记录，请在行程记录中查看详情。';
 
   @override
   String get driveSessions => '历史行程记录';
@@ -1884,4 +2562,406 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get localeSaveFailed => '语言偏好保存失败。';
+
+  @override
+  String get recordingSourceObd => 'OBD';
+
+  @override
+  String get recordingSourceSimulator => '模拟器';
+
+  @override
+  String get recordingSourceUnknown => '来源未知';
+
+  @override
+  String get sessionSummary => '行程摘要';
+
+  @override
+  String get sessionSummaryFailed => '无法加载行程摘要。';
+
+  @override
+  String sessionUsableSamples(int count) {
+    return '$count 条有效采样';
+  }
+
+  @override
+  String get sessionNoUsableSamples => '没有有效的测量值。';
+
+  @override
+  String sessionSignalStats(
+    String min,
+    String average,
+    String max,
+    String unit,
+  ) {
+    return '最小 $min · 平均 $average · 最大 $max $unit';
+  }
+
+  @override
+  String get sessionExportPrivacy => '导出隐私';
+
+  @override
+  String get sessionExportPrivacyNotice =>
+      '导出内容包含时间戳和驾驶数据。原始诊断报文可能包含车辆标识。请在分享前查看导出内容。';
+
+  @override
+  String get sessionExportRedact => '隐藏原始诊断数据和适配器名称';
+
+  @override
+  String get sessionExportSave => '保存到文件';
+
+  @override
+  String get sessionExportCopy => '复制到剪贴板';
+
+  @override
+  String get sessionExportSaved => '行程已保存到文件。';
+
+  @override
+  String get sessionExportFallback => '无法保存到文件，行程已复制到剪贴板。';
+
+  @override
+  String get sessionExportFailed => '无法导出行程。';
+
+  @override
+  String get sessionStorageCleanup => '存储与清理';
+
+  @override
+  String get sessionDeleteSimulator => '删除模拟器行程';
+
+  @override
+  String get sessionDeleteSimulatorConfirm => '要从此设备删除所有已结束的模拟器行程及其采样数据吗？';
+
+  @override
+  String get sessionDeleteOlder => '清理 30 天前的行程';
+
+  @override
+  String get sessionDeleteOlderConfirm => '要从此设备删除 30 天前开始且已结束的行程及其采样数据吗？';
+
+  @override
+  String get scenarioParked => '驻车';
+
+  @override
+  String get clearDtcConfirmStationary => '车辆已安全停放并保持静止';
+
+  @override
+  String get clearDtcConfirmWarning => '我明白清除故障码无法修复故障';
+
+  @override
+  String get clearDtcConfirmationsRequired => '必须勾选两项安全确认。';
+
+  @override
+  String get clearDtcDrivingLocked => '清除故障码前，请在车辆安全停稳后关闭驾驶模式锁定。';
+
+  @override
+  String get clearDtcMoving => '请将车辆安全停稳后再清除故障码。';
+
+  @override
+  String get clearDtcSpeedUnavailable => '需要实时车速读数才能清除故障码。';
+
+  @override
+  String get clearDtcRecordingActive => '请先结束行程记录，再清除故障码。';
+
+  @override
+  String get clearDtcConnect => 'OBD 连接就绪后才能清除故障码。';
+
+  @override
+  String get clearDtcBusy => '请等待当前诊断操作完成。';
+
+  @override
+  String get diagnosticsUnknownCode => '无法识别的故障码格式';
+
+  @override
+  String get diagnosticsAuditHistory => '审计历史';
+
+  @override
+  String get diagnosticsAuditEmpty => '暂无清除故障码的记录。';
+
+  @override
+  String get diagnosticsAuditUnavailable => '清除故障码的审计日志不可用。';
+
+  @override
+  String get diagnosticsAuditSuccess => '成功';
+
+  @override
+  String get diagnosticsAuditBlocked => '已阻止';
+
+  @override
+  String get diagnosticsAuditFailed => '失败';
+
+  @override
+  String get diagnosticsAuditUnconfirmed => '适配器未确认已清除故障码。';
+
+  @override
+  String get diagnosticsAuditRefreshFailed => '清除后无法刷新故障码列表。';
+
+  @override
+  String get diagnosticsAuditCountUnknown => '无法统计已清除的故障码数量。';
+
+  @override
+  String get vehicleProfiles => '车辆配置';
+
+  @override
+  String get profilePickFile => '选择 JSON 文件';
+
+  @override
+  String get profileRollback => '恢复上一个配置';
+
+  @override
+  String get profileLoadFailed => '无法加载车辆配置。';
+
+  @override
+  String profileSignalCount(int count) {
+    return '$count 个信号';
+  }
+
+  @override
+  String get profileBundled => '内置';
+
+  @override
+  String get profileImportedSource => '已导入';
+
+  @override
+  String get profileActive => '使用中';
+
+  @override
+  String get profileReadOnly => '只读 Mode 01';
+
+  @override
+  String get profileCompatibilityMatched => '适配器和协议匹配';
+
+  @override
+  String get profileCompatibilityUnconfirmed => '兼容性待确认';
+
+  @override
+  String get profileCompatibilityMismatch => '兼容性不匹配';
+
+  @override
+  String get profileMismatchWarning => '此配置的适配器或协议要求与当前连接不同。部分信号可能不可用或不准确。';
+
+  @override
+  String profileProtocols(String values) {
+    return '协议：$values';
+  }
+
+  @override
+  String profileAdapters(String values) {
+    return '适配器系列：$values';
+  }
+
+  @override
+  String profileVehicleHints(String values) {
+    return '适用车辆提示：$values';
+  }
+
+  @override
+  String get profileSignalSupported => '车辆支持';
+
+  @override
+  String get profileSignalUnsupported => '车辆不支持';
+
+  @override
+  String get profileManualSignal => '手动';
+
+  @override
+  String get profileActivate => '启用';
+
+  @override
+  String get profileSaveJson => '保存 JSON';
+
+  @override
+  String get profileCopyJson => '复制 JSON';
+
+  @override
+  String get profileJsonSaved => '已保存配置 JSON。';
+
+  @override
+  String get profileJsonCopied => '已复制配置 JSON。';
+
+  @override
+  String get profileImported => '已导入车辆配置。';
+
+  @override
+  String get profileJsonInput => '车辆配置 JSON';
+
+  @override
+  String get profileDeleteTitle => '删除车辆配置？';
+
+  @override
+  String profileDeleteBody(String name) {
+    return '要删除“$name”吗？若正在使用此配置，应用将切换至内置配置。';
+  }
+
+  @override
+  String get profileOperationFailed => '无法完成车辆配置操作。';
+
+  @override
+  String get profileDuplicate => '此 ID 的配置已存在。';
+
+  @override
+  String get profileBundledProtected => '此 ID 属于内置配置。';
+
+  @override
+  String get profileTooLarge => '配置超过 2 MiB 大小上限。';
+
+  @override
+  String get profileTooComplex => '配置超过 JSON 嵌套深度或节点数量上限。';
+
+  @override
+  String get profileInvalidJson => '请输入有效的 UTF-8 JSON 配置。';
+
+  @override
+  String profileInvalidField(String field) {
+    return '$field 处的配置字段缺失或无效。';
+  }
+
+  @override
+  String profileInvalidId(String field) {
+    return '$field 处的 ID 无效或为保留值。';
+  }
+
+  @override
+  String get profileInvalidVersion => '请输入有效的配置版本，例如 1.0.0。';
+
+  @override
+  String profileInvalidRequest(String field) {
+    return '仅允许只读 Mode 01 信号 PID。请检查 $field。';
+  }
+
+  @override
+  String profileInvalidUnit(String field) {
+    return '$field 处的信号单位无效。';
+  }
+
+  @override
+  String profileInvalidDecoder(String field) {
+    return '$field 处的解码器或字节范围无效。';
+  }
+
+  @override
+  String profileInvalidFormula(String field) {
+    return '$field 处的算术公式无效或过于复杂。';
+  }
+
+  @override
+  String profileInvalidRange(String field) {
+    return '$field 处的数值范围无效。';
+  }
+
+  @override
+  String profileDuplicateField(String field) {
+    return '$field 处存在重复的字段或信号 ID。';
+  }
+
+  @override
+  String diagnosticsAuditClearedCount(int count) {
+    return '已清除 $count 个故障码';
+  }
+
+  @override
+  String get recordedSignals => '选择记录的信号';
+
+  @override
+  String get allSignals => '全部信号';
+
+  @override
+  String get dynamicMonetColor => '莫奈动态取色';
+
+  @override
+  String get dynamicMonetColorDescription => '在 Android 12+ 上自动提取系统壁纸主题色';
+
+  @override
+  String get themeColorPreset => '预设主题色';
+
+  @override
+  String get widgetProgressBar => '进度条';
+
+  @override
+  String get barOrientation => '进度条方向';
+
+  @override
+  String get barOrientationAuto => '自动（随宽高切换）';
+
+  @override
+  String get barOrientationHorizontal => '水平';
+
+  @override
+  String get barOrientationVertical => '垂直';
+
+  @override
+  String get transparentOverlay => '透明预览开关';
+
+  @override
+  String get confirmRestoreTitle => '恢复到已保存的布局？';
+
+  @override
+  String get confirmRestoreBody => '确定放弃本次未保存的全部修改并恢复到上次保存的状态吗？';
+
+  @override
+  String get signalCategoryAll => '全部';
+
+  @override
+  String get signalCategoryPowertrain => '动力系统';
+
+  @override
+  String get signalCategorySpeedAndLoad => '车速与负载';
+
+  @override
+  String get signalCategoryThermal => '温度传感';
+
+  @override
+  String get signalCategoryIntakeAndFuel => '进气与燃油';
+
+  @override
+  String get signalCategoryElectrical => '电源电压';
+
+  @override
+  String get signalCategoryCustom => '自定义 / 车型扩展';
+
+  @override
+  String get searchSignalsHint => '按名称、ID 或单位搜索信号';
+
+  @override
+  String get selectSignal => '选择信号';
+
+  @override
+  String get addSignals => '添加信号';
+
+  @override
+  String addSignalCount(int count) {
+    return '添加 ($count)';
+  }
+
+  @override
+  String get noMatchingSignals => '没有匹配的信号';
+
+  @override
+  String get addSignalAction => '添加信号';
+
+  @override
+  String selectedSignalsCount(int count) {
+    return '已添加 $count 项';
+  }
+
+  @override
+  String get viewChart => '查看曲线图';
+
+  @override
+  String get sessionChartTitle => '行程数据曲线';
+
+  @override
+  String get chartZoomIn => '放大曲线';
+
+  @override
+  String get chartZoomOut => '缩小曲线';
+
+  @override
+  String get chartResetZoom => '重置视图';
+
+  @override
+  String get normalizedScaleHint => '多信号叠加采用归一化刻度 (0%–100%)，单选时显示真实刻度';
+
+  @override
+  String get chartInspectHint => '双指缩放、左右拖动平移，点击曲线查看具体数值';
+
+  @override
+  String get chartNoData => '所选信号暂无可用数值采样';
 }

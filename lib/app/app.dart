@@ -15,7 +15,9 @@ class ObdDashboardApp extends ConsumerStatefulWidget {
 }
 
 class _ObdDashboardAppState extends ConsumerState<ObdDashboardApp> {
-  late final GoRouter _router = createAppRouter();
+  late final GoRouter _router = createAppRouter(
+    preferences: ref.read(appPreferencesControllerProvider),
+  );
 
   @override
   void dispose() {
@@ -28,11 +30,13 @@ class _ObdDashboardAppState extends ConsumerState<ObdDashboardApp> {
     final localeController = ref.watch(localeControllerProvider);
     final preferences = ref.watch(appPreferencesControllerProvider);
 
+    final seedColor = preferences.effectiveSeedColor;
+
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(seedColor: seedColor),
+      darkTheme: AppTheme.dark(seedColor: seedColor),
       themeMode: preferences.themeMode,
       locale: localeController.effectiveLocale,
       supportedLocales: AppLocalizations.supportedLocales,

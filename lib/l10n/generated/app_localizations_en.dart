@@ -103,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearDtcWarning =>
-      'Clearing codes may turn off the warning lamp, but it does not repair the underlying fault. Continue only when the vehicle is safely stopped.';
+      'Clearing stored and pending emissions codes may reset readiness monitors and erase freeze-frame data. Clearing codes does not repair the fault. Permanent codes stay until the vehicle verifies the repair.';
 
   @override
   String get cancel => 'Cancel';
@@ -112,7 +112,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirm => 'Confirm';
 
   @override
-  String get profileImport => 'Import vehicle profile';
+  String get profileImport => 'Import profile';
 
   @override
   String get profileImportSuccess => 'Profile imported successfully';
@@ -170,13 +170,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recordingNotStarted => 'Recording has not started';
 
   @override
-  String get readOnlySimulator => 'Read-only simulator mode';
+  String get simulatorMode => 'Simulator mode';
 
   @override
   String get noFaultCodes => 'No fault codes reported';
 
   @override
-  String get clearDtcDisabled => 'Clearing codes is disabled in the scaffold';
+  String get clearDtcDisabled =>
+      'This connection does not support clearing fault codes.';
 
   @override
   String get connectionReady => 'Adapter ready';
@@ -202,6 +203,82 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectionNotImplemented => 'Provider scaffold pending';
+
+  @override
+  String get diagnosticsConnect => 'Connect an adapter to read fault codes.';
+
+  @override
+  String get diagnosticsUnsupported =>
+      'Fault code reading is unavailable for this source.';
+
+  @override
+  String get diagnosticsNotRead => 'Fault codes have not been read yet.';
+
+  @override
+  String get diagnosticsReading => 'Reading fault codes…';
+
+  @override
+  String get diagnosticsEmpty => 'No fault codes reported.';
+
+  @override
+  String get diagnosticsReadError => 'Could not read fault codes.';
+
+  @override
+  String diagnosticsCodeCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fault codes',
+      one: '1 fault code',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diagnosticsStored => 'Stored';
+
+  @override
+  String get diagnosticsPending => 'Pending';
+
+  @override
+  String get diagnosticsPermanent => 'Permanent';
+
+  @override
+  String diagnosticsAdapter(String banner) {
+    return 'Adapter: $banner';
+  }
+
+  @override
+  String diagnosticsProtocol(String protocol) {
+    return 'Protocol: $protocol';
+  }
+
+  @override
+  String get intakeManifoldPressure => 'Manifold pressure';
+
+  @override
+  String get timingAdvance => 'Timing advance';
+
+  @override
+  String get mafAirFlow => 'Mass air flow';
+
+  @override
+  String get throttlePosition => 'Throttle position';
+
+  @override
+  String get fuelTankLevel => 'Fuel tank level';
+
+  @override
+  String get controlModuleVoltage => 'Control module voltage';
+
+  @override
+  String get engineOilTemperature => 'Engine oil temperature';
+
+  @override
+  String get shortTermFuelTrimB1 => 'Short-term fuel trim (bank 1)';
+
+  @override
+  String get longTermFuelTrimB1 => 'Long-term fuel trim (bank 1)';
 
   @override
   String get diagnosticsScaffoldBody =>
@@ -549,7 +626,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retryDashboardStorage => 'Retry';
 
   @override
-  String get pressBackAgainToExit => 'Press back again to exit the dashboard';
+  String get pressBackAgainToExit => 'Press back again to exit dashboard';
 
   @override
   String get reorderPages => 'Reorder pages';
@@ -676,6 +753,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get obdBluetoothSpp => 'Bluetooth Classic SPP';
 
   @override
+  String get obdBluetoothLe => 'Bluetooth LE (BLE)';
+
+  @override
+  String get obdScanBle => 'Scan for BLE adapters';
+
+  @override
+  String get obdNoBle =>
+      'No BLE adapters found. Power on your Vgate, OBDGate, ELM327 BLE, or Nordic UART (NUS) OBD adapter and scan. Only documented GATT profiles are supported.';
+
+  @override
+  String get obdBlePermission =>
+      'Allow nearby-device access to use BLE adapters. On Android 11 and earlier, scanning requires location access.';
+
+  @override
+  String get obdBleDiscoveryFailed =>
+      'Could not scan for BLE adapters. Check Bluetooth and permissions.';
+
+  @override
+  String get obdSelectBle => 'Scan for and select a BLE adapter first.';
+
+  @override
+  String get obdUnsupportedGattProfile =>
+      'This adapter does not expose a supported BLE OBD GATT profile.';
+
+  @override
   String get obdWifiTcp => 'Wi-Fi TCP';
 
   @override
@@ -725,11 +827,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get obdReadOnlyNotice =>
-      'Read-only, foreground preview. Ready requires a vehicle PID response. Never configure while driving. No CAN control or DTC clearing is enabled.';
+      'Ready requires a vehicle PID response. Configure the connection only while safely parked. Fault code clearing is available in Diagnostics.';
 
   @override
-  String get obdPendingTransports =>
-      'SPP and TCP are implemented but require hardware acceptance. USB, BLE and background collection are not enabled.';
+  String get obdUsbSerial => 'USB Serial';
+
+  @override
+  String get obdRefreshUsb => 'Refresh USB adapters';
+
+  @override
+  String get obdNoUsb =>
+      'No USB serial adapter found. Attach an adapter and refresh.';
+
+  @override
+  String get obdUsbDiscoveryFailed =>
+      'Could not list USB serial adapters. Check the USB connection and refresh.';
+
+  @override
+  String get obdSelectUsb => 'Select an attached USB serial adapter first.';
+
+  @override
+  String get obdUsbPermission =>
+      'USB access was not granted. Tap Connect to request access again.';
+
+  @override
+  String get obdUsbBaudRate => 'USB baud rate';
+
+  @override
+  String get obdAdapterProfile => 'Adapter profile';
+
+  @override
+  String get obdProfileAuto => 'Auto';
+
+  @override
+  String get obdProfileStandard => 'ELM327 Standard';
+
+  @override
+  String get obdProfileCloneSafe => 'ELM327 Clone-Safe';
+
+  @override
+  String get obdProfileObdGate => 'OBDGate / Vgate';
+
+  @override
+  String get obdProfileStn => 'STN / OBDLink';
+
+  @override
+  String get obdProtocol => 'OBD protocol';
+
+  @override
+  String get obdProtocolAuto => 'Auto (ATSP0)';
 
   @override
   String get slotCenter => 'Center readout';
@@ -890,7 +1036,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drivingModeDescription =>
-      'Lock dashboard editing while driving to reduce distraction.';
+      'Lock dashboard editing and fault code clearing while driving.';
 
   @override
   String get drivingModeBlockedEdit =>
@@ -925,6 +1071,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordingActive => 'Recording in progress';
+
+  @override
+  String get recordingOperationFailed =>
+      'Could not finish recording. See Recordings for details.';
 
   @override
   String get driveSessions => 'Recorded sessions';
@@ -972,4 +1122,444 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localeSaveFailed => 'Could not save language preference.';
+
+  @override
+  String get recordingSourceObd => 'OBD';
+
+  @override
+  String get recordingSourceSimulator => 'Simulator';
+
+  @override
+  String get recordingSourceUnknown => 'Unknown source';
+
+  @override
+  String get sessionSummary => 'Session summary';
+
+  @override
+  String get sessionSummaryFailed => 'Could not load the session summary.';
+
+  @override
+  String sessionUsableSamples(int count) {
+    return '$count usable samples';
+  }
+
+  @override
+  String get sessionNoUsableSamples => 'No usable measurements.';
+
+  @override
+  String sessionSignalStats(
+    String min,
+    String average,
+    String max,
+    String unit,
+  ) {
+    return 'Min $min · Avg $average · Max $max $unit';
+  }
+
+  @override
+  String get sessionExportPrivacy => 'Export privacy';
+
+  @override
+  String get sessionExportPrivacyNotice =>
+      'Exports include timestamps and driving measurements. Raw diagnostic payloads may contain vehicle identifiers. Review the data before sharing.';
+
+  @override
+  String get sessionExportRedact =>
+      'Redact raw diagnostic data and adapter name';
+
+  @override
+  String get sessionExportSave => 'Save to file';
+
+  @override
+  String get sessionExportCopy => 'Copy to clipboard';
+
+  @override
+  String get sessionExportSaved => 'Session saved to file.';
+
+  @override
+  String get sessionExportFallback =>
+      'File saving is unavailable. Session copied to clipboard.';
+
+  @override
+  String get sessionExportFailed => 'Could not export the session.';
+
+  @override
+  String get sessionStorageCleanup => 'Storage & cleanup';
+
+  @override
+  String get sessionDeleteSimulator => 'Delete simulator sessions';
+
+  @override
+  String get sessionDeleteSimulatorConfirm =>
+      'Delete all finished simulator sessions and their samples from this device?';
+
+  @override
+  String get sessionDeleteOlder => 'Clear older than 30 days';
+
+  @override
+  String get sessionDeleteOlderConfirm =>
+      'Delete finished sessions that started more than 30 days ago and their samples from this device?';
+
+  @override
+  String get scenarioParked => 'Parked';
+
+  @override
+  String get clearDtcConfirmStationary =>
+      'Vehicle is safely parked and stationary';
+
+  @override
+  String get clearDtcConfirmWarning =>
+      'I understand clearing codes does not repair the fault';
+
+  @override
+  String get clearDtcConfirmationsRequired =>
+      'Both safety confirmations are required.';
+
+  @override
+  String get clearDtcDrivingLocked =>
+      'Turn off the driving mode lock when safely parked to clear codes.';
+
+  @override
+  String get clearDtcMoving =>
+      'Stop and safely park the vehicle to clear codes.';
+
+  @override
+  String get clearDtcSpeedUnavailable =>
+      'A fresh vehicle speed reading is required to clear codes.';
+
+  @override
+  String get clearDtcRecordingActive =>
+      'Finish the drive recording before clearing codes.';
+
+  @override
+  String get clearDtcConnect =>
+      'Connect to a ready OBD session to clear codes.';
+
+  @override
+  String get clearDtcBusy =>
+      'Wait for the current diagnostics operation to finish.';
+
+  @override
+  String get diagnosticsUnknownCode => 'Unrecognized fault code format';
+
+  @override
+  String get diagnosticsAuditHistory => 'Audit history';
+
+  @override
+  String get diagnosticsAuditEmpty => 'No fault code clear attempts recorded.';
+
+  @override
+  String get diagnosticsAuditUnavailable =>
+      'The clear audit log is unavailable.';
+
+  @override
+  String get diagnosticsAuditSuccess => 'Succeeded';
+
+  @override
+  String get diagnosticsAuditBlocked => 'Blocked';
+
+  @override
+  String get diagnosticsAuditFailed => 'Failed';
+
+  @override
+  String get diagnosticsAuditUnconfirmed =>
+      'The adapter did not confirm the clear.';
+
+  @override
+  String get diagnosticsAuditRefreshFailed =>
+      'Could not refresh fault codes after clearing.';
+
+  @override
+  String get diagnosticsAuditCountUnknown => 'Cleared code count unavailable.';
+
+  @override
+  String get vehicleProfiles => 'Vehicle profiles';
+
+  @override
+  String get profilePickFile => 'Pick JSON file';
+
+  @override
+  String get profileRollback => 'Restore previous profile';
+
+  @override
+  String get profileLoadFailed => 'Vehicle profiles could not be loaded.';
+
+  @override
+  String profileSignalCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count signals',
+      one: '1 signal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileBundled => 'Bundled';
+
+  @override
+  String get profileImportedSource => 'Imported';
+
+  @override
+  String get profileActive => 'Active';
+
+  @override
+  String get profileReadOnly => 'Read-only Mode 01';
+
+  @override
+  String get profileCompatibilityMatched => 'Adapter and protocol match';
+
+  @override
+  String get profileCompatibilityUnconfirmed => 'Compatibility unconfirmed';
+
+  @override
+  String get profileCompatibilityMismatch => 'Compatibility mismatch';
+
+  @override
+  String get profileMismatchWarning =>
+      'This profile\'s adapter or protocol requirements differ from the current connection. Signal values may be unavailable or inaccurate.';
+
+  @override
+  String profileProtocols(String values) {
+    return 'Protocols: $values';
+  }
+
+  @override
+  String profileAdapters(String values) {
+    return 'Adapter families: $values';
+  }
+
+  @override
+  String profileVehicleHints(String values) {
+    return 'Vehicle hints: $values';
+  }
+
+  @override
+  String get profileSignalSupported => 'Supported by vehicle';
+
+  @override
+  String get profileSignalUnsupported => 'Unsupported by vehicle';
+
+  @override
+  String get profileManualSignal => 'Manual';
+
+  @override
+  String get profileActivate => 'Activate';
+
+  @override
+  String get profileSaveJson => 'Save JSON';
+
+  @override
+  String get profileCopyJson => 'Copy JSON';
+
+  @override
+  String get profileJsonSaved => 'Profile JSON saved.';
+
+  @override
+  String get profileJsonCopied => 'Profile JSON copied.';
+
+  @override
+  String get profileImported => 'Vehicle profile imported.';
+
+  @override
+  String get profileJsonInput => 'Vehicle profile JSON';
+
+  @override
+  String get profileDeleteTitle => 'Delete vehicle profile?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Delete $name? If it is active, the app will switch to the bundled profile.';
+  }
+
+  @override
+  String get profileOperationFailed =>
+      'The profile operation could not be completed.';
+
+  @override
+  String get profileDuplicate => 'A profile with this ID already exists.';
+
+  @override
+  String get profileBundledProtected =>
+      'This ID belongs to the bundled profile.';
+
+  @override
+  String get profileTooLarge => 'The profile exceeds the 2 MiB limit.';
+
+  @override
+  String get profileTooComplex =>
+      'The profile exceeds the JSON nesting or node limit.';
+
+  @override
+  String get profileInvalidJson => 'Enter a valid UTF-8 JSON profile.';
+
+  @override
+  String profileInvalidField(String field) {
+    return 'Missing or invalid profile field at $field.';
+  }
+
+  @override
+  String profileInvalidId(String field) {
+    return 'Invalid or reserved ID at $field.';
+  }
+
+  @override
+  String get profileInvalidVersion =>
+      'Enter a valid profile version, such as 1.0.0.';
+
+  @override
+  String profileInvalidRequest(String field) {
+    return 'Only read-only Mode 01 signal PIDs are allowed. Check $field.';
+  }
+
+  @override
+  String profileInvalidUnit(String field) {
+    return 'Invalid signal unit at $field.';
+  }
+
+  @override
+  String profileInvalidDecoder(String field) {
+    return 'Invalid decoder or byte bounds at $field.';
+  }
+
+  @override
+  String profileInvalidFormula(String field) {
+    return 'Invalid or overly complex arithmetic formula at $field.';
+  }
+
+  @override
+  String profileInvalidRange(String field) {
+    return 'Invalid numeric range at $field.';
+  }
+
+  @override
+  String profileDuplicateField(String field) {
+    return 'Duplicate field or signal ID at $field.';
+  }
+
+  @override
+  String diagnosticsAuditClearedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count codes cleared',
+      one: '1 code cleared',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordedSignals => 'Recorded signals';
+
+  @override
+  String get allSignals => 'All signals';
+
+  @override
+  String get dynamicMonetColor => 'Dynamic Monet color';
+
+  @override
+  String get dynamicMonetColorDescription =>
+      'Use Android 12+ system wallpaper accent colors when available';
+
+  @override
+  String get themeColorPreset => 'Theme color preset';
+
+  @override
+  String get widgetProgressBar => 'Progress bar';
+
+  @override
+  String get barOrientation => 'Bar orientation';
+
+  @override
+  String get barOrientationAuto => 'Auto (by size)';
+
+  @override
+  String get barOrientationHorizontal => 'Horizontal';
+
+  @override
+  String get barOrientationVertical => 'Vertical';
+
+  @override
+  String get transparentOverlay => 'Toggle transparent preview';
+
+  @override
+  String get confirmRestoreTitle => 'Restore saved dashboard?';
+
+  @override
+  String get confirmRestoreBody =>
+      'Discard all unsaved edits in this session and restore the last saved layout?';
+
+  @override
+  String get signalCategoryAll => 'All';
+
+  @override
+  String get signalCategoryPowertrain => 'Powertrain';
+
+  @override
+  String get signalCategorySpeedAndLoad => 'Speed & Load';
+
+  @override
+  String get signalCategoryThermal => 'Thermal';
+
+  @override
+  String get signalCategoryIntakeAndFuel => 'Intake & Fuel';
+
+  @override
+  String get signalCategoryElectrical => 'Electrical';
+
+  @override
+  String get signalCategoryCustom => 'Custom / Vehicle';
+
+  @override
+  String get searchSignalsHint => 'Search signals by name, ID or unit';
+
+  @override
+  String get selectSignal => 'Select signal';
+
+  @override
+  String get addSignals => 'Add signals';
+
+  @override
+  String addSignalCount(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
+  String get noMatchingSignals => 'No matching signals';
+
+  @override
+  String get addSignalAction => 'Add signal';
+
+  @override
+  String selectedSignalsCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get viewChart => 'View chart';
+
+  @override
+  String get sessionChartTitle => 'Drive chart';
+
+  @override
+  String get chartZoomIn => 'Zoom in';
+
+  @override
+  String get chartZoomOut => 'Zoom out';
+
+  @override
+  String get chartResetZoom => 'Reset zoom';
+
+  @override
+  String get normalizedScaleHint =>
+      'Multi-signal normalized scale (0%–100%); select one signal for exact axis values';
+
+  @override
+  String get chartInspectHint =>
+      'Pinch or drag to pan & zoom · Tap curve to inspect values';
+
+  @override
+  String get chartNoData =>
+      'No numeric samples recorded for the selected signals';
 }

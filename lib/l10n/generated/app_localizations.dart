@@ -288,7 +288,7 @@ abstract class AppLocalizations {
   /// Safety warning shown before a diagnostic trouble code clear operation.
   ///
   /// In en, this message translates to:
-  /// **'Clearing codes may turn off the warning lamp, but it does not repair the underlying fault. Continue only when the vehicle is safely stopped.'**
+  /// **'Clearing stored and pending emissions codes may reset readiness monitors and erase freeze-frame data. Clearing codes does not repair the fault. Permanent codes stay until the vehicle verifies the repair.'**
   String get clearDtcWarning;
 
   /// Generic cancel action.
@@ -303,10 +303,10 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get confirm;
 
-  /// Action and page title for importing a vehicle profile.
+  /// Import profile
   ///
   /// In en, this message translates to:
-  /// **'Import vehicle profile'**
+  /// **'Import profile'**
   String get profileImport;
 
   /// Message shown after an atomic profile import succeeds.
@@ -402,8 +402,8 @@ abstract class AppLocalizations {
   /// The simulator does not send vehicle commands.
   ///
   /// In en, this message translates to:
-  /// **'Read-only simulator mode'**
-  String get readOnlySimulator;
+  /// **'Simulator mode'**
+  String get simulatorMode;
 
   /// Empty state when no DTCs are available.
   ///
@@ -411,10 +411,10 @@ abstract class AppLocalizations {
   /// **'No fault codes reported'**
   String get noFaultCodes;
 
-  /// Clear DTC is intentionally disabled in this scaffold.
+  /// Clear fault code support is unavailable on this connection.
   ///
   /// In en, this message translates to:
-  /// **'Clearing codes is disabled in the scaffold'**
+  /// **'This connection does not support clearing fault codes.'**
   String get clearDtcDisabled;
 
   /// Short connection-ready status message.
@@ -464,6 +464,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Provider scaffold pending'**
   String get connectionNotImplemented;
+
+  /// Shown when no diagnostics source is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an adapter to read fault codes.'**
+  String get diagnosticsConnect;
+
+  /// Shown when diagnostics reads are unsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Fault code reading is unavailable for this source.'**
+  String get diagnosticsUnsupported;
+
+  /// Shown before the first diagnostic scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Fault codes have not been read yet.'**
+  String get diagnosticsNotRead;
+
+  /// Shown during a read-only diagnostic scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading fault codes…'**
+  String get diagnosticsReading;
+
+  /// Shown when the scan returns no fault codes.
+  ///
+  /// In en, this message translates to:
+  /// **'No fault codes reported.'**
+  String get diagnosticsEmpty;
+
+  /// Shown when a diagnostic scan or its save fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read fault codes.'**
+  String get diagnosticsReadError;
+
+  /// Number of diagnostic fault code records returned in a scan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 fault code} other{{count} fault codes}}'**
+  String diagnosticsCodeCount(int count);
+
+  /// Status of a stored fault code.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored'**
+  String get diagnosticsStored;
+
+  /// Status of a pending fault code.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get diagnosticsPending;
+
+  /// Status of a permanent fault code.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent'**
+  String get diagnosticsPermanent;
+
+  /// Adapter identity read from an ELM-compatible adapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Adapter: {banner}'**
+  String diagnosticsAdapter(String banner);
+
+  /// Vehicle protocol selected by the adapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol: {protocol}'**
+  String diagnosticsProtocol(String protocol);
+
+  /// Signal label for manifold pressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Manifold pressure'**
+  String get intakeManifoldPressure;
+
+  /// Signal label for timing advance.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing advance'**
+  String get timingAdvance;
+
+  /// Signal label for mass air flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass air flow'**
+  String get mafAirFlow;
+
+  /// Signal label for throttle position.
+  ///
+  /// In en, this message translates to:
+  /// **'Throttle position'**
+  String get throttlePosition;
+
+  /// Signal label for fuel tank level.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel tank level'**
+  String get fuelTankLevel;
+
+  /// Signal label for control module voltage.
+  ///
+  /// In en, this message translates to:
+  /// **'Control module voltage'**
+  String get controlModuleVoltage;
+
+  /// Signal label for engine oil temperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Engine oil temperature'**
+  String get engineOilTemperature;
+
+  /// Signal label for short-term fuel trim (bank 1).
+  ///
+  /// In en, this message translates to:
+  /// **'Short-term fuel trim (bank 1)'**
+  String get shortTermFuelTrimB1;
+
+  /// Signal label for long-term fuel trim (bank 1).
+  ///
+  /// In en, this message translates to:
+  /// **'Long-term fuel trim (bank 1)'**
+  String get longTermFuelTrimB1;
 
   /// Description of the diagnostics scaffold boundary.
   ///
@@ -1119,10 +1245,10 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retryDashboardStorage;
 
-  /// Runtime double-back confirmation message.
+  /// Toast/snackbar prompt shown on first back press in dashboard runtime.
   ///
   /// In en, this message translates to:
-  /// **'Press back again to exit the dashboard'**
+  /// **'Press back again to exit dashboard'**
   String get pressBackAgainToExit;
 
   /// Dashboard customization text.
@@ -1371,6 +1497,48 @@ abstract class AppLocalizations {
   /// **'Bluetooth Classic SPP'**
   String get obdBluetoothSpp;
 
+  /// Bluetooth LE option in the OBD adapter selector
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth LE (BLE)'**
+  String get obdBluetoothLe;
+
+  /// Button that starts or repeats a Bluetooth LE scan
+  ///
+  /// In en, this message translates to:
+  /// **'Scan for BLE adapters'**
+  String get obdScanBle;
+
+  /// Empty Bluetooth LE device list and supported profile hint
+  ///
+  /// In en, this message translates to:
+  /// **'No BLE adapters found. Power on your Vgate, OBDGate, ELM327 BLE, or Nordic UART (NUS) OBD adapter and scan. Only documented GATT profiles are supported.'**
+  String get obdNoBle;
+
+  /// Runtime access required for Bluetooth LE on Android
+  ///
+  /// In en, this message translates to:
+  /// **'Allow nearby-device access to use BLE adapters. On Android 11 and earlier, scanning requires location access.'**
+  String get obdBlePermission;
+
+  /// Bluetooth LE scan failure
+  ///
+  /// In en, this message translates to:
+  /// **'Could not scan for BLE adapters. Check Bluetooth and permissions.'**
+  String get obdBleDiscoveryFailed;
+
+  /// Prompt when connecting without a Bluetooth LE device selected
+  ///
+  /// In en, this message translates to:
+  /// **'Scan for and select a BLE adapter first.'**
+  String get obdSelectBle;
+
+  /// Selected device has no supported OBD GATT profile
+  ///
+  /// In en, this message translates to:
+  /// **'This adapter does not expose a supported BLE OBD GATT profile.'**
+  String get obdUnsupportedGattProfile;
+
   /// OBD adapter connection interface: obdWifiTcp
   ///
   /// In en, this message translates to:
@@ -1458,14 +1626,98 @@ abstract class AppLocalizations {
   /// OBD adapter connection interface: obdReadOnlyNotice
   ///
   /// In en, this message translates to:
-  /// **'Read-only, foreground preview. Ready requires a vehicle PID response. Never configure while driving. No CAN control or DTC clearing is enabled.'**
+  /// **'Ready requires a vehicle PID response. Configure the connection only while safely parked. Fault code clearing is available in Diagnostics.'**
   String get obdReadOnlyNotice;
 
-  /// OBD adapter connection interface: obdPendingTransports
+  /// OBD adapter connection interface: obdUsbSerial
   ///
   /// In en, this message translates to:
-  /// **'SPP and TCP are implemented but require hardware acceptance. USB, BLE and background collection are not enabled.'**
-  String get obdPendingTransports;
+  /// **'USB Serial'**
+  String get obdUsbSerial;
+
+  /// OBD adapter connection interface: obdRefreshUsb
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh USB adapters'**
+  String get obdRefreshUsb;
+
+  /// OBD adapter connection interface: obdNoUsb
+  ///
+  /// In en, this message translates to:
+  /// **'No USB serial adapter found. Attach an adapter and refresh.'**
+  String get obdNoUsb;
+
+  /// OBD adapter connection interface: obdUsbDiscoveryFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list USB serial adapters. Check the USB connection and refresh.'**
+  String get obdUsbDiscoveryFailed;
+
+  /// OBD adapter connection interface: obdSelectUsb
+  ///
+  /// In en, this message translates to:
+  /// **'Select an attached USB serial adapter first.'**
+  String get obdSelectUsb;
+
+  /// OBD adapter connection interface: obdUsbPermission
+  ///
+  /// In en, this message translates to:
+  /// **'USB access was not granted. Tap Connect to request access again.'**
+  String get obdUsbPermission;
+
+  /// OBD adapter connection interface: obdUsbBaudRate
+  ///
+  /// In en, this message translates to:
+  /// **'USB baud rate'**
+  String get obdUsbBaudRate;
+
+  /// OBD adapter connection interface: obdAdapterProfile
+  ///
+  /// In en, this message translates to:
+  /// **'Adapter profile'**
+  String get obdAdapterProfile;
+
+  /// OBD adapter connection interface: obdProfileAuto
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get obdProfileAuto;
+
+  /// OBD adapter connection interface: obdProfileStandard
+  ///
+  /// In en, this message translates to:
+  /// **'ELM327 Standard'**
+  String get obdProfileStandard;
+
+  /// OBD adapter connection interface: obdProfileCloneSafe
+  ///
+  /// In en, this message translates to:
+  /// **'ELM327 Clone-Safe'**
+  String get obdProfileCloneSafe;
+
+  /// OBD adapter connection interface: obdProfileObdGate
+  ///
+  /// In en, this message translates to:
+  /// **'OBDGate / Vgate'**
+  String get obdProfileObdGate;
+
+  /// OBD adapter connection interface: obdProfileStn
+  ///
+  /// In en, this message translates to:
+  /// **'STN / OBDLink'**
+  String get obdProfileStn;
+
+  /// OBD adapter connection interface: obdProtocol
+  ///
+  /// In en, this message translates to:
+  /// **'OBD protocol'**
+  String get obdProtocol;
+
+  /// OBD adapter connection interface: obdProtocolAuto
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (ATSP0)'**
+  String get obdProtocolAuto;
 
   /// Center readout slot label for combination cluster widgets.
   ///
@@ -1782,7 +2034,7 @@ abstract class AppLocalizations {
   /// Explanation of driving mode editor lock.
   ///
   /// In en, this message translates to:
-  /// **'Lock dashboard editing while driving to reduce distraction.'**
+  /// **'Lock dashboard editing and fault code clearing while driving.'**
   String get drivingModeDescription;
 
   /// Safety message when user attempts to edit while driving mode is active.
@@ -1850,6 +2102,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording in progress'**
   String get recordingActive;
+
+  /// Shown when starting or stopping recording fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish recording. See Recordings for details.'**
+  String get recordingOperationFailed;
 
   /// Heading for persisted drive sessions list.
   ///
@@ -1940,6 +2198,731 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save language preference.'**
   String get localeSaveFailed;
+
+  /// Source badge for vehicle OBD recordings.
+  ///
+  /// In en, this message translates to:
+  /// **'OBD'**
+  String get recordingSourceObd;
+
+  /// Source badge for simulated recordings.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulator'**
+  String get recordingSourceSimulator;
+
+  /// Source badge when a legacy recording has no known source.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown source'**
+  String get recordingSourceUnknown;
+
+  /// Title of the drive session summary sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Session summary'**
+  String get sessionSummary;
+
+  /// Error shown when loading the drive session summary fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the session summary.'**
+  String get sessionSummaryFailed;
+
+  /// No description provided for @sessionUsableSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} usable samples'**
+  String sessionUsableSamples(int count);
+
+  /// Empty state for session signal statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable measurements.'**
+  String get sessionNoUsableSamples;
+
+  /// No description provided for @sessionSignalStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Min {min} · Avg {average} · Max {max} {unit}'**
+  String sessionSignalStats(
+    String min,
+    String average,
+    String max,
+    String unit,
+  );
+
+  /// Title of the session export dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export privacy'**
+  String get sessionExportPrivacy;
+
+  /// Privacy notice before exporting the session.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports include timestamps and driving measurements. Raw diagnostic payloads may contain vehicle identifiers. Review the data before sharing.'**
+  String get sessionExportPrivacyNotice;
+
+  /// Label of the switch controlling session export redaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Redact raw diagnostic data and adapter name'**
+  String get sessionExportRedact;
+
+  /// Action to save a drive session export to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to file'**
+  String get sessionExportSave;
+
+  /// Action to copy a drive session export.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to clipboard'**
+  String get sessionExportCopy;
+
+  /// Confirmation after saving a drive session export.
+  ///
+  /// In en, this message translates to:
+  /// **'Session saved to file.'**
+  String get sessionExportSaved;
+
+  /// Confirmation that an unsupported file save fell back to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'File saving is unavailable. Session copied to clipboard.'**
+  String get sessionExportFallback;
+
+  /// Error shown when exporting a drive session fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export the session.'**
+  String get sessionExportFailed;
+
+  /// Tooltip for the drive session cleanup menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage & cleanup'**
+  String get sessionStorageCleanup;
+
+  /// Action to delete finished simulator sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete simulator sessions'**
+  String get sessionDeleteSimulator;
+
+  /// Confirmation before deleting finished simulator sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all finished simulator sessions and their samples from this device?'**
+  String get sessionDeleteSimulatorConfirm;
+
+  /// Action to delete finished sessions from more than 30 days ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear older than 30 days'**
+  String get sessionDeleteOlder;
+
+  /// Confirmation before deleting older finished sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete finished sessions that started more than 30 days ago and their samples from this device?'**
+  String get sessionDeleteOlderConfirm;
+
+  /// Simulator scenario with stationary vehicle speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Parked'**
+  String get scenarioParked;
+
+  /// Confirmation that the vehicle is parked.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle is safely parked and stationary'**
+  String get clearDtcConfirmStationary;
+
+  /// Acknowledgment of the fault code clear warning.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand clearing codes does not repair the fault'**
+  String get clearDtcConfirmWarning;
+
+  /// Reason for blocking an unconfirmed clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Both safety confirmations are required.'**
+  String get clearDtcConfirmationsRequired;
+
+  /// Reason for blocking a clear with driving mode on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the driving mode lock when safely parked to clear codes.'**
+  String get clearDtcDrivingLocked;
+
+  /// Reason for blocking a clear while the vehicle is moving.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and safely park the vehicle to clear codes.'**
+  String get clearDtcMoving;
+
+  /// Reason for blocking a clear when standard OBD vehicle speed cannot be verified.
+  ///
+  /// In en, this message translates to:
+  /// **'A fresh vehicle speed reading is required to clear codes.'**
+  String get clearDtcSpeedUnavailable;
+
+  /// Reason for blocking a clear during an active drive recording.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the drive recording before clearing codes.'**
+  String get clearDtcRecordingActive;
+
+  /// Reason for blocking a clear without a ready session.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a ready OBD session to clear codes.'**
+  String get clearDtcConnect;
+
+  /// Reason for blocking a clear during a diagnostic operation.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the current diagnostics operation to finish.'**
+  String get clearDtcBusy;
+
+  /// Description of an invalid DTC.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized fault code format'**
+  String get diagnosticsUnknownCode;
+
+  /// Heading for recent fault code clear attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit history'**
+  String get diagnosticsAuditHistory;
+
+  /// Empty audit history.
+  ///
+  /// In en, this message translates to:
+  /// **'No fault code clear attempts recorded.'**
+  String get diagnosticsAuditEmpty;
+
+  /// Shown when the audit database cannot be read or written.
+  ///
+  /// In en, this message translates to:
+  /// **'The clear audit log is unavailable.'**
+  String get diagnosticsAuditUnavailable;
+
+  /// Audit outcome after an acknowledged clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get diagnosticsAuditSuccess;
+
+  /// Audit outcome when a safety gate prevented clearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get diagnosticsAuditBlocked;
+
+  /// Audit outcome when the clear was unconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get diagnosticsAuditFailed;
+
+  /// Audit detail when no valid clear acknowledgment was received.
+  ///
+  /// In en, this message translates to:
+  /// **'The adapter did not confirm the clear.'**
+  String get diagnosticsAuditUnconfirmed;
+
+  /// Audit detail for a clear with a failed follow-up scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh fault codes after clearing.'**
+  String get diagnosticsAuditRefreshFailed;
+
+  /// Audit detail when the cleared count could not be measured.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared code count unavailable.'**
+  String get diagnosticsAuditCountUnknown;
+
+  /// Vehicle profiles
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profiles'**
+  String get vehicleProfiles;
+
+  /// Pick JSON file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick JSON file'**
+  String get profilePickFile;
+
+  /// Restore previous profile
+  ///
+  /// In en, this message translates to:
+  /// **'Restore previous profile'**
+  String get profileRollback;
+
+  /// Vehicle profiles could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profiles could not be loaded.'**
+  String get profileLoadFailed;
+
+  /// Vehicle profile signal count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 signal} other{{count} signals}}'**
+  String profileSignalCount(int count);
+
+  /// Bundled
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled'**
+  String get profileBundled;
+
+  /// Imported
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get profileImportedSource;
+
+  /// Active
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get profileActive;
+
+  /// Read-only Mode 01
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only Mode 01'**
+  String get profileReadOnly;
+
+  /// Adapter and protocol match
+  ///
+  /// In en, this message translates to:
+  /// **'Adapter and protocol match'**
+  String get profileCompatibilityMatched;
+
+  /// Compatibility unconfirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility unconfirmed'**
+  String get profileCompatibilityUnconfirmed;
+
+  /// Compatibility mismatch
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility mismatch'**
+  String get profileCompatibilityMismatch;
+
+  /// This profile's adapter or protocol requirements differ from the current connection. Signal values may be unavailable or inaccurate.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile\'s adapter or protocol requirements differ from the current connection. Signal values may be unavailable or inaccurate.'**
+  String get profileMismatchWarning;
+
+  /// Protocols:
+  ///
+  /// In en, this message translates to:
+  /// **'Protocols: {values}'**
+  String profileProtocols(String values);
+
+  /// Adapter families:
+  ///
+  /// In en, this message translates to:
+  /// **'Adapter families: {values}'**
+  String profileAdapters(String values);
+
+  /// Vehicle hints:
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle hints: {values}'**
+  String profileVehicleHints(String values);
+
+  /// Supported by vehicle
+  ///
+  /// In en, this message translates to:
+  /// **'Supported by vehicle'**
+  String get profileSignalSupported;
+
+  /// Unsupported by vehicle
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported by vehicle'**
+  String get profileSignalUnsupported;
+
+  /// Manual
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get profileManualSignal;
+
+  /// Activate
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get profileActivate;
+
+  /// Save JSON
+  ///
+  /// In en, this message translates to:
+  /// **'Save JSON'**
+  String get profileSaveJson;
+
+  /// Copy JSON
+  ///
+  /// In en, this message translates to:
+  /// **'Copy JSON'**
+  String get profileCopyJson;
+
+  /// Profile JSON saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile JSON saved.'**
+  String get profileJsonSaved;
+
+  /// Profile JSON copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile JSON copied.'**
+  String get profileJsonCopied;
+
+  /// Vehicle profile imported.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profile imported.'**
+  String get profileImported;
+
+  /// Vehicle profile JSON
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profile JSON'**
+  String get profileJsonInput;
+
+  /// Delete vehicle profile?
+  ///
+  /// In en, this message translates to:
+  /// **'Delete vehicle profile?'**
+  String get profileDeleteTitle;
+
+  /// Delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? If it is active, the app will switch to the bundled profile.'**
+  String profileDeleteBody(String name);
+
+  /// The profile operation could not be completed.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile operation could not be completed.'**
+  String get profileOperationFailed;
+
+  /// A profile with this ID already exists.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile with this ID already exists.'**
+  String get profileDuplicate;
+
+  /// This ID belongs to the bundled profile.
+  ///
+  /// In en, this message translates to:
+  /// **'This ID belongs to the bundled profile.'**
+  String get profileBundledProtected;
+
+  /// The profile exceeds the 2 MiB limit.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile exceeds the 2 MiB limit.'**
+  String get profileTooLarge;
+
+  /// The profile exceeds the JSON nesting or node limit.
+  ///
+  /// In en, this message translates to:
+  /// **'The profile exceeds the JSON nesting or node limit.'**
+  String get profileTooComplex;
+
+  /// Enter a valid UTF-8 JSON profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid UTF-8 JSON profile.'**
+  String get profileInvalidJson;
+
+  /// Missing or invalid profile field at
+  ///
+  /// In en, this message translates to:
+  /// **'Missing or invalid profile field at {field}.'**
+  String profileInvalidField(String field);
+
+  /// Invalid or reserved ID at
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or reserved ID at {field}.'**
+  String profileInvalidId(String field);
+
+  /// Enter a valid profile version, such as 1.0.0.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid profile version, such as 1.0.0.'**
+  String get profileInvalidVersion;
+
+  /// Only read-only Mode 01 signal PIDs are allowed. Check
+  ///
+  /// In en, this message translates to:
+  /// **'Only read-only Mode 01 signal PIDs are allowed. Check {field}.'**
+  String profileInvalidRequest(String field);
+
+  /// Invalid signal unit at
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid signal unit at {field}.'**
+  String profileInvalidUnit(String field);
+
+  /// Invalid decoder or byte bounds at
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid decoder or byte bounds at {field}.'**
+  String profileInvalidDecoder(String field);
+
+  /// Invalid or overly complex arithmetic formula at
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid or overly complex arithmetic formula at {field}.'**
+  String profileInvalidFormula(String field);
+
+  /// Invalid numeric range at
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid numeric range at {field}.'**
+  String profileInvalidRange(String field);
+
+  /// Duplicate field or signal ID at
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate field or signal ID at {field}.'**
+  String profileDuplicateField(String field);
+
+  /// Count of stored or pending codes absent from the follow-up scan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 code cleared} other{{count} codes cleared}}'**
+  String diagnosticsAuditClearedCount(int count);
+
+  /// Heading for choosing which telemetry signals to record.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded signals'**
+  String get recordedSignals;
+
+  /// Chip label to record all available telemetry signals.
+  ///
+  /// In en, this message translates to:
+  /// **'All signals'**
+  String get allSignals;
+
+  /// Switch label to use Android 12+ wallpaper-derived accent color.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic Monet color'**
+  String get dynamicMonetColor;
+
+  /// Subtitle for dynamic Monet color switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Android 12+ system wallpaper accent colors when available'**
+  String get dynamicMonetColorDescription;
+
+  /// Heading for theme seed color preset swatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme color preset'**
+  String get themeColorPreset;
+
+  /// Unified progress bar widget name.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress bar'**
+  String get widgetProgressBar;
+
+  /// Orientation dropdown label for bar widgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar orientation'**
+  String get barOrientation;
+
+  /// Automatic bar orientation option.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (by size)'**
+  String get barOrientationAuto;
+
+  /// Horizontal bar orientation option.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal'**
+  String get barOrientationHorizontal;
+
+  /// Vertical bar orientation option.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical'**
+  String get barOrientationVertical;
+
+  /// Tooltip to toggle semi-transparent inspector sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle transparent preview'**
+  String get transparentOverlay;
+
+  /// Confirmation dialog title before restoring unsaved editor changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore saved dashboard?'**
+  String get confirmRestoreTitle;
+
+  /// Confirmation dialog message before restoring unsaved editor changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard all unsaved edits in this session and restore the last saved layout?'**
+  String get confirmRestoreBody;
+
+  /// Filter chip for all signal categories.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get signalCategoryAll;
+
+  /// Signal category for RPM, throttle, ignition timing.
+  ///
+  /// In en, this message translates to:
+  /// **'Powertrain'**
+  String get signalCategoryPowertrain;
+
+  /// Signal category for speed and engine load.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed & Load'**
+  String get signalCategorySpeedAndLoad;
+
+  /// Signal category for coolant, oil, intake temperatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal'**
+  String get signalCategoryThermal;
+
+  /// Signal category for MAP, MAF, fuel tank and trims.
+  ///
+  /// In en, this message translates to:
+  /// **'Intake & Fuel'**
+  String get signalCategoryIntakeAndFuel;
+
+  /// Signal category for battery and control module voltages.
+  ///
+  /// In en, this message translates to:
+  /// **'Electrical'**
+  String get signalCategoryElectrical;
+
+  /// Signal category for custom vehicle profile signals.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom / Vehicle'**
+  String get signalCategoryCustom;
+
+  /// Hint text for signal search box.
+  ///
+  /// In en, this message translates to:
+  /// **'Search signals by name, ID or unit'**
+  String get searchSignalsHint;
+
+  /// Title for single-signal picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Select signal'**
+  String get selectSignal;
+
+  /// Title for multi-signal picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add signals'**
+  String get addSignals;
+
+  /// Confirm button label with selected signal count.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String addSignalCount(int count);
+
+  /// Shown when search/category filters yield no signals.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching signals'**
+  String get noMatchingSignals;
+
+  /// Button label to add signals to the recording list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add signal'**
+  String get addSignalAction;
+
+  /// Summary badge of custom recorded signal count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedSignalsCount(int count);
+
+  /// Action label to open the recorded session line chart.
+  ///
+  /// In en, this message translates to:
+  /// **'View chart'**
+  String get viewChart;
+
+  /// AppBar title for recorded session line chart page.
+  ///
+  /// In en, this message translates to:
+  /// **'Drive chart'**
+  String get sessionChartTitle;
+
+  /// Tooltip for zooming in on the session chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get chartZoomIn;
+
+  /// Tooltip for zooming out on the session chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get chartZoomOut;
+
+  /// Tooltip for resetting session chart zoom and pan.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get chartResetZoom;
+
+  /// Hint shown on multi-signal overlay chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-signal normalized scale (0%–100%); select one signal for exact axis values'**
+  String get normalizedScaleHint;
+
+  /// Gesture instruction shown in session chart page.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch or drag to pan & zoom · Tap curve to inspect values'**
+  String get chartInspectHint;
+
+  /// Empty chart placeholder when no usable samples match.
+  ///
+  /// In en, this message translates to:
+  /// **'No numeric samples recorded for the selected signals'**
+  String get chartNoData;
 }
 
 class _AppLocalizationsDelegate

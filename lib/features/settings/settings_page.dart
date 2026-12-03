@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/localization/locale_controller.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/app/theme/app_theme.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -126,8 +128,79 @@ class SettingsPage extends ConsumerWidget {
                     }
                   },
                 ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(l10n.dynamicMonetColor),
+                  subtitle: Text(l10n.dynamicMonetColorDescription),
+                  value: preferences.useDynamicColor,
+                  onChanged: preferences.setUseDynamicColor,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.themeColorPreset,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: AppThemePreset.values
+                      .map((preset) {
+                        final selected =
+                            !preferences.useDynamicColor &&
+                            preferences.themePreset == preset;
+                        return InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            if (preferences.useDynamicColor) {
+                              preferences.setUseDynamicColor(false);
+                            }
+                            preferences.setThemePreset(preset);
+                          },
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: preset.seedColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: selected
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : Theme.of(context).colorScheme.outlineVariant,
+                                width: selected ? 2.5 : 1,
+                              ),
+                            ),
+                            child: selected
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 18,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                        );
+                      })
+                      .toList(growable: false),
+                ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            leading: const Icon(Icons.directions_car_filled_outlined),
+            title: Text(l10n.vehicleProfiles),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              context.push('/profiles');
+            },
           ),
         ),
         const SizedBox(height: 12),

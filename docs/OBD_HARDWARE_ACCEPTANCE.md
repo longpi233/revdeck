@@ -1,42 +1,54 @@
-# 真实 OBD 只读验收与下一阶段（2026-09-09）
+# Physical OBD adapter and vehicle acceptance
 
-> 当前未执行真机验收。自动化、Kotlin/APK 编译不能替代本表。车辆停稳、驻车且有人看管时操作；行驶中禁止配置。不要进行 CAN 控制或清故障码测试。
+**Status: pending for every physical adapter and vehicle combination.** Flutter fixtures, native JVM tests, and a debug APK build verify software behavior. Record results on each physical configuration before claiming compatibility.
 
-## A. 固定硬件记录
+Run the vehicle matrix while safely parked with the parking brake applied and the vehicle supervised. The matrix uses read-only commands. Guarded Mode `04` is implemented and has separate acceptance criteria below. Arbitrary CAN writes, custom headers (`ATSH`), and monitor mode (`ATMA`) are forbidden.
 
-每次记录：手机型号、Android/API、应用 commit 或工作区构建标识、适配器品牌/芯片标识/固件、SPP/TCP 类型、车辆年份/动力类型/支持协议。不把 VIN、蓝牙 MAC、位置写入共享报告。
+## A. Record the configuration
 
-## B. 验收矩阵（均待执行）
+Record the app build or commit, phone model, Android version/API, adapter model and firmware, transport, and vehicle model year/powertrain and detected vehicle protocol. For USB, include chip family, VID/PID, host/OTG and cabling, selected UART baud, and device USB speed or endpoint packet size where available. Omit VIN, Bluetooth MAC, and location from shared evidence.
 
-| 场景 | 必须观察到的结果 |
+For BLE, record the discovered service and characteristic UUIDs, negotiated MTU or 20-byte fallback, and whether writes used a GATT response.
+
+ELM settings to exercise are **Auto**, **ELM327 Standard**, **ELM327 Clone-Safe**, **OBDGate/Vgate**, and **STN/OBDLink**. `ATSP0` enables automatic vehicle protocol search. For fixed selection use the vehicle-appropriate `ATSP1`–`ATSP9`. Select the adapter’s UART baud separately for USB (38400, 115200, or 500000).
+
+## B. Transport acceptance matrix
+
+| Scenario | Pass condition | Status |
+|---|---|---|
+| Bluetooth Classic SPP | Lists bonded devices. Permission denied, Bluetooth off, or no paired adapter yields a clear outcome. With access and a powered ECU, receives real PID samples. | Pending |
+| BLE GATT documented profiles | Exercise FFF0, FFE0, ISSC/Microchip, and Nordic UART using an OBD adapter or serial fixture for each layout. Verify CCCD notifications, fragmented writes and replies, MTU fallback, and ELM handshake. Confirm an unrelated BLE device fails with `UNSUPPORTED_GATT_PROFILE`. [Profile UUIDs](TRANSPORT_DESIGN.md#bluetooth-le-gatt) | Pending |
+| BLE permission, scan, and lifecycle | Exercise Android 11 location permission, Android 12+ Nearby Devices permission, pre-33 and 33+ GATT calls, scan cancel, Bluetooth off, connect timeout, adapter power loss, and engine teardown. Confirm a cancelled attempt cannot affect the next connection. | Pending |
+| Android USB Serial with FTDI | Discovers chip, opens at the adapter’s baud, and exchanges complete ELM replies. For sufficiently large reads, capture full and short packets and verify the UART payload across 64-byte or 512-byte boundaries where supported. | Pending |
+| Android USB Serial with CP210x | Discovers chip and exchanges ELM replies at the adapter’s supported baud. Include a composite/interface-indexed device if available. | Pending |
+| Android USB Serial with CH340/CH341 | Confirm response stability at the available adapter rates. Use a serial fixture for 38400, 115200, and 500000 baud where a real adapter exposes only one rate. | Pending |
+| Android USB Serial with PL2303 | Confirm that the tested revision responds at its UART rate, including 500000 baud when supported. Record the revision. | Pending |
+| Android USB Serial with CDC-ACM | Confirms control/data interface selection, 8N1, and expected communication with DTR/RTS asserted. | Pending |
+| USB permission, timeout, and unplug | Exercise grant, deny, retry, prompt timeout, unplug during permission/open/read, and engine teardown. Unplugging a different USB device leaves the active session running. Include API 31–32 and API 33+ coverage. | Pending |
+| Wi-Fi TCP | Validates IPv4, IPv6 where supported, and port entry. Reaches the adapter on its Wi-Fi network, including an internet-free hotspot with cellular active. Invalid endpoints fail before opening. | Pending |
+| SPP ↔ BLE ↔ USB ↔ Wi-Fi switching and 20 reconnects | Old session bytes, events, cancellation, and disconnects do not affect the next connection. Confirm cleanup of sockets, GATT clients, and receivers, with no reader-thread growth. | Pending |
+
+Use **ELM327 Loopback** for software checks of framing, mode and capability handling, and diagnostics. Use **Simulator** for UI, telemetry, and recording checks without an adapter. Neither produces vehicle telemetry.
+
+## C. Vehicle and foreground acceptance matrix
+
+| Scenario | Pass condition |
 |---|---|
-| 未授权、永久拒绝、蓝牙关闭、未配对 | 有明确提示，不进入 ready；不崩溃、不强制开启蓝牙 |
-| 已配对 SPP + 车辆通电 | connecting → handshaking → 0100 有效回复 → ready；仪表收到真实 PID |
-| 只插适配器但 ECU 不响应 | 握手失败，不能仅因为 AT OK 显示 ready |
-| connect/ATZ/0100 期间取消 | 回到 disconnected；迟到连接关闭，没有数值复活 |
-| 连续断开重连 20 次 | 无卡住、无旧事件关闭新连接、无不断增长线程/socket |
-| 拔适配器/关闭蓝牙/离开范围 | ready 退出，最后正常数值全部失效；没有伪造正常趋势 |
-| Wi-Fi 输入合法/非法、热点无互联网、蜂窝同时启用 | 非法地址不连接；合法地址可达才就绪；不能错误走公网或自动改网络 |
-| NO DATA / 不支持 PID / 静默超时 | 区分数据缺失与会话失步；失步关闭且提示手动重试 |
-| 旋转、中文/英文切换、项目切换 | 不重复打开 socket、不打乱采样；返回连接页仍显示同一源 |
-| 息屏、切后台、进程被终止 | 记录实际行为；当前不保证后台连续采集，不把这个构建视为后台记录器 |
-| 连续前台采样 30 分钟 | 记录每 PID 延迟/有效率、掉线、UI 流畅度、功耗和温升；无无界队列 |
+| Adapter connected with ECU absent or ignition off | No ready state without a valid Mode 01 capability response. |
+| Auto and fixed protocols | Confirm banner, handshake, and detected protocol against the reference adapter or scan tool. Cover both a legacy ISO/KWP/J1850 vehicle when available and an ISO 15765 CAN vehicle. |
+| Mode 01 capability and polling | Confirm `0100` and each advertised bank through `01E0`. Compare enabled RPM, speed, temperature, and extended values against a reference. Verify unsupported readings remain unavailable and distinguish `ATRV` adapter supply from `0142` ECU voltage. |
+| Vehicle profiles | Import and activate a profile with one supported and one unsupported PID. Verify live changes without a reconnect, standard speed, and bundled fallback after deleting the active profile. |
+| Read-only DTCs while polling | Compare Mode 03 stored, Mode 07 pending, and Mode 0A permanent results against a reference scanner. Exercise no codes, unsupported modes, multi-ECU replies, and numbered CAN responses. Polling resumes after the scan. Capture mismatches without clearing codes. |
+| Cancel during connect, ATZ, probe, or scan | Returns to disconnected and does not publish late samples or DTC results. |
+| Drop transport or lose a prompt | Leaves ready, marks prior samples stale, and requires reconnect on lost framing. A prompt-terminated PID `NO DATA` leaves the connection available. |
+| Rotate, switch language, and navigate between app tabs | No duplicate open or split recording. Status and selected device stay coherent. |
+| Foreground recording, recovery, and export | Capture at least 30 minutes. Compare persisted counts and source/quality with summaries and CSV/JSON. Terminate a recording process and verify committed samples and empty-session recovery. Exercise storage failure and retry. Check SAF save, picker cancellation, provider I/O failures, UTF-8, large exports, and redaction of adapter names and raw responses. Record PID latency, availability, UI responsiveness, dropped samples, and power/temperature. |
+| Screen off, background, process termination | Record observed behavior for this configuration. Continuous background capture is outside the current release scope. |
 
-收集去标识化的串行命令/回复 fixture（包含时间差和是否收到 `>`），至少覆盖协议搜索、分包、NO DATA、掉线。当前没有一键诊断包导出，避免把临时调试日志上传到外部服务。
+Keep anonymized command/response transcripts with timing and prompt boundaries when diagnosing failures. Include profile, selected/detected protocol, and USB details where relevant.
 
-## C. 后续代码切片：记录闭环
+## D. Guarded clear acceptance — pending
 
-1. `RecordingController` 订阅唯一 telemetry source；用户明确开始/停止，写入 `DriveSession` 与来源/质量。
-2. 有界内存缓冲（建议上限 1000 样本，批次最多 100 或每秒 flush）；满队列不无限积压，报告丢弃/停止策略，禁止静默数据丢失。
-3. Drift 批量事务；flush、stop、dispose 和切换 source 串行收尾，磁盘不足/数据库错误可见；保留之前已提交数据。
-4. 记录页读取真实会话列表、时长、样本数，提供删除二次确认。明确区分 simulator 与真实采集。
-5. 补慢数据库、写入失败、最后一批 flush、重复停止、切语言不分裂 session、进程中断恢复测试。
-6. 记录稳定后再提供本地 CSV/JSON 导出（敏感字段提示），再添加 Mode03/07/0A 的只读诊断解析。多帧/多 ECU 要先扩协议模型，不复用当前简化 PID parser 凑数。
+Verify the two confirmations, driving lock, active recording, missing or moving standard speed, and connection changes with simulated or controlled bench fixtures. A permitted bench operation must produce an ECU `44` acknowledgment and a linked attempt and outcome in the local audit history. Compare the subsequent stored, pending, and permanent scan with the reference scanner. Track readiness and freeze-frame side effects separately. Physical Mode `04` acceptance remains pending.
 
-## D. 保持关闭的能力
-
-- DTC 清除：另需“清除不等于修复”、静止约束、二次确认和审计；当前只读白名单不允许 04。
-- USB/BLE：设备矩阵、协议特征和依赖许可证评估先于接线。
-- 后台采样：前台服务、通知权限、Android 版本限制与用户停止路径先于持续记录保证。
-- 高德监听：独立核实目标车机版的正式契约，不用内嵌地图代替。
-- CAN 写入：继续禁用，单独安全设计。
+Persistent background capture, external navigation integration, and CAN control remain outside this matrix.
