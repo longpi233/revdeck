@@ -11,6 +11,8 @@ class DriveSession with _$DriveSession {
     required DateTime startedAt,
     DateTime? endedAt,
     @Default(0) int sampleCount,
+    String? sourceLabel,
+    String? adapterName,
   }) = _DriveSession;
 
   factory DriveSession.fromJson(Map<String, dynamic> json) =>
@@ -33,10 +35,19 @@ class RecordingSnapshot {
 }
 
 abstract interface class RecordingRepository {
-  Future<DriveSession> startSession();
+  Future<DriveSession> startSession({
+    String sourceLabel = 'simulator',
+    String? adapterName,
+  });
   Future<void> appendSamples(String sessionId, List<TelemetrySample> samples);
   Future<void> endSession(String sessionId);
+  Future<void> recoverInterruptedSessions({String? activeSessionId});
   Future<List<DriveSession>> listSessions();
   Future<List<TelemetrySample>> listSamples(String sessionId);
   Future<void> deleteSession(String sessionId);
+  Future<void> deleteSessionsOlderThan(
+    Duration maxAge, {
+    String? activeSessionId,
+  });
+  Future<void> deleteSimulatorSessions({String? activeSessionId});
 }

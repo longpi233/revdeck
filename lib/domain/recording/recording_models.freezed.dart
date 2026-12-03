@@ -25,6 +25,8 @@ mixin _$DriveSession {
   DateTime get startedAt => throw _privateConstructorUsedError;
   DateTime? get endedAt => throw _privateConstructorUsedError;
   int get sampleCount => throw _privateConstructorUsedError;
+  String? get sourceLabel => throw _privateConstructorUsedError;
+  String? get adapterName => throw _privateConstructorUsedError;
 
   /// Serializes this DriveSession to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -48,6 +50,8 @@ abstract class $DriveSessionCopyWith<$Res> {
     DateTime startedAt,
     DateTime? endedAt,
     int sampleCount,
+    String? sourceLabel,
+    String? adapterName,
   });
 }
 
@@ -70,6 +74,8 @@ class _$DriveSessionCopyWithImpl<$Res, $Val extends DriveSession>
     Object? startedAt = null,
     Object? endedAt = freezed,
     Object? sampleCount = null,
+    Object? sourceLabel = freezed,
+    Object? adapterName = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -89,6 +95,14 @@ class _$DriveSessionCopyWithImpl<$Res, $Val extends DriveSession>
                 ? _value.sampleCount
                 : sampleCount // ignore: cast_nullable_to_non_nullable
                       as int,
+            sourceLabel: freezed == sourceLabel
+                ? _value.sourceLabel
+                : sourceLabel // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            adapterName: freezed == adapterName
+                ? _value.adapterName
+                : adapterName // ignore: cast_nullable_to_non_nullable
+                      as String?,
           )
           as $Val,
     );
@@ -109,6 +123,8 @@ abstract class _$$DriveSessionImplCopyWith<$Res>
     DateTime startedAt,
     DateTime? endedAt,
     int sampleCount,
+    String? sourceLabel,
+    String? adapterName,
   });
 }
 
@@ -130,6 +146,8 @@ class __$$DriveSessionImplCopyWithImpl<$Res>
     Object? startedAt = null,
     Object? endedAt = freezed,
     Object? sampleCount = null,
+    Object? sourceLabel = freezed,
+    Object? adapterName = freezed,
   }) {
     return _then(
       _$DriveSessionImpl(
@@ -149,6 +167,14 @@ class __$$DriveSessionImplCopyWithImpl<$Res>
             ? _value.sampleCount
             : sampleCount // ignore: cast_nullable_to_non_nullable
                   as int,
+        sourceLabel: freezed == sourceLabel
+            ? _value.sourceLabel
+            : sourceLabel // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        adapterName: freezed == adapterName
+            ? _value.adapterName
+            : adapterName // ignore: cast_nullable_to_non_nullable
+                  as String?,
       ),
     );
   }
@@ -162,6 +188,8 @@ class _$DriveSessionImpl implements _DriveSession {
     required this.startedAt,
     this.endedAt,
     this.sampleCount = 0,
+    this.sourceLabel,
+    this.adapterName,
   });
 
   factory _$DriveSessionImpl.fromJson(Map<String, dynamic> json) =>
@@ -176,10 +204,14 @@ class _$DriveSessionImpl implements _DriveSession {
   @override
   @JsonKey()
   final int sampleCount;
+  @override
+  final String? sourceLabel;
+  @override
+  final String? adapterName;
 
   @override
   String toString() {
-    return 'DriveSession(id: $id, startedAt: $startedAt, endedAt: $endedAt, sampleCount: $sampleCount)';
+    return 'DriveSession(id: $id, startedAt: $startedAt, endedAt: $endedAt, sampleCount: $sampleCount, sourceLabel: $sourceLabel, adapterName: $adapterName)';
   }
 
   @override
@@ -192,13 +224,24 @@ class _$DriveSessionImpl implements _DriveSession {
                 other.startedAt == startedAt) &&
             (identical(other.endedAt, endedAt) || other.endedAt == endedAt) &&
             (identical(other.sampleCount, sampleCount) ||
-                other.sampleCount == sampleCount));
+                other.sampleCount == sampleCount) &&
+            (identical(other.sourceLabel, sourceLabel) ||
+                other.sourceLabel == sourceLabel) &&
+            (identical(other.adapterName, adapterName) ||
+                other.adapterName == adapterName));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, id, startedAt, endedAt, sampleCount);
+  int get hashCode => Object.hash(
+    runtimeType,
+    id,
+    startedAt,
+    endedAt,
+    sampleCount,
+    sourceLabel,
+    adapterName,
+  );
 
   /// Create a copy of DriveSession
   /// with the given fields replaced by the non-null parameter values.
@@ -220,6 +263,8 @@ abstract class _DriveSession implements DriveSession {
     required final DateTime startedAt,
     final DateTime? endedAt,
     final int sampleCount,
+    final String? sourceLabel,
+    final String? adapterName,
   }) = _$DriveSessionImpl;
 
   factory _DriveSession.fromJson(Map<String, dynamic> json) =
@@ -233,6 +278,10 @@ abstract class _DriveSession implements DriveSession {
   DateTime? get endedAt;
   @override
   int get sampleCount;
+  @override
+  String? get sourceLabel;
+  @override
+  String? get adapterName;
 
   /// Create a copy of DriveSession
   /// with the given fields replaced by the non-null parameter values.

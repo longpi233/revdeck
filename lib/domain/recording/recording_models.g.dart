@@ -14,6 +14,8 @@ _$DriveSessionImpl _$$DriveSessionImplFromJson(Map<String, dynamic> json) =>
           ? null
           : DateTime.parse(json['endedAt'] as String),
       sampleCount: (json['sampleCount'] as num?)?.toInt() ?? 0,
+      sourceLabel: json['sourceLabel'] as String?,
+      adapterName: json['adapterName'] as String?,
     );
 
 Map<String, dynamic> _$$DriveSessionImplToJson(_$DriveSessionImpl instance) =>
@@ -22,4 +24,6 @@ Map<String, dynamic> _$$DriveSessionImplToJson(_$DriveSessionImpl instance) =>
       'startedAt': instance.startedAt.toIso8601String(),
       'endedAt': instance.endedAt?.toIso8601String(),
       'sampleCount': instance.sampleCount,
+      'sourceLabel': instance.sourceLabel,
+      'adapterName': instance.adapterName,
     };

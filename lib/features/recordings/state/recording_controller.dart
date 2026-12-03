@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:obd_dashboard/data/export/session_export_formatter.dart';
+import 'package:obd_dashboard/domain/obd/obd_telemetry_source.dart';
 import 'package:obd_dashboard/domain/recording/recording_models.dart';
+import 'package:obd_dashboard/domain/recording/recording_summary.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
 /// Coordinates drive-session recording, bounded batched SQLite persistence,
@@ -13,24 +15,40 @@ class RecordingController extends ChangeNotifier {
     this._source, {
     this.flushBatchSize = 18,
     this.flushInterval = const Duration(seconds: 2),
-  }) : _repositoryFactory = repositoryFactory;
+    this.maxBufferedSamples = 1000,
+  }) : _repositoryFactory = repositoryFactory,
+       _desiredSource = _source {
+    if (flushBatchSize <= 0) {
+      throw ArgumentError.value(flushBatchSize, 'flushBatchSize');
+    }
+    if (maxBufferedSamples <= 0) {
+      throw ArgumentError.value(maxBufferedSamples, 'maxBufferedSamples');
+    }
+  }
 
   final RecordingRepository Function() _repositoryFactory;
   RecordingRepository? _cachedRepository;
   RecordingRepository get _repository =>
       _cachedRepository ??= _repositoryFactory();
-  final TelemetrySource _source;
+  TelemetrySource _source;
+  TelemetrySource _desiredSource;
+  Future<bool>? _pendingStart;
+  Future<bool>? _activeStop;
   final int flushBatchSize;
   final Duration flushInterval;
+  final int maxBufferedSamples;
 
   final List<TelemetrySample> _buffer = <TelemetrySample>[];
   StreamSubscription<TelemetrySample>? _subscription;
   Timer? _flushTimer;
-  Future<void> _writeTail = Future<void>.value();
+  Future<void>? _activeFlush;
 
   List<DriveSession> _sessions = const <DriveSession>[];
   DriveSession? _activeSession;
+  Set<String> _selectedSignalIds = <String>{};
   int _liveSampleCount = 0;
+  int _droppedSampleCount = 0;
+  bool _lastFlushFailed = false;
   bool _isLoading = false;
   bool _isBusy = false;
   Object? _error;
@@ -38,11 +56,72 @@ class RecordingController extends ChangeNotifier {
 
   List<DriveSession> get sessions => List<DriveSession>.unmodifiable(_sessions);
   DriveSession? get activeSession => _activeSession;
+  Set<String> get selectedSignalIds =>
+      Set<String>.unmodifiable(_selectedSignalIds);
+  bool get recordAllSignals => _selectedSignalIds.isEmpty;
+  bool isSignalSelected(String signalId) =>
+      _selectedSignalIds.isEmpty || _selectedSignalIds.contains(signalId);
   bool get isRecording => _activeSession != null;
   bool get isLoading => _isLoading;
   bool get isBusy => _isBusy;
   Object? get error => _error;
   int get liveSampleCount => _liveSampleCount;
+  int get droppedSampleCount => _droppedSampleCount;
+  bool get hasWriteFailure => _lastFlushFailed || _droppedSampleCount > 0;
+
+  void selectAllSignals() {
+    if (_disposed || isRecording || _selectedSignalIds.isEmpty) return;
+    _selectedSignalIds = <String>{};
+    _notifySafely();
+  }
+
+  void setSelectedSignalIds(Set<String> signalIds) {
+    if (_disposed || isRecording) return;
+    _selectedSignalIds = Set<String>.from(signalIds);
+    _notifySafely();
+  }
+
+  void toggleSignalSelection(
+    String signalId,
+    Iterable<String> availableSignalIds,
+  ) {
+    if (_disposed || isRecording) return;
+    final available = availableSignalIds.toSet();
+    final next = _selectedSignalIds.isEmpty
+        ? Set<String>.from(available)
+        : Set<String>.from(_selectedSignalIds);
+    if (next.contains(signalId)) {
+      if (next.length <= 1) return;
+      next.remove(signalId);
+    } else {
+      next.add(signalId);
+    }
+    _selectedSignalIds =
+        available.isNotEmpty && next.containsAll(available) ? <String>{} : next;
+    _notifySafely();
+  }
+
+  /// Adds one or more signal IDs to the custom recording list.
+  void addRecordedSignals(Iterable<String> signalIds) {
+    if (_disposed || isRecording) return;
+    final next = Set<String>.from(_selectedSignalIds);
+    for (final id in signalIds) {
+      final trimmed = id.trim();
+      if (trimmed.isNotEmpty) next.add(trimmed);
+    }
+    if (next.length == _selectedSignalIds.length) return;
+    _selectedSignalIds = next;
+    _notifySafely();
+  }
+
+  /// Removes [signalId] from the custom recording list. If the list becomes
+  /// empty, recording reverts to capturing all available signals.
+  void removeRecordedSignal(String signalId) {
+    if (_disposed || isRecording || _selectedSignalIds.isEmpty) return;
+    final next = Set<String>.from(_selectedSignalIds)..remove(signalId);
+    _selectedSignalIds = next;
+    _notifySafely();
+  }
 
   RecordingSnapshot get snapshot => RecordingSnapshot(
     isRecording: isRecording,
@@ -60,10 +139,15 @@ class RecordingController extends ChangeNotifier {
     _isLoading = true;
     _notifySafely();
     try {
+      await _pendingStart;
+      if (_disposed) return;
+      await _repository.recoverInterruptedSessions(
+        activeSessionId: _activeSession?.id,
+      );
       final loaded = await _repository.listSessions();
       if (_disposed) return;
       _sessions = loaded;
-      _error = null;
+      if (!isRecording && !hasWriteFailure) _error = null;
     } on Object catch (error) {
       if (!_disposed) _error = error;
     } finally {
@@ -73,34 +157,79 @@ class RecordingController extends ChangeNotifier {
   }
 
   Future<bool> startRecording() async {
-    if (_disposed || _isBusy || isRecording) return false;
+    if (_disposed || _isBusy || _isLoading || isRecording) return false;
     _isBusy = true;
     _error = null;
+    final start = _pendingStart = Future<bool>.microtask(
+      _performStartRecording,
+    );
     _notifySafely();
     try {
-      final session = await _repository.startSession();
-      if (_disposed) {
-        await _repository.endSession(session.id);
-        return false;
-      }
-      _activeSession = session;
-      _liveSampleCount = 0;
-      _buffer.clear();
-      _subscription = _source.samples.listen(_enqueueSample);
-      _flushTimer = Timer.periodic(flushInterval, (_) => unawaited(flush()));
-      await _reloadSessionsQuietly();
-      return true;
-    } on Object catch (error) {
-      if (!_disposed) _error = error;
-      return false;
+      return await start;
     } finally {
+      _pendingStart = null;
       _isBusy = false;
       _notifySafely();
     }
   }
 
+  Future<bool> _performStartRecording() async {
+    try {
+      await _reloadSessionsQuietly();
+      if (_disposed) return false;
+      final source = _source;
+      final obd = source is ObdTelemetrySource ? source : null;
+      final adapter = obd?.adapterInfo;
+      final banner = adapter?.adapterBanner.trim();
+      final session = await _repository.startSession(
+        sourceLabel: (obd?.source ?? SignalSource.simulator).name,
+        adapterName: banner == null || banner.isEmpty
+            ? adapter?.detectedProtocol
+            : banner,
+      );
+      if (_disposed) {
+        await _repository.endSession(session.id);
+        return false;
+      }
+      if (!identical(source, _source)) {
+        // A replacement arrived while SQLite was creating the session.
+        await _repository.deleteSession(session.id);
+        return false;
+      }
+      _activeSession = session;
+      _sessions = [session, ..._sessions];
+      _liveSampleCount = 0;
+      _droppedSampleCount = 0;
+      _lastFlushFailed = false;
+      _buffer.clear();
+      _startCapture();
+      return true;
+    } on Object catch (error) {
+      if (!_disposed) _error = error;
+      return false;
+    }
+  }
+
+  void _startCapture() {
+    _subscription = _source.samples.listen(_enqueueSample);
+    _flushTimer = Timer.periodic(flushInterval, (_) => unawaited(flush()));
+  }
+
   void _enqueueSample(TelemetrySample sample) {
     if (_disposed || !isRecording) return;
+    if (_selectedSignalIds.isNotEmpty &&
+        !_selectedSignalIds.contains(sample.signalId)) {
+      return;
+    }
+    if (_buffer.length >= maxBufferedSamples) {
+      _droppedSampleCount++;
+      _error = StateError(
+        'Recording buffer limit reached ($maxBufferedSamples samples)',
+      );
+      unawaited(flush());
+      _notifySafely();
+      return;
+    }
     final sanitized = sample.value != null && !sample.value!.isFinite
         ? sample.copyWith(value: null)
         : sample;
@@ -113,61 +242,147 @@ class RecordingController extends ChangeNotifier {
     }
   }
 
-  Future<void> flush() async {
+  Future<void> flush() {
+    final active = _activeFlush;
+    if (active != null) return active;
     final sessionId = _activeSession?.id;
-    if (sessionId == null || _buffer.isEmpty) return;
-    final batch = List<TelemetrySample>.of(_buffer, growable: false);
-    _buffer.clear();
-    final operation = _writeTail.then((_) async {
-      try {
-        await _repository.appendSamples(sessionId, batch);
-        if (!_disposed) _error = null;
-      } on Object catch (error) {
-        if (!_disposed) _error = error;
-        rethrow;
-      }
-    });
-    _writeTail = operation.then<void>((_) {}, onError: (_, __) {});
-    try {
-      await operation;
-      await _reloadSessionsQuietly();
-    } on Object catch (_) {
-      // Exposed via controller.error.
+    if (_disposed || sessionId == null || _buffer.isEmpty) {
+      return Future.value();
     }
-    _notifySafely();
+    return _activeFlush = Future<void>.microtask(() => _flushBatch(sessionId))
+        .whenComplete(() {
+          _activeFlush = null;
+          _notifySafely();
+        });
   }
 
-  Future<bool> stopRecording() async {
-    if (_disposed || _isBusy || !isRecording) return false;
+  Future<void> _flushBatch(String sessionId) async {
+    if (_disposed) return;
+    final batch = List<TelemetrySample>.of(_buffer, growable: false);
+    try {
+      await _repository.appendSamples(sessionId, batch);
+      _buffer.removeRange(0, batch.length);
+      _lastFlushFailed = false;
+      if (!_disposed && _droppedSampleCount == 0 && _buffer.isEmpty) {
+        _error = null;
+      }
+      await _reloadSessionsQuietly();
+    } on Object catch (error) {
+      _lastFlushFailed = true;
+      if (!_disposed) _error = error;
+    }
+  }
+
+  Future<bool> stopRecording({bool discardOnFailure = false}) async {
+    if (_disposed || !isRecording) return false;
+    final inFlight = _activeStop;
+    if (inFlight != null) return inFlight;
+    if (_isBusy) return false;
+    final future = _performStopRecording(discardOnFailure: discardOnFailure);
+    _activeStop = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_activeStop, future)) _activeStop = null;
+    }
+  }
+
+  Future<bool> _performStopRecording({required bool discardOnFailure}) async {
     _isBusy = true;
     _notifySafely();
     final session = _activeSession!;
+    var endSessionFailed = false;
     try {
       _flushTimer?.cancel();
       _flushTimer = null;
       await _subscription?.cancel();
       _subscription = null;
+      await _activeFlush;
       await flush();
-      await _writeTail;
-      await _repository.endSession(session.id);
+      final flushFailed = _lastFlushFailed || _buffer.isNotEmpty;
+      if (flushFailed && _error == null) {
+        _error = StateError('Unpersisted recording samples remain');
+      }
+      if (flushFailed && !discardOnFailure) {
+        // Retain buffered samples and active session so the caller can retry
+        // flushing once storage recovers instead of silently losing data.
+        return false;
+      }
+      try {
+        await _repository.endSession(session.id);
+      } on Object catch (error) {
+        endSessionFailed = true;
+        if (!_disposed) _error = error;
+      }
+      if (endSessionFailed && !discardOnFailure) {
+        // Keep the session open in controller state so stopRecording can retry
+        // persisting endSession instead of stranding an unclosed DB session.
+        return false;
+      }
       if (_disposed) return false;
+      final hadDroppedSamples = _droppedSampleCount > 0;
       _activeSession = null;
       _liveSampleCount = 0;
+      _buffer.clear();
+      _source = _desiredSource;
       await _reloadSessionsQuietly();
-      return true;
+      return !flushFailed && !endSessionFailed && !hadDroppedSamples;
     } on Object catch (error) {
       if (!_disposed) _error = error;
       return false;
     } finally {
+      if (!_disposed && isRecording && _subscription == null) {
+        _startCapture();
+      }
       _isBusy = false;
       _notifySafely();
     }
   }
 
+  /// Safely stops any active recording before binding a replacement
+  /// [TelemetrySource], preventing source switches from dropping pending rows.
+  /// Always converges to the latest requested source even when rapid switches
+  /// overlap an in-flight stop.
+  Future<bool> updateSource(TelemetrySource nextSource) async {
+    if (_disposed) return false;
+    _desiredSource = nextSource;
+    if (!isRecording) {
+      if (!identical(_source, _desiredSource)) {
+        _source = _desiredSource;
+      }
+      return true;
+    }
+    final finalized = await stopRecording();
+    if (_disposed) return false;
+    if (!finalized && isRecording) {
+      return false;
+    }
+    _source = _desiredSource;
+    return true;
+  }
+
   Future<void> deleteSession(String sessionId) async {
     if (_disposed || _activeSession?.id == sessionId) return;
+    await _deleteSessions(() => _repository.deleteSession(sessionId));
+  }
+
+  Future<void> deleteSessionsOlderThan(Duration maxAge) => _deleteSessions(
+    () => _repository.deleteSessionsOlderThan(
+      maxAge,
+      activeSessionId: _activeSession?.id,
+    ),
+  );
+
+  Future<void> deleteSimulatorSessions() => _deleteSessions(
+    () => _repository.deleteSimulatorSessions(
+      activeSessionId: _activeSession?.id,
+    ),
+  );
+
+  Future<void> _deleteSessions(Future<void> Function() delete) async {
+    if (_disposed) return;
     try {
-      await _repository.deleteSession(sessionId);
+      await delete();
       await _reloadSessionsQuietly();
     } on Object catch (error) {
       if (!_disposed) _error = error;
@@ -175,14 +390,40 @@ class RecordingController extends ChangeNotifier {
     _notifySafely();
   }
 
-  Future<String> exportSessionCsv(DriveSession session) async {
+  Future<List<TelemetrySample>> listSamples(String sessionId) =>
+      _repository.listSamples(sessionId);
+
+  Future<DriveSessionSummary> summarizeSession(DriveSession session) async {
     final samples = await _repository.listSamples(session.id);
-    return SessionExportFormatter.toCsv(session, samples);
+    return DriveSessionSummary.fromSamples(
+      session,
+      samples,
+      asOf: _activeSession?.id == session.id ? DateTime.now() : null,
+    );
   }
 
-  Future<String> exportSessionJson(DriveSession session) async {
+  Future<String> exportSessionCsv(
+    DriveSession session, {
+    bool redactSensitive = true,
+  }) async {
     final samples = await _repository.listSamples(session.id);
-    return SessionExportFormatter.toJsonString(session, samples);
+    return SessionExportFormatter.toCsv(
+      session,
+      samples,
+      redactSensitive: redactSensitive,
+    );
+  }
+
+  Future<String> exportSessionJson(
+    DriveSession session, {
+    bool redactSensitive = true,
+  }) async {
+    final samples = await _repository.listSamples(session.id);
+    return SessionExportFormatter.toJsonString(
+      session.copyWith(sampleCount: samples.length),
+      samples,
+      redactSensitive: redactSensitive,
+    );
   }
 
   Future<void> _reloadSessionsQuietly() async {
