@@ -15,6 +15,7 @@ class GaugePainter extends CustomPainter {
     required this.redline,
     required this.semi,
     this.tickColor,
+    this.precision = 0,
     this.showTicks = true,
     this.needleStyle = 'center',
   });
@@ -28,6 +29,7 @@ class GaugePainter extends CustomPainter {
   final double? redline;
   final bool semi;
   final Color? tickColor;
+  final int precision;
   final bool showTicks;
   final String needleStyle;
 
@@ -54,26 +56,6 @@ class GaugePainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..color = trackColor;
     canvas.drawArc(rect, start, sweep, false, trackPaint);
-
-    // Subtle major tick marks when enabled and dial is large enough to read.
-    if (showTicks && radius >= 28) {
-      final tickPaint = Paint()
-        ..color = (tickColor ?? trackColor).withAlpha(160)
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round;
-      const majorTicks = 8;
-      final inner = radius - strokeWidth * 0.95;
-      final outer = radius - strokeWidth * 0.55;
-      for (var i = 0; i <= majorTicks; i++) {
-        final angle = start + sweep * (i / majorTicks);
-        final unit = Offset(math.cos(angle), math.sin(angle));
-        canvas.drawLine(
-          center + unit * inner,
-          center + unit * outer,
-          tickPaint,
-        );
-      }
-    }
 
     // Optional redline danger zone arc from redline -> max.
     if (redline != null) {
@@ -120,6 +102,60 @@ class GaugePainter extends CustomPainter {
         canvas.drawCircle(center, math.max(2.5, radius * 0.055), needlePaint);
       }
     }
+
+    // Crisp major & minor tick marks drawn inside the dial rim.
+    if (showTicks && radius >= 18) {
+      final baseColor = tickColor ?? const Color(0xFFB0BAC9);
+      final majorPaint = Paint()
+        ..color = baseColor.withAlpha(220)
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round;
+      final minorPaint = Paint()
+        ..color = baseColor.withAlpha(140)
+        ..strokeWidth = 1.0
+        ..strokeCap = StrokeCap.round;
+      final majorDivisions = semi ? 6 : 8;
+      final totalSubSteps = majorDivisions * 2;
+      final majorInner = radius - strokeWidth * 1.48;
+      final minorInner = radius - strokeWidth * 1.15;
+      final outer = radius - strokeWidth * 0.52;
+      for (var i = 0; i <= totalSubSteps; i++) {
+        final isMajor = i.isEven;
+        final angle = start + sweep * (i / totalSubSteps);
+        final unit = Offset(math.cos(angle), math.sin(angle));
+        canvas.drawLine(
+          center + unit * (isMajor ? majorInner : minorInner),
+          center + unit * outer,
+          isMajor ? majorPaint : minorPaint,
+        );
+      }
+      if (radius >= 54) {
+        final labelDist = radius - strokeWidth * 2.15;
+        final labelStyle = TextStyle(
+          color: baseColor.withAlpha(220),
+          fontSize: math.max(8.5, math.min(11.0, radius * 0.14)),
+          fontWeight: FontWeight.w600,
+        );
+        for (final entry in <(double, double)>[
+          (start, min),
+          (start + sweep, max),
+        ]) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: entry.$2.toStringAsFixed(precision.clamp(0, 1)),
+              style: labelStyle,
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final pos =
+              center + Offset(math.cos(entry.$1), math.sin(entry.$1)) * labelDist;
+          painter.paint(
+            canvas,
+            Offset(pos.dx - painter.width / 2, pos.dy - painter.height / 2),
+          );
+        }
+      }
+    }
   }
 
   @override
@@ -133,6 +169,7 @@ class GaugePainter extends CustomPainter {
         oldDelegate.redline != redline ||
         oldDelegate.semi != semi ||
         oldDelegate.tickColor != tickColor ||
+        oldDelegate.precision != precision ||
         oldDelegate.showTicks != showTicks ||
         oldDelegate.needleStyle != needleStyle;
   }

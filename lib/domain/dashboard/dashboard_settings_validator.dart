@@ -73,6 +73,16 @@ class DashboardSettingsValidator {
         errors.add('align');
       }
     }
+    final barOrientation = settings['barOrientation'];
+    if (barOrientation != null) {
+      if (barOrientation is! String) {
+        errors.add('text:barOrientation');
+      } else if (barOrientation != 'auto' &&
+          barOrientation != 'horizontal' &&
+          barOrientation != 'vertical') {
+        errors.add('barOrientation');
+      }
+    }
     final statusWarningAt = settings['statusWarningAt'];
     final statusCriticalAt = settings['statusCriticalAt'];
     if (statusWarningAt != null &&
@@ -99,7 +109,14 @@ class DashboardSettingsValidator {
           errors.add('slots/$slot');
           continue;
         }
-        for (final key in ['min', 'max']) {
+        for (final key in [
+          'min',
+          'max',
+          'warningAt',
+          'criticalAt',
+          'alertMin',
+          'alertMax',
+        ]) {
           final candidate = value[key];
           if (candidate != null && (candidate is! num || !candidate.isFinite)) {
             errors.add('finite:slots/$slot/$key');
@@ -114,12 +131,26 @@ class DashboardSettingsValidator {
             max <= min) {
           errors.add('range:slots/$slot');
         }
-        for (final key in ['showName', 'showValue', 'showUnit']) {
+        final alertMin = value['alertMin'];
+        final alertMax = value['alertMax'];
+        if (alertMin is num &&
+            alertMax is num &&
+            alertMin.isFinite &&
+            alertMax.isFinite &&
+            alertMin > alertMax) {
+          errors.add('alertRange:slots/$slot');
+        }
+        for (final key in [
+          'showName',
+          'showValue',
+          'showUnit',
+          'alertEnabled',
+        ]) {
           if (value.containsKey(key) && value[key] is! bool) {
             errors.add('boolean:slots/$slot/$key');
           }
         }
-        for (final key in ['binding', 'label', 'unit']) {
+        for (final key in ['binding', 'label', 'unit', 'accent']) {
           if (value.containsKey(key) && value[key] is! String) {
             errors.add('text:slots/$slot/$key');
           }

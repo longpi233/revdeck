@@ -8,6 +8,8 @@ import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
 import 'package:obd_dashboard/features/dashboard/canvas/dashboard_page_canvas.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_registry.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/widgets/status_widgets.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Pure, distraction-free full-screen driving runtime.
@@ -30,6 +32,7 @@ class _DashboardRuntimeScreenState
   bool _pageSyncPending = false;
   bool _showHud = false;
   Timer? _hudTimer;
+  DateTime? _lastBackPressedAt;
 
   @override
   void initState() {
@@ -117,39 +120,68 @@ class _DashboardRuntimeScreenState
                     ? l10n.stopRecording
                     : l10n.startRecording,
               ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                if (recording.isRecording) {
-                  unawaited(recording.stopRecording());
-                } else {
-                  unawaited(recording.startRecording());
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.dashboard_outlined),
-              title: Text(l10n.dashboardProjects),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.go('/dashboard');
-              },
+              onTap: recording.isBusy
+                  ? null
+                  : () async {
+                      Navigator.of(sheetContext).pop();
+                      final saved = await (recording.isRecording
+                          ? recording.stopRecording()
+                          : recording.startRecording());
+                      if (!saved && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              AppLocalizations.of(
+                                context,
+                              ).recordingOperationFailed,
+                            ),
+                          ),
+                        );
+                      }
+                    },
             ),
             ListTile(
               leading: const Icon(Icons.close_fullscreen),
               title: Text(l10n.exitDashboard),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/dashboard');
-                }
+                _exitRuntime();
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  void _exitRuntime() {
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/dashboard');
+    }
+  }
+
+  void _handleSystemBack() {
+    final now = DateTime.now();
+    final last = _lastBackPressedAt;
+    if (last != null && now.difference(last) <= const Duration(seconds: 2)) {
+      _lastBackPressedAt = null;
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      _exitRuntime();
+      return;
+    }
+    _lastBackPressedAt = now;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.pressBackAgainToExit),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   void _syncPageController(DashboardPreset preset) {
@@ -224,44 +256,53 @@ class _DashboardRuntimeScreenState
     final pageIndex =
         pages.indexWhere((page) => page.id == preset.activePageId) + 1;
 
-    return Scaffold(
-      backgroundColor: DashboardWidgetCatalog.parseHexColor(
-        preset.theme.background,
-        Theme.of(context).colorScheme.surface,
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          PageView.builder(
-            controller: _pageController,
-            itemCount: pages.length,
-            onPageChanged: (index) {
-              if (_pageSyncPending) return;
-              library.setActivePage(pages[index].id);
-            },
-            itemBuilder: (context, index) => DashboardPageCanvas(
-              key: ValueKey<String>(pages[index].id),
-              page: pages[index],
-              policy: preset.grid,
-              telemetry: telemetry,
-              recording: recording.snapshot,
-              l10n: l10n,
-              onBackgroundTap: _showTransientHud,
-              onBackgroundLongPress: _openRuntimeMenu,
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleSystemBack();
+      },
+      child: Scaffold(
+        backgroundColor: DashboardWidgetCatalog.parseHexColor(
+          preset.theme.background,
+          Theme.of(context).colorScheme.surface,
+        ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            PageView.builder(
+              controller: _pageController,
+              itemCount: pages.length,
+              onPageChanged: (index) {
+                if (_pageSyncPending) return;
+                library.setActivePage(pages[index].id);
+              },
+              itemBuilder: (context, index) => DashboardPageCanvas(
+                key: ValueKey<String>(pages[index].id),
+                page: pages[index],
+                policy: preset.grid,
+                telemetry: telemetry,
+                registry: const DashboardWidgetRegistry(
+                  customBuilders: {'dtc_summary': buildLiveDtcSummary},
+                ),
+                recording: recording.snapshot,
+                l10n: l10n,
+                onBackgroundTap: _showTransientHud,
+                onBackgroundLongPress: _openRuntimeMenu,
+              ),
             ),
-          ),
-          if (_showHud)
-            _RuntimeHud(
-              preset: preset,
-              pageIndex: pageIndex,
-              pageCount: pages.length,
-              connectionReady: connection.isReady,
-              isRecording: recording.isRecording,
-              drivingModeLocked: prefs.drivingModeLocked,
-              onEdit: _openEditor,
-              onMenu: _openRuntimeMenu,
-            ),
-        ],
+            if (_showHud)
+              _RuntimeHud(
+                preset: preset,
+                pageIndex: pageIndex,
+                pageCount: pages.length,
+                connectionReady: connection.isReady,
+                isRecording: recording.isRecording,
+                drivingModeLocked: prefs.drivingModeLocked,
+                onEdit: _openEditor,
+                onMenu: _openRuntimeMenu,
+              ),
+          ],
+        ),
       ),
     );
   }

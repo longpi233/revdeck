@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
 import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_context.dart';
 import 'package:obd_dashboard/features/dashboard/rendering/widget_surface.dart';
+import 'package:obd_dashboard/features/diagnostics/diagnostics_labels.dart';
+import 'package:obd_dashboard/features/diagnostics/state/diagnostics_controller.dart';
 
 class StatusBadgeWidget extends StatelessWidget {
   const StatusBadgeWidget({required this.contextData, super.key});
@@ -221,16 +225,36 @@ class TripSummaryWidget extends StatelessWidget {
   }
 }
 
+Widget buildLiveDtcSummary(BuildContext context, DashboardWidgetContext data) {
+  return Consumer(
+    builder: (context, ref, _) {
+      final (status, count) = ref.watch(
+        diagnosticsControllerProvider.select(
+          (controller) => (controller.status, controller.records.length),
+        ),
+      );
+      return DtcSummaryWidget(contextData: data, status: status, count: count);
+    },
+  );
+}
+
 class DtcSummaryWidget extends StatelessWidget {
-  const DtcSummaryWidget({required this.contextData, super.key});
+  const DtcSummaryWidget({
+    required this.contextData,
+    this.status = DiagnosticsReadStatus.idle,
+    this.count = 0,
+    super.key,
+  });
 
   final DashboardWidgetContext contextData;
+  final DiagnosticsReadStatus status;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final title = contextData.labelFor(fallback: contextData.l10n.diagnostics);
-    final body = contextData.l10n.readOnlySimulator;
+    final body = diagnosticsStatusText(contextData.l10n, status, count);
 
     return DashboardWidgetSurface(
       semanticLabel: '$title, $body',

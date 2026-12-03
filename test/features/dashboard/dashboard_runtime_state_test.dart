@@ -3,14 +3,66 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/data/simulator/simulator_telemetry_source.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_repository.dart';
+import 'package:obd_dashboard/features/dashboard/presentation/dashboard_runtime_page.dart';
 import 'package:obd_dashboard/features/dashboard_editor/dashboard_editor_page.dart';
 import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
+import 'package:obd_dashboard/features/recordings/state/recording_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
+class _FailingStop extends RecordingController {
+  _FailingStop(SimulatorTelemetrySource source)
+    : super(() => throw StateError('Storage unavailable'), source);
+
+  @override
+  bool get isRecording => true;
+
+  @override
+  Future<bool> stopRecording({bool discardOnFailure = false}) async => false;
+}
+
 void main() {
+  testWidgets('runtime menu reports a failed recording stop', (tester) async {
+    final preset = DashboardPreset.blank(id: 'blank', name: 'Blank');
+    final repo = MemoryRepo(
+      DashboardPresetLibrary(presets: [preset], activePresetId: preset.id),
+    );
+    final simulator = SimulatorTelemetrySource();
+    final container = ProviderContainer(
+      overrides: [
+        dashboardPresetRepositoryProvider.overrideWithValue(repo),
+        recordingControllerProvider.overrideWith(
+          (_) => _FailingStop(simulator),
+        ),
+      ],
+    );
+    addTearDown(simulator.dispose);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DashboardRuntimeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPressAt(tester.getCenter(find.byType(PageView)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop recording'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not finish recording. See Recordings for details.'),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'delete and undo synchronize the visible page with activePageId',
     (tester) async {
@@ -232,6 +284,72 @@ void main() {
     expect(find.text('Projects'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'runtime menu deduplicates exit actions and requires double back to exit',
+    (tester) async {
+      final base = DashboardPreset.demo();
+      final container = ProviderContainer(
+        overrides: [
+          dashboardPresetRepositoryProvider.overrideWithValue(
+            MemoryRepo(
+              DashboardPresetLibrary(presets: [base], activePresetId: base.id),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/dashboard',
+            builder: (_, _) => const Scaffold(body: Text('Projects')),
+            routes: [
+              GoRoute(
+                path: 'runtime',
+                builder: (_, _) => const DashboardRuntimeScreen(),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go('/dashboard/runtime');
+      await tester.pumpAndSettle();
+
+      // Long-press empty area -> single Exit dashboard tile, no duplicate Dashboard projects tile.
+      await tester.longPressAt(const Offset(400, 560));
+      await tester.pumpAndSettle();
+      expect(find.text('Exit dashboard'), findsOneWidget);
+      expect(find.text('Dashboard projects'), findsNothing);
+      await tester.tapAt(const Offset(400, 10));
+      await tester.pumpAndSettle();
+
+      // First system back shows toast/snackbar and stays in runtime.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(DashboardRuntimeScreen), findsOneWidget);
+      expect(find.text('Press back again to exit dashboard'), findsOneWidget);
+
+      // Second system back within 2 seconds exits to projects.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Projects'), findsOneWidget);
+    },
+  );
 }
 
 Future<DashboardEditorController> mountEditor(WidgetTester tester) async {

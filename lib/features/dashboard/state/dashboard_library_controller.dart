@@ -42,6 +42,8 @@ class DashboardLibraryController extends ChangeNotifier {
   Future<void> _persistTail = Future<void>.value();
   bool _disposed = false;
   int _pendingWrites = 0;
+  int _pendingEditorWrites = 0;
+  List<void Function()>? _changesDuringEditorWrite;
 
   List<DashboardPreset> get projects =>
       List<DashboardPreset>.unmodifiable(_projects);
@@ -109,7 +111,7 @@ class DashboardLibraryController extends ChangeNotifier {
         projectId == _activeProjectId) {
       return;
     }
-    _activeProjectId = projectId;
+    _changeLibrary(() => _activeProjectId = projectId);
     _notifySafely();
     _schedulePersist();
   }
@@ -133,8 +135,7 @@ class DashboardLibraryController extends ChangeNotifier {
         name: trimmed,
       ),
     };
-    _projects = <DashboardPreset>[..._projects, project];
-    _activeProjectId = id;
+    _addAndSelect(project);
     _notifySafely();
     _schedulePersist();
     return id;
@@ -152,8 +153,7 @@ class DashboardLibraryController extends ChangeNotifier {
           : '${source.name} (Copy)',
       source: 'user',
     );
-    _projects = <DashboardPreset>[..._projects, copy];
-    _activeProjectId = id;
+    _addAndSelect(copy);
     _notifySafely();
     _schedulePersist();
     return id;
@@ -163,13 +163,12 @@ class DashboardLibraryController extends ChangeNotifier {
     _requireReady();
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    _projects = _projects
-        .map(
-          (project) => project.id == projectId
-              ? project.copyWith(name: trimmed, source: 'user')
-              : project,
-        )
-        .toList(growable: false);
+    _changeLibrary(() {
+      final project = findProject(projectId);
+      if (project != null) {
+        _replaceProject(project.copyWith(name: trimmed, source: 'user'));
+      }
+    });
     _notifySafely();
     _schedulePersist();
   }
@@ -177,21 +176,24 @@ class DashboardLibraryController extends ChangeNotifier {
   void deleteProject(String projectId) {
     _requireReady();
     if (!_projects.any((project) => project.id == projectId)) return;
-    final remaining = _projects
-        .where((project) => project.id != projectId)
-        .toList(growable: true);
-    if (remaining.isEmpty) {
-      remaining.add(
-        DashboardPreset.blank(
-          id: 'dashboard-${DateTime.now().microsecondsSinceEpoch}',
-          name: 'Dashboard 1',
-        ),
-      );
-    }
-    _projects = remaining;
-    if (!_projects.any((project) => project.id == _activeProjectId)) {
-      _activeProjectId = _projects.first.id;
-    }
+    DashboardPreset? fallback;
+    _changeLibrary(() {
+      final remaining = _projects
+          .where((project) => project.id != projectId)
+          .toList();
+      if (remaining.isEmpty) {
+        remaining.add(
+          fallback ??= DashboardPreset.blank(
+            id: 'dashboard-${DateTime.now().microsecondsSinceEpoch}',
+            name: 'Dashboard 1',
+          ),
+        );
+      }
+      _projects = remaining;
+      if (findProject(_activeProjectId) == null) {
+        _activeProjectId = _projects.first.id;
+      }
+    });
     _notifySafely();
     _schedulePersist();
   }
@@ -204,7 +206,14 @@ class DashboardLibraryController extends ChangeNotifier {
         pageId == current.activePageId) {
       return;
     }
-    _replaceProject(current.copyWithPages(current.pages, activePageId: pageId));
+    _changeLibrary(() {
+      final project = findProject(current.id);
+      if (project != null && project.pages.any((page) => page.id == pageId)) {
+        _replaceProject(
+          project.copyWithPages(project.pages, activePageId: pageId),
+        );
+      }
+    });
     _notifySafely();
     _schedulePersist();
   }
@@ -222,7 +231,26 @@ class DashboardLibraryController extends ChangeNotifier {
       return false;
     }
     if (!result.changed) return false;
-    _replaceProject(result.preset);
+    final replayCommand = switch (command) {
+      AddPageCommand() => AddPageCommand(
+        pageId: result.preset.activePageId,
+        name: result.preset.activePage.name,
+      ),
+      DuplicatePageCommand() => DuplicatePageCommand(
+        pageId: command.pageId,
+        newPageId: result.preset.activePageId,
+        newName: result.preset.activePage.name,
+      ),
+      _ => command,
+    };
+    _changeLibrary(() {
+      final project = findProject(projectId);
+      if (project == null) return;
+      final rebased = identical(project, target)
+          ? result
+          : _reducer.apply(project, replayCommand);
+      if (rebased.isValid && rebased.changed) _replaceProject(rebased.preset);
+    });
     _error = null;
     _notifySafely();
     _schedulePersist();
@@ -231,6 +259,9 @@ class DashboardLibraryController extends ChangeNotifier {
 
   /// Commits a validated edited [DashboardPreset] snapshot from an isolated
   /// [DashboardEditorController] session into the library and persists it.
+  ///
+  /// The in-memory library is updated only after persistence succeeds so a
+  /// failed save can never leak an unaccepted draft into subsequent auto-saves.
   Future<bool> commitEditedPreset(DashboardPreset edited) async {
     _requireReady();
     final snapshot = edited.deepClone();
@@ -241,15 +272,64 @@ class DashboardLibraryController extends ChangeNotifier {
       return false;
     }
     final normalized = _normalizeLegacyFlags(snapshot.copyWith(source: 'user'));
-    if (_projects.any((project) => project.id == normalized.id)) {
-      _replaceProject(normalized);
-    } else {
-      _projects = <DashboardPreset>[..._projects, normalized];
-      _activeProjectId = normalized.id;
-    }
+    final original = findProject(normalized.id);
+    _pendingWrites++;
+    _pendingEditorWrites++;
+    final operation = _persistTail.then<void>((_) async {
+      final laterChanges = <void Function()>[];
+      try {
+        final current = findProject(normalized.id);
+        if (original != null && current == null) {
+          throw StateError('The edited dashboard was deleted');
+        }
+        // Keep a newer project title or runtime selection made while waiting
+        // behind an older save.
+        var saved = normalized;
+        if (current != null && original != null) {
+          if (original.name != current.name) {
+            saved = saved.copyWith(name: current.name);
+          }
+          if (original.activePageId != current.activePageId &&
+              saved.pages.any((page) => page.id == current.activePageId)) {
+            saved = saved.copyWithPages(
+              saved.pages,
+              activePageId: current.activePageId,
+            );
+          }
+        }
+        final nextProjects = current != null
+            ? _projects
+                  .map((project) => project.id == saved.id ? saved : project)
+                  .toList(growable: false)
+            : <DashboardPreset>[..._projects, saved];
+        final nextActiveId = current != null ? _activeProjectId : saved.id;
+        final librarySnapshot = DashboardPresetLibrary(
+          presets: nextProjects,
+          activePresetId: nextActiveId,
+        ).deepClone();
+        _changesDuringEditorWrite = laterChanges;
+        await _repository.saveLibrary(librarySnapshot);
+        if (_disposed && laterChanges.isEmpty) return;
+        _projects = nextProjects;
+        _activeProjectId = nextActiveId;
+        for (final change in laterChanges) {
+          change();
+        }
+        if (!_disposed) _error = null;
+      } on Object catch (error) {
+        if (!_disposed) _error = error;
+        rethrow;
+      } finally {
+        _changesDuringEditorWrite = null;
+        _pendingEditorWrites--;
+        _pendingWrites--;
+        _notifySafely();
+      }
+    });
+    _persistTail = operation.then<void>((_) {}, onError: (_, __) {});
     _notifySafely();
     try {
-      await _persistLibrary();
+      await operation;
       return true;
     } on Object catch (_) {
       return false; // Error stored on controller for retry UX.
@@ -277,8 +357,7 @@ class DashboardLibraryController extends ChangeNotifier {
         );
       }
       imported = _normalizeLegacyFlags(imported.copyWith(source: 'imported'));
-      _projects = <DashboardPreset>[..._projects, imported];
-      _activeProjectId = imported.id;
+      _addAndSelect(imported);
       _error = null;
       _notifySafely();
       _schedulePersist();
@@ -306,28 +385,35 @@ class DashboardLibraryController extends ChangeNotifier {
         .toList(growable: false);
   }
 
+  void _changeLibrary(void Function() change) {
+    change();
+    _changesDuringEditorWrite?.add(change);
+  }
+
+  void _addAndSelect(DashboardPreset project) {
+    _changeLibrary(() {
+      _projects = [..._projects, project];
+      _activeProjectId = project.id;
+    });
+  }
+
   void _schedulePersist() {
     unawaited(_persistLibrary().then<void>((_) {}, onError: (_, __) {}));
   }
 
   Future<void> _persistLibrary() async {
     _requireReady();
-    late final DashboardPresetLibrary snapshot;
-    try {
-      snapshot = DashboardPresetLibrary(
-        presets: _projects,
-        activePresetId: _activeProjectId,
-      ).deepClone();
-    } on Object catch (error) {
-      if (!_disposed) _error = error;
-      _notifySafely();
-      rethrow;
-    }
+    // An autosave queued behind an editor write needs the accepted draft and
+    // any library mutations that occurred while that write was in flight.
+    DashboardPresetLibrary capture() => DashboardPresetLibrary(
+      presets: _projects,
+      activePresetId: _activeProjectId,
+    ).deepClone();
+    final snapshot = _pendingEditorWrites == 0 ? capture() : null;
     _pendingWrites++;
-    _notifySafely();
     final operation = _persistTail.then<void>((_) async {
       try {
-        await _repository.saveLibrary(snapshot);
+        await _repository.saveLibrary(snapshot ?? capture());
         if (!_disposed) _error = null;
       } on Object catch (error) {
         if (!_disposed) _error = error;
@@ -338,6 +424,7 @@ class DashboardLibraryController extends ChangeNotifier {
       }
     });
     _persistTail = operation.then<void>((_) {}, onError: (_, __) {});
+    _notifySafely();
     await operation;
   }
 

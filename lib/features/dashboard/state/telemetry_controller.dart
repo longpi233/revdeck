@@ -16,7 +16,7 @@ class TelemetryController extends ChangeNotifier {
 
   static const int maxHistoryPoints = 64;
 
-  final TelemetrySource _source;
+  TelemetrySource _source;
   final Map<String, TelemetrySample> _latest = <String, TelemetrySample>{};
   final Map<String, List<double>> _history = <String, List<double>>{};
   final Map<String, ValueNotifier<TelemetrySample?>> _sampleNotifiers =
@@ -24,10 +24,30 @@ class TelemetryController extends ChangeNotifier {
   final Map<String, ValueNotifier<List<double>>> _historyNotifiers =
       <String, ValueNotifier<List<double>>>{};
 
-  late final StreamSubscription<TelemetrySample> _subscription;
+  StreamSubscription<TelemetrySample>? _subscription;
   Timer? _coalesceTimer;
   DateTime? _lastUpdated;
   bool _disposed = false;
+
+  /// Rebinds the controller to a new [TelemetrySource] (e.g. when switching
+  /// between simulator, Bluetooth SPP, and Wi-Fi TCP) without disposing active
+  /// per-signal [ValueListenable] channels held by dashboard widgets.
+  void updateSource(TelemetrySource nextSource) {
+    if (_disposed || identical(_source, nextSource)) return;
+    _subscription?.cancel();
+    _source = nextSource;
+    _latest.clear();
+    _history.clear();
+    _lastUpdated = null;
+    for (final notifier in _sampleNotifiers.values) {
+      notifier.value = null;
+    }
+    for (final notifier in _historyNotifiers.values) {
+      notifier.value = const <double>[];
+    }
+    _subscription = _source.samples.listen(_onSample);
+    _scheduleNotify();
+  }
 
   TelemetrySnapshot get snapshot =>
       TelemetrySnapshot(Map<String, TelemetrySample>.unmodifiable(_latest));
@@ -35,6 +55,13 @@ class TelemetryController extends ChangeNotifier {
   DateTime? get lastUpdated => _lastUpdated;
 
   TelemetrySample? latestFor(String signalId) => _latest[signalId];
+
+  double? get vehicleSpeedKmh {
+    final sample = latestFor('vehicle_speed');
+    return sample != null && sample.isUsable && sample.unit == 'km/h'
+        ? sample.value
+        : null;
+  }
 
   List<double> history(String signalId) =>
       List<double>.unmodifiable(_history[signalId] ?? const <double>[]);
@@ -90,7 +117,8 @@ class TelemetryController extends ChangeNotifier {
     _disposed = true;
     _coalesceTimer?.cancel();
     _coalesceTimer = null;
-    _subscription.cancel();
+    _subscription?.cancel();
+    _subscription = null;
     for (final notifier in _sampleNotifiers.values) {
       notifier.dispose();
     }

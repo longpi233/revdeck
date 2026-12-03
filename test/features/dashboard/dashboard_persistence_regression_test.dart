@@ -2,12 +2,59 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_editor_reducer.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_repository.dart';
 import 'package:obd_dashboard/features/dashboard/state/dashboard_library_controller.dart';
 import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
 
 void main() {
+  test(
+    'autosave keeps the accepted edit and concurrent library changes',
+    () async {
+      final repo = ControlledRepository();
+      final library = DashboardLibraryController(repo);
+      addTearDown(library.dispose);
+      await tick();
+      final original = library.activePreset;
+      final edit = const DashboardEditorReducer().apply(
+        original,
+        const AddItemCommand(type: 'numeric_value', itemId: 'edited-gauge'),
+      );
+      final save = library.commitEditedPreset(edit.preset);
+      await tick();
+
+      library.renameProject(original.id, 'Renamed during save');
+      library.applyProjectCommand(
+        original.id,
+        const AddPageCommand(name: 'New page'),
+      );
+      final pageId = library.activePage.id;
+      final other = library.createProject('Second project');
+      repo.pending.first.complete();
+      expect(await save, isTrue);
+      while (library.isSaving) {
+        await tick();
+        repo.pending.firstWhere((write) => !write.isCompleted).complete();
+        await tick();
+      }
+      final reloaded = DashboardLibraryController(
+        ControlledRepository(load: Future.value(repo.writes.last)),
+      );
+      addTearDown(reloaded.dispose);
+      await tick();
+      final project = reloaded.findProject(original.id)!;
+      expect(project.name, 'Renamed during save');
+      expect(project.activePageId, pageId);
+      expect(
+        project.pages.first.items.map((item) => item.id),
+        contains('edited-gauge'),
+      );
+      expect(reloaded.activeProjectId, other);
+      expect(library.activeProjectId, other);
+    },
+  );
+
   test(
     'serializes writes and captures each snapshot before enqueueing',
     () async {
@@ -154,6 +201,58 @@ void main() {
       controller.dispose();
       repo.pending.single.complete();
       await tick();
+    },
+  );
+
+  test(
+    'failed commitEditedPreset does not pollute library or subsequent auto-saves',
+    () async {
+      final repo = ControlledRepository();
+      final library = DashboardLibraryController(repo);
+      addTearDown(library.dispose);
+      await tick();
+
+      final setupEditor = DashboardEditorController(
+        initialPreset: library.activePreset,
+        onPersist: library.commitEditedPreset,
+      );
+      addTearDown(setupEditor.dispose);
+      setupEditor.dispatch(const AddPageCommand(name: 'Second'));
+      final pageIds = setupEditor.pages.map((p) => p.id).toList();
+      final initialSave = setupEditor.save();
+      await tick();
+      repo.pending.last.complete();
+      expect(await initialSave, isTrue);
+
+      final editedPageId = library.activePreset.activePageId;
+      final committedItemCount = library.activePreset.activePage.items.length;
+      final draftEditor = DashboardEditorController(
+        initialPreset: library.activePreset,
+        onPersist: library.commitEditedPreset,
+      );
+      addTearDown(draftEditor.dispose);
+      draftEditor.dispatch(const AddItemCommand(type: 'numeric_value'));
+      final failedSave = draftEditor.save();
+      await tick();
+      repo.pending.last.completeError(StateError('disk full'));
+      expect(await failedSave, isFalse);
+      expect(library.error, isA<StateError>());
+      expect(
+        library.activePreset.activePage.items,
+        hasLength(committedItemCount),
+      );
+
+      final otherPageId = pageIds.firstWhere((id) => id != editedPageId);
+      library.setActivePage(otherPageId);
+      await tick();
+      repo.pending.last.complete();
+      await tick();
+      final lastWritten = repo.writes.last.activePreset;
+      expect(lastWritten.activePageId, otherPageId);
+      expect(
+        lastWritten.pages.firstWhere((page) => page.id == editedPageId).items,
+        hasLength(committedItemCount),
+      );
     },
   );
 }

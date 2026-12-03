@@ -45,7 +45,8 @@ class GaugeWidget extends StatelessWidget {
               warningColor: theme.colorScheme.error,
               redline: contextData.settingDoubleOrNull('redline'),
               semi: semi,
-              tickColor: theme.colorScheme.outlineVariant,
+              tickColor: theme.colorScheme.onSurfaceVariant,
+              precision: precision,
               showTicks: contextData.settingBool('showTicks'),
               needleStyle:
                   contextData.item.settings['needleStyle'] as String? ??
@@ -66,7 +67,9 @@ class GaugeWidget extends StatelessWidget {
                       contextData.labelFor(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   if (contextData.showValue)
                     Flexible(
@@ -87,7 +90,12 @@ class GaugeWidget extends StatelessWidget {
                       ),
                     ),
                   if (contextData.showUnit && unit.isNotEmpty && !compact)
-                    Text(unit, style: theme.textTheme.bodySmall),
+                    Text(
+                      unit,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               );
             },

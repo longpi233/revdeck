@@ -41,20 +41,24 @@ class DashboardWidgetSurface extends StatelessWidget {
         final showStatusIndicator =
             shortest >= 40 && (alerting || qualityLabel != null);
 
+        final isDark = theme.brightness == Brightness.dark;
+        final tintedBase = Color.alphaBlend(
+          theme.colorScheme.primary.withAlpha(isDark ? 28 : 14),
+          theme.colorScheme.surfaceContainerHigh,
+        ).withAlpha(228);
+
         return AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color:
-                color ??
-                theme.colorScheme.surfaceContainerHighest.withAlpha(220),
+            color: color ?? tintedBase,
             borderRadius: dashboardWidgetBorderRadiusForSize(size),
             border: Border.all(
               color: alerting
                   ? theme.colorScheme.error
                   : qualityLabel != null
                   ? theme.colorScheme.tertiary
-                  : theme.colorScheme.outlineVariant,
+                  : theme.colorScheme.primary.withAlpha(isDark ? 64 : 42),
               width: alerting ? 2 : 1,
             ),
             boxShadow: alerting

@@ -48,19 +48,86 @@ class DashboardWidgetContext {
     return const <String, dynamic>{};
   }
 
+  /// Shared signal-ID resolution used by both [signalIdFor] and
+  /// [ScopedTelemetryWidget] so telemetry subscriptions always match lookups.
+  static String resolveBindingTarget(
+    String rawTarget, {
+    Map<String, String> parentBindings = const <String, String>{},
+  }) {
+    final trimmed = rawTarget.trim();
+    if (trimmed.startsWith(r'$parent.')) {
+      final parentSlot = trimmed.substring(r'$parent.'.length).trim();
+      final inherited = parentBindings[parentSlot]?.trim();
+      return (inherited != null && inherited.isNotEmpty)
+          ? inherited
+          : parentSlot;
+    }
+    return trimmed;
+  }
+
+  /// Collects every concrete telemetry signal ID referenced by [node], its
+  /// per-slot overrides, and any nested composite children.
+  static Set<String> collectBoundSignals(
+    DashboardItem node, {
+    Map<String, String> parentBindings = const <String, String>{},
+  }) {
+    const nonTelemetry = <String>{'navigation', 'recording', 'diagnostics'};
+    final ids = <String>{};
+    final resolved = _resolvedBindings(node, parentBindings);
+    ids.addAll(resolved.values.where((id) => !nonTelemetry.contains(id)));
+    for (final child in node.children) {
+      ids.addAll(collectBoundSignals(child, parentBindings: resolved));
+    }
+    return ids;
+  }
+
+  Map<String, String> get resolvedBindings =>
+      _resolvedBindings(item, parentBindings);
+
+  static Map<String, String> _resolvedBindings(
+    DashboardItem node,
+    Map<String, String> parentBindings,
+  ) {
+    final resolvedOwnBindings = <String, String>{};
+    void record(String slotKey, String rawTarget) {
+      final resolved = resolveBindingTarget(
+        rawTarget,
+        parentBindings: parentBindings,
+      );
+      if (resolved.isEmpty) {
+        resolvedOwnBindings.remove(slotKey);
+      } else {
+        resolvedOwnBindings[slotKey] = resolved;
+      }
+    }
+
+    for (final entry in node.bindings.entries) {
+      record(entry.key, entry.value);
+    }
+    final slots = node.settings['slots'];
+    if (slots is Map) {
+      for (final entry in slots.entries) {
+        final slotValue = entry.value;
+        if (slotValue is Map) {
+          final target = slotValue['binding'];
+          if (target is String && target.trim().isNotEmpty) {
+            record(entry.key.toString(), target);
+          }
+        }
+      }
+    }
+    return resolvedOwnBindings;
+  }
+
   /// Resolves a binding slot key to a concrete signal ID, including
   /// per-slot overrides and `$parent.<slot>` delegation inside composite child
   /// widgets.
   String signalIdFor(String slot) {
     final configured = slotSettings(slot)['binding'];
-    final bound = configured is String && configured.trim().isNotEmpty
-        ? configured.trim()
+    final raw = configured is String && configured.trim().isNotEmpty
+        ? configured
         : (item.bindings[slot] ?? slot);
-    if (bound.startsWith(r'$parent.')) {
-      final parentSlot = bound.substring(r'$parent.'.length);
-      return parentBindings[parentSlot] ?? parentSlot;
-    }
-    return bound;
+    return resolveBindingTarget(raw, parentBindings: parentBindings);
   }
 
   bool slotBool(String slot, String key, {bool fallback = true}) {
@@ -71,6 +138,70 @@ class DashboardWidgetContext {
   double slotDouble(String slot, String key, double fallback) {
     final value = slotSettings(slot)[key];
     return value is num && value.isFinite ? value.toDouble() : fallback;
+  }
+
+  double? slotDoubleOrNull(String slot, String key) {
+    final value = slotSettings(slot)[key];
+    return value is num && value.isFinite ? value.toDouble() : null;
+  }
+
+  bool isSlotAlerting(String slot, double? value, double min, double max) {
+    if (value == null || !slotBool(slot, 'alertEnabled', fallback: false)) {
+      return false;
+    }
+    final lower = slotDoubleOrNull(slot, 'alertMin') ?? min;
+    final upper = slotDoubleOrNull(slot, 'alertMax') ?? max;
+    return value < lower || value > upper;
+  }
+
+  /// Ensures accent/reading colors remain legible against the widget surface.
+  Color readableColor(BuildContext context, Color candidate) {
+    final surface = Theme.of(context).colorScheme.surface;
+    final isLightSurface =
+        ThemeData.estimateBrightnessForColor(surface) == Brightness.light;
+    final hsl = HSLColor.fromColor(candidate);
+    if (isLightSurface && hsl.lightness > 0.44) {
+      return hsl.withLightness(0.36).toColor();
+    }
+    if (!isLightSurface && hsl.lightness < 0.48) {
+      return hsl.withLightness(0.68).toColor();
+    }
+    return candidate;
+  }
+
+  Color slotValueColor(
+    BuildContext context,
+    String slot,
+    double? value,
+    double min,
+    double max, {
+    required Color fallbackAccent,
+    SignalQuality? quality,
+    double? defaultWarning,
+    double? defaultCritical,
+  }) {
+    final theme = Theme.of(context);
+    if (value == null ||
+        quality == SignalQuality.stale ||
+        quality == SignalQuality.timeout) {
+      return theme.colorScheme.outline;
+    }
+    if (isSlotAlerting(slot, value, min, max)) {
+      return readableColor(context, theme.colorScheme.error);
+    }
+    final critical = slotDoubleOrNull(slot, 'criticalAt') ?? defaultCritical;
+    final warning = slotDoubleOrNull(slot, 'warningAt') ?? defaultWarning;
+    if (critical != null && value >= critical) {
+      return readableColor(context, theme.colorScheme.error);
+    }
+    if (warning != null && value >= warning) {
+      return readableColor(context, theme.colorScheme.tertiary);
+    }
+    final slotAccent = DashboardWidgetCatalog.parseHexColor(
+      slotSettings(slot)['accent'],
+      fallbackAccent,
+    );
+    return readableColor(context, slotAccent);
   }
 
   String slotLabelFor(String slot) {
@@ -225,9 +356,13 @@ class DashboardWidgetContext {
       item.style['accent'],
       theme.colorScheme.primary,
     );
-    if (critical != null && value >= critical) return criticalColor;
-    if (warning != null && value >= warning) return warningColor;
-    return accentColor;
+    if (critical != null && value >= critical) {
+      return readableColor(context, criticalColor);
+    }
+    if (warning != null && value >= warning) {
+      return readableColor(context, warningColor);
+    }
+    return readableColor(context, accentColor);
   }
 
   /// Builds a concise, screen-reader-friendly WCAG semantic description.

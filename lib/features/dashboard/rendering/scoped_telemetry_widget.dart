@@ -31,37 +31,8 @@ class ScopedTelemetryWidget extends StatelessWidget {
   final RecordingSnapshot recording;
   final EditorPreviewTelemetry? previewTelemetry;
 
-  Set<String> _collectBoundSignals(DashboardItem node) {
-    final ids = <String>{};
-    for (final entry in node.bindings.entries) {
-      final target = entry.value;
-      if (target.isEmpty ||
-          target.startsWith(r'$parent.') ||
-          target == 'navigation' ||
-          target == 'recording' ||
-          target == 'diagnostics') {
-        continue;
-      }
-      ids.add(target);
-    }
-    final slots = node.settings['slots'];
-    if (slots is Map) {
-      for (final slotValue in slots.values) {
-        if (slotValue is Map) {
-          final target = slotValue['binding'];
-          if (target is String &&
-              target.isNotEmpty &&
-              !target.startsWith(r'$parent.')) {
-            ids.add(target);
-          }
-        }
-      }
-    }
-    for (final child in node.children) {
-      ids.addAll(_collectBoundSignals(child));
-    }
-    return ids;
-  }
+  Set<String> _collectBoundSignals(DashboardItem node) =>
+      DashboardWidgetContext.collectBoundSignals(node);
 
   @override
   Widget build(BuildContext context) {

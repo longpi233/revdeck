@@ -36,6 +36,39 @@ class FlutterGridTransform {
       keepFullyVisible: keepFullyVisible,
     );
   }
+
+  /// Maps a canvas-local pixel offset (inside the safe-area [Stack]) to a
+  /// clamped logical [DashboardRect] of size [width]x[height] centered around
+  /// the pressed cell.
+  DashboardRect rectCenteredAtPixel(
+    Offset localPosition, {
+    required int width,
+    required int height,
+    required GridRuntimeMetrics metrics,
+    int minWidth = 1,
+    int minHeight = 1,
+  }) {
+    final physCol =
+        ((localPosition.dx - metrics.origin.dx) / metrics.pitch).floor();
+    final physRow =
+        ((localPosition.dy - metrics.origin.dy) / metrics.pitch).floor();
+    final physW = metrics.isLandscape ? height : width;
+    final physH = metrics.isLandscape ? width : height;
+    final physRect = DashboardRect(
+      x: (physCol - physW / 2).round(),
+      y: (physRow - physH / 2).round(),
+      w: physW,
+      h: physH,
+    );
+    final logical = resolver.toLogical(physRect, metrics);
+    return resolver.clampRect(
+      logical,
+      metrics,
+      minWidth: minWidth,
+      minHeight: minHeight,
+      keepFullyVisible: true,
+    );
+  }
 }
 
 extension GridMetricsFlutterGeometry on GridRuntimeMetrics {

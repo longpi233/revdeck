@@ -51,6 +51,7 @@ class DashboardPageCanvas extends StatelessWidget {
     this.onMetricsResolved,
     this.onBackgroundTap,
     this.onBackgroundLongPress,
+    this.onBackgroundLongPressAt,
     this.backgroundOverlayBuilder,
     this.itemWrapperBuilder,
     this.foregroundOverlayBuilder,
@@ -69,6 +70,7 @@ class DashboardPageCanvas extends StatelessWidget {
   final ValueChanged<GridRuntimeMetrics>? onMetricsResolved;
   final VoidCallback? onBackgroundTap;
   final VoidCallback? onBackgroundLongPress;
+  final ValueChanged<Offset>? onBackgroundLongPressAt;
   final DashboardCanvasOverlayBuilder? backgroundOverlayBuilder;
   final DashboardCanvasItemWrapper? itemWrapperBuilder;
   final DashboardCanvasOverlayBuilder? foregroundOverlayBuilder;
@@ -98,11 +100,20 @@ class DashboardPageCanvas extends StatelessWidget {
               fit: StackFit.expand,
               clipBehavior: Clip.none,
               children: <Widget>[
-                if (onBackgroundTap != null || onBackgroundLongPress != null)
+                if (onBackgroundTap != null ||
+                    onBackgroundLongPress != null ||
+                    onBackgroundLongPressAt != null)
                   GestureDetector(
                     behavior: HitTestBehavior.translucent,
                     onTap: onBackgroundTap,
-                    onLongPress: onBackgroundLongPress,
+                    onLongPressStart:
+                        onBackgroundLongPress != null ||
+                            onBackgroundLongPressAt != null
+                        ? (details) {
+                            onBackgroundLongPressAt?.call(details.localPosition);
+                            onBackgroundLongPress?.call();
+                          }
+                        : null,
                     child: const SizedBox.expand(),
                   ),
                 if (backgroundOverlayBuilder != null)

@@ -30,8 +30,9 @@ class DashboardWidgetRegistry {
       'numeric_value' => NumericValueWidget(contextData: widgetContext),
       'arc_gauge' => GaugeWidget(contextData: widgetContext),
       'semi_gauge' => GaugeWidget(contextData: widgetContext, semi: true),
-      'horizontal_bar' || 'linear_bar' => BarWidget(contextData: widgetContext),
-      'vertical_bar' => BarWidget(contextData: widgetContext, vertical: true),
+      'horizontal_bar' ||
+      'vertical_bar' ||
+      'linear_bar' => BarWidget(contextData: widgetContext),
       'sparkline' => SparklineWidget(contextData: widgetContext),
       'status_badge' => StatusBadgeWidget(contextData: widgetContext),
       'navigation_summary' => NavigationSummaryWidget(

@@ -119,39 +119,43 @@ void main() {
     },
   );
 
-  test(
-    'database v1 upgrade preserves drive sessions and opens v2 library',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('obd-migration-');
-      addTearDown(() => dir.delete(recursive: true));
-      final file = File('${dir.path}/test.sqlite');
-      final original = AppDatabase.forTesting(NativeDatabase(file));
-      final id = await original.createDriveSession(DateTime(2026, 9, 5));
-      // Version 1 had the same other tables, but no dashboard_libraries table.
-      await original.customStatement('DROP TABLE dashboard_libraries');
-      await original.customStatement('PRAGMA user_version = 1');
-      await original.close();
-      final upgraded = AppDatabase.forTesting(NativeDatabase(file));
-      addTearDown(upgraded.close);
-      expect((await upgraded.listDriveSessions()).single.id, id);
-      expect(await upgraded.select(upgraded.dashboardLibraries).get(), isEmpty);
-      final demo = DashboardPreset.demo();
-      final repo = DriftDashboardPresetRepository(
-        upgraded,
-        legacy: LocalDashboardPresetRepository(),
-      );
-      await repo.saveLibrary(
-        DashboardPresetLibrary(presets: [demo], activePresetId: demo.id),
-      );
-      expect(
-        jsonDecode(
-          (await upgraded.select(upgraded.dashboardLibraries).getSingle())
-              .payloadJson,
-        )['activePresetId'],
-        demo.id,
-      );
-    },
-  );
+  test('database v1 upgrades to v3 and preserves drive sessions', () async {
+    final dir = await Directory.systemTemp.createTemp('obd-migration-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/test.sqlite');
+    final original = AppDatabase.forTesting(NativeDatabase(file));
+    final id = await original.createDriveSession(DateTime(2026, 9, 5));
+    // Restore the v1 schema before testing its upgrade.
+    await original.customStatement('DROP TABLE dashboard_libraries');
+    await original.customStatement(
+      'ALTER TABLE drive_sessions DROP COLUMN source_label',
+    );
+    await original.customStatement(
+      'ALTER TABLE drive_sessions DROP COLUMN adapter_name',
+    );
+    await original.customStatement('PRAGMA user_version = 1');
+    await original.close();
+    final upgraded = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect((await upgraded.listDriveSessions()).single.id, id);
+    expect((await upgraded.listDriveSessions()).single.sourceLabel, isNull);
+    expect(await upgraded.select(upgraded.dashboardLibraries).get(), isEmpty);
+    final demo = DashboardPreset.demo();
+    final repo = DriftDashboardPresetRepository(
+      upgraded,
+      legacy: LocalDashboardPresetRepository(),
+    );
+    await repo.saveLibrary(
+      DashboardPresetLibrary(presets: [demo], activePresetId: demo.id),
+    );
+    expect(
+      jsonDecode(
+        (await upgraded.select(upgraded.dashboardLibraries).getSingle())
+            .payloadJson,
+      )['activePresetId'],
+      demo.id,
+    );
+  });
 
   test('sample inserts roll back if session counter update fails', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());

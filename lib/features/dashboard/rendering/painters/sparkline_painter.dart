@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Renders a lightweight rolling trend sparkline with subtle horizontal grid
-/// guides, vertical gradient area fill, crisp stroke, and active endpoint dot.
+/// Renders a lightweight rolling trend sparkline with Y/X axes, tick labels,
+/// horizontal grid guides, gradient area fill, crisp stroke, and active dot.
 class SparklinePainter extends CustomPainter {
   const SparklinePainter({
     required this.values,
@@ -11,6 +11,7 @@ class SparklinePainter extends CustomPainter {
     required this.max,
     required this.color,
     required this.trackColor,
+    this.precision = 0,
     this.showAxis = true,
   });
 
@@ -19,19 +20,77 @@ class SparklinePainter extends CustomPainter {
   final double max;
   final Color color;
   final Color trackColor;
+  final int precision;
   final bool showAxis;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+
+    final showLabels = showAxis && size.width >= 84 && size.height >= 40;
+    final leftInset = showAxis ? (showLabels ? 36.0 : 5.0) : 0.0;
+    final topInset = showAxis ? 6.0 : 0.0;
+    final bottomInset = showAxis ? 6.0 : 0.0;
+    final rightInset = showAxis ? 4.0 : 0.0;
+    final plotRect = Rect.fromLTRB(
+      leftInset,
+      topInset,
+      math.max(leftInset + 4, size.width - rightInset),
+      math.max(topInset + 4, size.height - bottomInset),
+    );
+
     if (showAxis) {
-      final gridPaint = Paint()
-        ..color = trackColor.withAlpha(80)
+      final axisPaint = Paint()
+        ..color = trackColor.withAlpha(185)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1;
-      for (var index = 1; index < 4; index++) {
-        final y = size.height * index / 4;
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+        ..strokeWidth = 1.2;
+      final gridPaint = Paint()
+        ..color = trackColor.withAlpha(85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8;
+
+      // Left Y-axis and bottom X-axis lines.
+      canvas.drawLine(plotRect.topLeft, plotRect.bottomLeft, axisPaint);
+      canvas.drawLine(plotRect.bottomLeft, plotRect.bottomRight, axisPaint);
+
+      final labelDigits = precision.clamp(0, 1);
+      final labelStyle = TextStyle(
+        color: trackColor.withAlpha(210),
+        fontSize: 9,
+        fontWeight: FontWeight.w600,
+      );
+
+      for (var index = 0; index <= 2; index++) {
+        final fraction = index / 2;
+        final y = plotRect.top + plotRect.height * fraction;
+        if (index < 2) {
+          canvas.drawLine(
+            Offset(plotRect.left, y),
+            Offset(plotRect.right, y),
+            gridPaint,
+          );
+        }
+        // Small Y-axis tick pip.
+        canvas.drawLine(
+          Offset(plotRect.left - 3, y),
+          Offset(plotRect.left, y),
+          axisPaint,
+        );
+        if (showLabels && (index != 1 || size.height >= 64)) {
+          final tickValue = max - (max - min) * fraction;
+          final tp = TextPainter(
+            text: TextSpan(
+              text: tickValue.toStringAsFixed(labelDigits),
+              style: labelStyle,
+            ),
+            textDirection: TextDirection.ltr,
+            maxLines: 1,
+          )..layout(maxWidth: math.max(12, leftInset - 5));
+          final drawY = (y - tp.height / 2)
+              .clamp(0.0, math.max(0.0, size.height - tp.height))
+              .toDouble();
+          tp.paint(canvas, Offset(math.max(0, leftInset - tp.width - 5), drawY));
+        }
       }
     }
     if (values.length < 2) return;
@@ -40,9 +99,10 @@ class SparklinePainter extends CustomPainter {
     final range = math.max(0.0001, max - min);
     Offset? lastPoint;
     for (var index = 0; index < values.length; index++) {
-      final x = size.width * index / (values.length - 1);
+      final x =
+          plotRect.left + plotRect.width * index / (values.length - 1);
       final normalized = ((values[index] - min) / range).clamp(0.0, 1.0);
-      final y = size.height * (1 - normalized);
+      final y = plotRect.bottom - plotRect.height * normalized;
       lastPoint = Offset(x, y);
       if (index == 0) {
         path.moveTo(x, y);
@@ -52,8 +112,8 @@ class SparklinePainter extends CustomPainter {
     }
 
     final fillPath = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
+      ..lineTo(plotRect.right, plotRect.bottom)
+      ..lineTo(plotRect.left, plotRect.bottom)
       ..close();
     canvas.drawPath(
       fillPath,
@@ -62,7 +122,7 @@ class SparklinePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: <Color>[color.withAlpha(90), color.withAlpha(4)],
-        ).createShader(Offset.zero & size),
+        ).createShader(plotRect),
     );
     canvas.drawPath(
       path,
@@ -85,5 +145,6 @@ class SparklinePainter extends CustomPainter {
       oldDelegate.max != max ||
       oldDelegate.color != color ||
       oldDelegate.trackColor != trackColor ||
+      oldDelegate.precision != precision ||
       oldDelegate.showAxis != showAxis;
 }

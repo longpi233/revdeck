@@ -213,6 +213,144 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('88'), findsWidgets);
   });
+
+  testWidgets(
+    'classic_quad center slot never mixes speed value with configured voltage unit when center sample is missing',
+    (tester) async {
+      final now = DateTime(2026, 8, 30);
+      final telemetry = TelemetrySnapshot(<String, TelemetrySample>{
+        'engine_rpm': _sample('engine_rpm', 3200, 'rpm', now),
+        'vehicle_speed': _sample('vehicle_speed', 88, 'km/h', now),
+        'coolant_temperature': _sample('coolant_temperature', 96, '°C', now),
+        'engine_load': _sample('engine_load', 48, '%', now),
+        // battery_voltage intentionally absent
+      });
+      const registry = DashboardWidgetRegistry();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SizedBox(
+              width: 500,
+              height: 240,
+              child: Builder(
+                builder: (context) => registry.build(
+                  context,
+                  DashboardWidgetContext(
+                    item: const DashboardItem(
+                      id: 'cluster-missing-center',
+                      type: 'composite_gauge',
+                      rect: DashboardRect(x: 0, y: 0, w: 1, h: 1),
+                      bindings: <String, String>{
+                        'rpm': 'engine_rpm',
+                        'speed': 'vehicle_speed',
+                        'coolant': 'coolant_temperature',
+                        'load': 'engine_load',
+                        'center': 'battery_voltage',
+                      },
+                      settings: <String, dynamic>{
+                        'template': 'classic_quad',
+                        'slots': <String, dynamic>{
+                          'center': <String, dynamic>{'unit': 'V'},
+                        },
+                      },
+                    ),
+                    telemetry: telemetry,
+                    historyFor: (_) => const <double>[],
+                    l10n: AppLocalizations.of(context),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('--'), findsOneWidget);
+      expect(find.text('V'), findsOneWidget);
+      // Speed dial shows 88 once; center slot must NOT show 88 with V.
+      expect(find.text('88'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'progress bar auto-orients by dimensions and keeps label visible on vertical bars',
+    (tester) async {
+      final now = DateTime(2026, 8, 30);
+      final telemetry = TelemetrySnapshot(<String, TelemetrySample>{
+        'engine_load': _sample('engine_load', 48, '%', now),
+      });
+      const registry = DashboardWidgetRegistry();
+      const barItem = DashboardItem(
+        id: 'auto-bar',
+        type: 'horizontal_bar',
+        rect: DashboardRect(x: 0, y: 0, w: 1, h: 1),
+        bindings: <String, String>{'value': 'engine_load'},
+        settings: <String, dynamic>{
+          'min': 0,
+          'max': 100,
+          'showName': true,
+          'showValue': true,
+          'showUnit': true,
+        },
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                SizedBox(
+                  width: 80,
+                  height: 110,
+                  child: Builder(
+                    builder: (context) => registry.build(
+                      context,
+                      DashboardWidgetContext(
+                        item: barItem,
+                        telemetry: telemetry,
+                        historyFor: (_) => const <double>[],
+                        l10n: AppLocalizations.of(context),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 220,
+                  height: 44,
+                  child: Builder(
+                    builder: (context) => registry.build(
+                      context,
+                      DashboardWidgetContext(
+                        item: barItem,
+                        telemetry: telemetry,
+                        historyFor: (_) => const <double>[],
+                        l10n: AppLocalizations.of(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      // Both tall compact vertical bar and horizontal bar display the label.
+      expect(find.text('Engine load'), findsNWidgets(2));
+      expect(find.text('48 %'), findsNWidgets(2));
+    },
+  );
 }
 
 TelemetrySample _sample(

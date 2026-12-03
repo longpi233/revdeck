@@ -34,6 +34,7 @@ class CompositeDashboardWidget extends StatelessWidget {
     if (contextData.item.children.isEmpty) {
       return UnknownDashboardWidget(contextData: contextData);
     }
+    final parentBindings = contextData.resolvedBindings;
     return DashboardWidgetSurface(
       child: LayoutBuilder(
         builder: (context, constraints) => Stack(
@@ -47,7 +48,7 @@ class CompositeDashboardWidget extends StatelessWidget {
                   historyFor: contextData.historyFor,
                   l10n: contextData.l10n,
                   recording: contextData.recording,
-                  parentBindings: contextData.item.bindings,
+                  parentBindings: parentBindings,
                 );
                 return Positioned(
                   left: constraints.maxWidth * local.x / 100,
@@ -85,7 +86,12 @@ class _CompositeTemplateWidget extends StatelessWidget {
         '${contextData.l10n.engineRpm} ${rpm!.value!.toStringAsFixed(0)} ${rpm.unit}',
     ].join(', ');
 
+    final alerting =
+        contextData.isSlotAlerting('rpm', rpm?.value, 0, 8000) ||
+        contextData.isSlotAlerting('speed', speed?.value, 0, 240);
+
     return DashboardWidgetSurface(
+      alerting: alerting,
       semanticLabel: semantic,
       child: switch (templateId) {
         'audi_sport' => _AudiSportCluster(contextData: contextData),
@@ -115,11 +121,97 @@ class _ClassicQuadCluster extends StatelessWidget {
     final speedDef = contextData.signalDefinitionFor('speed');
     final coolantDef = contextData.signalDefinitionFor('coolant');
     final loadDef = contextData.signalDefinitionFor('load');
-    final centerSample = centerSlot ?? speed;
-    final centerSlotKey = centerSlot != null ? 'center' : 'speed';
+    final hasCenterConfig =
+        contextData.item.bindings.containsKey('center') ||
+        contextData.slotSettings('center').isNotEmpty;
+    final centerSlotKey = hasCenterConfig ? 'center' : 'speed';
+    final centerSample = hasCenterConfig ? centerSlot : speed;
     final primaryAccent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
+    );
+    final rpmMin = contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0);
+    final rpmMax = contextData.slotDouble(
+      'rpm',
+      'max',
+      rpmDef?.defaultMax ?? 8000,
+    );
+    final rpmCritical =
+        contextData.slotDoubleOrNull('rpm', 'criticalAt') ??
+        rpmDef?.criticalThreshold;
+    final rpmColor = contextData.slotValueColor(
+      context,
+      'rpm',
+      rpm?.value,
+      rpmMin,
+      rpmMax,
+      fallbackAccent: primaryAccent,
+      quality: rpm?.quality,
+      defaultWarning: rpmDef?.warningThreshold,
+      defaultCritical: rpmCritical,
+    );
+    final speedMin = contextData.slotDouble(
+      'speed',
+      'min',
+      speedDef?.defaultMin ?? 0,
+    );
+    final speedMax = contextData.slotDouble(
+      'speed',
+      'max',
+      speedDef?.defaultMax ?? 240,
+    );
+    final speedColor = contextData.slotValueColor(
+      context,
+      'speed',
+      speed?.value,
+      speedMin,
+      speedMax,
+      fallbackAccent: theme.colorScheme.tertiary,
+      quality: speed?.quality,
+      defaultWarning: speedDef?.warningThreshold,
+      defaultCritical: speedDef?.criticalThreshold,
+    );
+    final coolantMin = contextData.slotDouble(
+      'coolant',
+      'min',
+      coolantDef?.defaultMin ?? 40,
+    );
+    final coolantMax = contextData.slotDouble(
+      'coolant',
+      'max',
+      coolantDef?.defaultMax ?? 130,
+    );
+    final coolantColor = contextData.slotValueColor(
+      context,
+      'coolant',
+      coolant?.value,
+      coolantMin,
+      coolantMax,
+      fallbackAccent: theme.colorScheme.secondary,
+      quality: coolant?.quality,
+      defaultWarning: coolantDef?.warningThreshold,
+      defaultCritical: coolantDef?.criticalThreshold,
+    );
+    final loadMin = contextData.slotDouble(
+      'load',
+      'min',
+      loadDef?.defaultMin ?? 0,
+    );
+    final loadMax = contextData.slotDouble(
+      'load',
+      'max',
+      loadDef?.defaultMax ?? 100,
+    );
+    final loadColor = contextData.slotValueColor(
+      context,
+      'load',
+      load?.value,
+      loadMin,
+      loadMax,
+      fallbackAccent: theme.colorScheme.secondary,
+      quality: load?.quality,
+      defaultWarning: loadDef?.warningThreshold,
+      defaultCritical: loadDef?.criticalThreshold,
     );
 
     return LayoutBuilder(
@@ -135,18 +227,10 @@ class _ClassicQuadCluster extends StatelessWidget {
               label: contextData.slotLabelFor('rpm'),
               value: rpm?.value,
               unit: contextData.slotUnitFor('rpm', fallback: 'rpm'),
-              min: contextData.slotDouble(
-                'rpm',
-                'min',
-                rpmDef?.defaultMin ?? 0,
-              ),
-              max: contextData.slotDouble(
-                'rpm',
-                'max',
-                rpmDef?.defaultMax ?? 8000,
-              ),
-              redline: rpmDef?.criticalThreshold,
-              color: primaryAccent,
+              min: rpmMin,
+              max: rpmMax,
+              redline: rpmCritical,
+              color: rpmColor,
               showName: contextData.slotBool('rpm', 'showName'),
               showValue: contextData.slotBool('rpm', 'showValue'),
               showUnit: contextData.slotBool('rpm', 'showUnit'),
@@ -161,17 +245,10 @@ class _ClassicQuadCluster extends StatelessWidget {
               label: contextData.slotLabelFor('speed'),
               value: speed?.value,
               unit: contextData.slotUnitFor('speed', fallback: 'km/h'),
-              min: contextData.slotDouble(
-                'speed',
-                'min',
-                speedDef?.defaultMin ?? 0,
-              ),
-              max: contextData.slotDouble(
-                'speed',
-                'max',
-                speedDef?.defaultMax ?? 240,
-              ),
-              color: theme.colorScheme.tertiary,
+              min: speedMin,
+              max: speedMax,
+              redline: contextData.slotDoubleOrNull('speed', 'criticalAt'),
+              color: speedColor,
               showName: contextData.slotBool('speed', 'showName'),
               showValue: contextData.slotBool('speed', 'showValue'),
               showUnit: contextData.slotBool('speed', 'showUnit'),
@@ -186,17 +263,12 @@ class _ClassicQuadCluster extends StatelessWidget {
               label: contextData.slotLabelFor('coolant'),
               value: coolant?.value,
               unit: contextData.slotUnitFor('coolant', fallback: '°C'),
-              min: contextData.slotDouble(
-                'coolant',
-                'min',
-                coolantDef?.defaultMin ?? 40,
-              ),
-              max: contextData.slotDouble(
-                'coolant',
-                'max',
-                coolantDef?.defaultMax ?? 130,
-              ),
-              color: theme.colorScheme.secondary,
+              min: coolantMin,
+              max: coolantMax,
+              redline:
+                  contextData.slotDoubleOrNull('coolant', 'criticalAt') ??
+                  coolantDef?.criticalThreshold,
+              color: coolantColor,
               compact: true,
               showValue: contextData.slotBool('coolant', 'showValue'),
             ),
@@ -210,17 +282,10 @@ class _ClassicQuadCluster extends StatelessWidget {
               label: contextData.slotLabelFor('load'),
               value: load?.value,
               unit: contextData.slotUnitFor('load', fallback: '%'),
-              min: contextData.slotDouble(
-                'load',
-                'min',
-                loadDef?.defaultMin ?? 0,
-              ),
-              max: contextData.slotDouble(
-                'load',
-                'max',
-                loadDef?.defaultMax ?? 100,
-              ),
-              color: theme.colorScheme.secondary,
+              min: loadMin,
+              max: loadMax,
+              redline: contextData.slotDoubleOrNull('load', 'criticalAt'),
+              color: loadColor,
               compact: true,
               showValue: contextData.slotBool('load', 'showValue'),
             ),
@@ -265,7 +330,9 @@ class _ClassicQuadCluster extends StatelessWidget {
                     Text(
                       contextData.slotUnitFor(
                         centerSlotKey,
-                        fallback: speedDef?.unit ?? 'km/h',
+                        fallback: hasCenterConfig
+                            ? ''
+                            : (speedDef?.unit ?? 'km/h'),
                       ),
                     ),
                 ],
@@ -288,20 +355,55 @@ class _AudiSportCluster extends StatelessWidget {
     final theme = Theme.of(context);
     final rpm = contextData.sampleFor('rpm');
     final speed = contextData.sampleFor('speed');
-    final rpmMax = contextData.signalDefinitionFor('rpm')?.defaultMax ?? 8000;
-    final speedMax =
-        contextData.signalDefinitionFor('speed')?.defaultMax ?? 240;
-    final rpmProgress = ((rpm?.value ?? 0) / math.max(1.0, rpmMax)).clamp(
-      0.0,
-      1.0,
+    final rpmDef = contextData.signalDefinitionFor('rpm');
+    final speedDef = contextData.signalDefinitionFor('speed');
+    final rpmMin = contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0);
+    final rpmMax = contextData.slotDouble(
+      'rpm',
+      'max',
+      rpmDef?.defaultMax ?? 8000,
     );
-    final speedProgress = ((speed?.value ?? 0) / math.max(1.0, speedMax)).clamp(
-      0.0,
-      1.0,
+    final speedMin = contextData.slotDouble(
+      'speed',
+      'min',
+      speedDef?.defaultMin ?? 0,
     );
+    final speedMax = contextData.slotDouble(
+      'speed',
+      'max',
+      speedDef?.defaultMax ?? 240,
+    );
+    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) /
+            math.max(1.0, rpmMax - rpmMin))
+        .clamp(0.0, 1.0);
+    final speedProgress = (((speed?.value ?? speedMin) - speedMin) /
+            math.max(1.0, speedMax - speedMin))
+        .clamp(0.0, 1.0);
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
+    );
+    final rpmColor = contextData.slotValueColor(
+      context,
+      'rpm',
+      rpm?.value,
+      rpmMin,
+      rpmMax,
+      fallbackAccent: accent,
+      quality: rpm?.quality,
+      defaultWarning: rpmDef?.warningThreshold,
+      defaultCritical: rpmDef?.criticalThreshold,
+    );
+    final speedColor = contextData.slotValueColor(
+      context,
+      'speed',
+      speed?.value,
+      speedMin,
+      speedMax,
+      fallbackAccent: theme.colorScheme.tertiary,
+      quality: speed?.quality,
+      defaultWarning: speedDef?.warningThreshold,
+      defaultCritical: speedDef?.criticalThreshold,
     );
 
     return Stack(
@@ -315,7 +417,7 @@ class _AudiSportCluster extends StatelessWidget {
           child: CustomPaint(
             painter: BentBarPainter(
               progress: rpmProgress.toDouble(),
-              color: accent,
+              color: rpmColor,
               mirror: false,
             ),
           ),
@@ -328,7 +430,7 @@ class _AudiSportCluster extends StatelessWidget {
           child: CustomPaint(
             painter: BentBarPainter(
               progress: speedProgress.toDouble(),
-              color: theme.colorScheme.tertiary,
+              color: speedColor,
               mirror: true,
             ),
           ),
@@ -342,17 +444,18 @@ class _AudiSportCluster extends StatelessWidget {
                 Text(
                   speed?.value?.toStringAsFixed(0) ?? '--',
                   style: theme.textTheme.displayLarge?.copyWith(
+                    color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w900,
                     fontFeatures: const <FontFeature>[
                       FontFeature.tabularFigures(),
                     ],
                   ),
                 ),
-                Text(speed?.unit ?? 'km/h'),
+                Text(contextData.slotUnitFor('speed', fallback: 'km/h')),
                 const SizedBox(height: 8),
                 Text(
-                  '${rpm?.value?.toStringAsFixed(0) ?? '--'} ${rpm?.unit ?? 'rpm'}',
-                  style: theme.textTheme.titleMedium?.copyWith(color: accent),
+                  '${rpm?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('rpm', fallback: 'rpm')}',
+                  style: theme.textTheme.titleMedium?.copyWith(color: rpmColor),
                 ),
               ],
             ),
@@ -375,25 +478,103 @@ class _TrackDigitalCluster extends StatelessWidget {
     final speed = contextData.sampleFor('speed');
     final coolant = contextData.sampleFor('coolant');
     final load = contextData.sampleFor('load');
-    final rpmMax = contextData.signalDefinitionFor('rpm')?.defaultMax ?? 8000;
-    final rpmProgress = ((rpm?.value ?? 0) / math.max(1.0, rpmMax)).clamp(
+    final rpmDef = contextData.signalDefinitionFor('rpm');
+    final speedDef = contextData.signalDefinitionFor('speed');
+    final coolantDef = contextData.signalDefinitionFor('coolant');
+    final loadDef = contextData.signalDefinitionFor('load');
+    final rpmMin = contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0);
+    final rpmMax = contextData.slotDouble(
+      'rpm',
+      'max',
+      rpmDef?.defaultMax ?? 8000,
+    );
+    final rpmSpan = math.max(1.0, rpmMax - rpmMin);
+    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) / rpmSpan).clamp(
       0.0,
       1.0,
     );
-    final coolantProgress = (((coolant?.value ?? 40) - 40) / 90).clamp(
-      0.0,
-      1.0,
+    final coolantMin = contextData.slotDouble(
+      'coolant',
+      'min',
+      coolantDef?.defaultMin ?? 40,
     );
-    final loadProgress = ((load?.value ?? 0) / 100).clamp(0.0, 1.0);
+    final coolantMax = contextData.slotDouble(
+      'coolant',
+      'max',
+      coolantDef?.defaultMax ?? 130,
+    );
+    final coolantProgress = (((coolant?.value ?? coolantMin) - coolantMin) /
+            math.max(1.0, coolantMax - coolantMin))
+        .clamp(0.0, 1.0);
+    final loadMin = contextData.slotDouble(
+      'load',
+      'min',
+      loadDef?.defaultMin ?? 0,
+    );
+    final loadMax = contextData.slotDouble(
+      'load',
+      'max',
+      loadDef?.defaultMax ?? 100,
+    );
+    final loadProgress = (((load?.value ?? loadMin) - loadMin) /
+            math.max(1.0, loadMax - loadMin))
+        .clamp(0.0, 1.0);
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
     );
-    final rpmBarColor = rpmProgress > 0.82
-        ? theme.colorScheme.error
-        : rpmProgress > 0.68
-        ? theme.colorScheme.tertiary
-        : accent;
+    final rpmWarning =
+        contextData.slotDoubleOrNull('rpm', 'warningAt') ??
+        rpmDef?.warningThreshold ??
+        (rpmMin + rpmSpan * 0.68);
+    final rpmCritical =
+        contextData.slotDoubleOrNull('rpm', 'criticalAt') ??
+        rpmDef?.criticalThreshold ??
+        (rpmMin + rpmSpan * 0.82);
+    final rpmBarColor = contextData.slotValueColor(
+      context,
+      'rpm',
+      rpm?.value,
+      rpmMin,
+      rpmMax,
+      fallbackAccent: accent,
+      quality: rpm?.quality,
+      defaultWarning: rpmWarning,
+      defaultCritical: rpmCritical,
+    );
+    final speedColor = contextData.slotValueColor(
+      context,
+      'speed',
+      speed?.value,
+      contextData.slotDouble('speed', 'min', speedDef?.defaultMin ?? 0),
+      contextData.slotDouble('speed', 'max', speedDef?.defaultMax ?? 240),
+      fallbackAccent: theme.colorScheme.onSurface,
+      quality: speed?.quality,
+      defaultWarning: speedDef?.warningThreshold,
+      defaultCritical: speedDef?.criticalThreshold,
+    );
+    final coolantColor = contextData.slotValueColor(
+      context,
+      'coolant',
+      coolant?.value,
+      coolantMin,
+      coolantMax,
+      fallbackAccent: theme.colorScheme.secondary,
+      quality: coolant?.quality,
+      defaultWarning: coolantDef?.warningThreshold,
+      defaultCritical: coolantDef?.criticalThreshold ?? 105,
+    );
+    final loadColor = contextData.slotValueColor(
+      context,
+      'load',
+      load?.value,
+      loadMin,
+      loadMax,
+      fallbackAccent: theme.colorScheme.tertiary,
+      quality: load?.quality,
+      defaultWarning: loadDef?.warningThreshold,
+      defaultCritical: loadDef?.criticalThreshold,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -405,8 +586,8 @@ class _TrackDigitalCluster extends StatelessWidget {
               progress: rpmProgress.toDouble(),
               color: rpmBarColor,
               trackColor: theme.colorScheme.surfaceContainerLow,
-              warningProgress: 0.68,
-              criticalProgress: 0.82,
+              warningProgress: (rpmWarning - rpmMin) / rpmSpan,
+              criticalProgress: (rpmCritical - rpmMin) / rpmSpan,
               warningColor: theme.colorScheme.tertiary,
               criticalColor: theme.colorScheme.error,
             ),
@@ -423,6 +604,7 @@ class _TrackDigitalCluster extends StatelessWidget {
                   Text(
                     speed?.value?.toStringAsFixed(0) ?? '--',
                     style: theme.textTheme.displayLarge?.copyWith(
+                      color: speedColor,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -2,
                       fontFeatures: const <FontFeature>[
@@ -431,8 +613,10 @@ class _TrackDigitalCluster extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${speed?.unit ?? 'km/h'} · ${rpm?.value?.toStringAsFixed(0) ?? '--'} ${rpm?.unit ?? 'rpm'}',
-                    style: theme.textTheme.labelMedium?.copyWith(color: accent),
+                    '${contextData.slotUnitFor('speed', fallback: 'km/h')} · ${rpm?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('rpm', fallback: 'rpm')}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: rpmBarColor,
+                    ),
                   ),
                 ],
               ),
@@ -444,31 +628,23 @@ class _TrackDigitalCluster extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: _MiniVitalBar(
-                label: DashboardWidgetCatalog.signalName(
-                  contextData.l10n,
-                  contextData.signalIdFor('coolant'),
-                ),
+                label: contextData.slotLabelFor('coolant'),
                 reading: coolant?.value == null
                     ? '--'
-                    : '${coolant!.value!.toStringAsFixed(0)} ${coolant.unit}',
+                    : '${coolant!.value!.toStringAsFixed(0)} ${contextData.slotUnitFor('coolant', fallback: '°C')}',
                 progress: coolantProgress.toDouble(),
-                color: (coolant?.value ?? 0) >= 105
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.secondary,
+                color: coolantColor,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _MiniVitalBar(
-                label: DashboardWidgetCatalog.signalName(
-                  contextData.l10n,
-                  contextData.signalIdFor('load'),
-                ),
+                label: contextData.slotLabelFor('load'),
                 reading: load?.value == null
                     ? '--'
-                    : '${load!.value!.toStringAsFixed(0)}${load.unit}',
+                    : '${load!.value!.toStringAsFixed(0)}${contextData.slotUnitFor('load', fallback: '%')}',
                 progress: loadProgress.toDouble(),
-                color: theme.colorScheme.tertiary,
+                color: loadColor,
               ),
             ),
           ],
@@ -548,9 +724,74 @@ class _TwinDialCluster extends StatelessWidget {
     final center = contextData.sampleFor('center');
     final rpmDef = contextData.signalDefinitionFor('rpm');
     final speedDef = contextData.signalDefinitionFor('speed');
+    final coolantDef = contextData.signalDefinitionFor('coolant');
+    final loadDef = contextData.signalDefinitionFor('load');
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
+    );
+    final rpmMin = contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0);
+    final rpmMax = contextData.slotDouble(
+      'rpm',
+      'max',
+      rpmDef?.defaultMax ?? 8000,
+    );
+    final rpmCritical =
+        contextData.slotDoubleOrNull('rpm', 'criticalAt') ??
+        rpmDef?.criticalThreshold;
+    final rpmColor = contextData.slotValueColor(
+      context,
+      'rpm',
+      rpm?.value,
+      rpmMin,
+      rpmMax,
+      fallbackAccent: accent,
+      quality: rpm?.quality,
+      defaultWarning: rpmDef?.warningThreshold,
+      defaultCritical: rpmCritical,
+    );
+    final speedMin = contextData.slotDouble(
+      'speed',
+      'min',
+      speedDef?.defaultMin ?? 0,
+    );
+    final speedMax = contextData.slotDouble(
+      'speed',
+      'max',
+      speedDef?.defaultMax ?? 240,
+    );
+    final speedColor = contextData.slotValueColor(
+      context,
+      'speed',
+      speed?.value,
+      speedMin,
+      speedMax,
+      fallbackAccent: theme.colorScheme.tertiary,
+      quality: speed?.quality,
+      defaultWarning: speedDef?.warningThreshold,
+      defaultCritical: speedDef?.criticalThreshold,
+    );
+    final coolantColor = contextData.slotValueColor(
+      context,
+      'coolant',
+      coolant?.value,
+      contextData.slotDouble('coolant', 'min', coolantDef?.defaultMin ?? 40),
+      contextData.slotDouble('coolant', 'max', coolantDef?.defaultMax ?? 130),
+      fallbackAccent: theme.colorScheme.onSurface,
+      quality: coolant?.quality,
+      defaultWarning: coolantDef?.warningThreshold,
+      defaultCritical: coolantDef?.criticalThreshold,
+    );
+    final loadColor = contextData.slotValueColor(
+      context,
+      'load',
+      load?.value,
+      contextData.slotDouble('load', 'min', loadDef?.defaultMin ?? 0),
+      contextData.slotDouble('load', 'max', loadDef?.defaultMax ?? 100),
+      fallbackAccent: theme.colorScheme.onSurface,
+      quality: load?.quality,
+      defaultWarning: loadDef?.warningThreshold,
+      defaultCritical: loadDef?.criticalThreshold,
     );
 
     return Row(
@@ -561,14 +802,10 @@ class _TwinDialCluster extends StatelessWidget {
             label: contextData.slotLabelFor('rpm'),
             value: rpm?.value,
             unit: contextData.slotUnitFor('rpm', fallback: 'rpm'),
-            min: contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0),
-            max: contextData.slotDouble(
-              'rpm',
-              'max',
-              rpmDef?.defaultMax ?? 8000,
-            ),
-            redline: rpmDef?.criticalThreshold,
-            color: accent,
+            min: rpmMin,
+            max: rpmMax,
+            redline: rpmCritical,
+            color: rpmColor,
           ),
         ),
         Expanded(
@@ -589,6 +826,7 @@ class _TwinDialCluster extends StatelessWidget {
                         ? '--'
                         : '${coolant!.value!.toStringAsFixed(0)} ${contextData.slotUnitFor('coolant', fallback: '°C')}',
                     style: theme.textTheme.titleSmall?.copyWith(
+                      color: coolantColor,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -602,6 +840,7 @@ class _TwinDialCluster extends StatelessWidget {
                         ? '--'
                         : '${load!.value!.toStringAsFixed(0)}${contextData.slotUnitFor('load', fallback: '%')}',
                     style: theme.textTheme.titleSmall?.copyWith(
+                      color: loadColor,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -627,17 +866,10 @@ class _TwinDialCluster extends StatelessWidget {
             label: contextData.slotLabelFor('speed'),
             value: speed?.value,
             unit: contextData.slotUnitFor('speed', fallback: 'km/h'),
-            min: contextData.slotDouble(
-              'speed',
-              'min',
-              speedDef?.defaultMin ?? 0,
-            ),
-            max: contextData.slotDouble(
-              'speed',
-              'max',
-              speedDef?.defaultMax ?? 240,
-            ),
-            color: theme.colorScheme.tertiary,
+            min: speedMin,
+            max: speedMax,
+            redline: contextData.slotDoubleOrNull('speed', 'criticalAt'),
+            color: speedColor,
           ),
         ),
       ],
@@ -658,27 +890,55 @@ class _DigitalDashCluster extends StatelessWidget {
     final coolant = contextData.sampleFor('coolant');
     final load = contextData.sampleFor('load');
     final center = contextData.sampleFor('center');
+    final rpmDef = contextData.signalDefinitionFor('rpm');
+    final loadDef = contextData.signalDefinitionFor('load');
+    final rpmMin = contextData.slotDouble('rpm', 'min', rpmDef?.defaultMin ?? 0);
     final rpmMax = contextData.slotDouble(
       'rpm',
       'max',
-      contextData.signalDefinitionFor('rpm')?.defaultMax ?? 8000,
+      rpmDef?.defaultMax ?? 8000,
+    );
+    final loadMin = contextData.slotDouble(
+      'load',
+      'min',
+      loadDef?.defaultMin ?? 0,
     );
     final loadMax = contextData.slotDouble(
       'load',
       'max',
-      contextData.signalDefinitionFor('load')?.defaultMax ?? 100,
+      loadDef?.defaultMax ?? 100,
     );
-    final rpmProgress = ((rpm?.value ?? 0) / math.max(1.0, rpmMax)).clamp(
-      0.0,
-      1.0,
-    );
-    final loadProgress = ((load?.value ?? 0) / math.max(1.0, loadMax)).clamp(
-      0.0,
-      1.0,
-    );
+    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) /
+            math.max(1.0, rpmMax - rpmMin))
+        .clamp(0.0, 1.0);
+    final loadProgress = (((load?.value ?? loadMin) - loadMin) /
+            math.max(1.0, loadMax - loadMin))
+        .clamp(0.0, 1.0);
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
+    );
+    final rpmColor = contextData.slotValueColor(
+      context,
+      'rpm',
+      rpm?.value,
+      rpmMin,
+      rpmMax,
+      fallbackAccent: accent,
+      quality: rpm?.quality,
+      defaultWarning: rpmDef?.warningThreshold,
+      defaultCritical: rpmDef?.criticalThreshold,
+    );
+    final loadColor = contextData.slotValueColor(
+      context,
+      'load',
+      load?.value,
+      loadMin,
+      loadMax,
+      fallbackAccent: theme.colorScheme.tertiary,
+      quality: load?.quality,
+      defaultWarning: loadDef?.warningThreshold,
+      defaultCritical: loadDef?.criticalThreshold,
     );
 
     return Column(
@@ -692,7 +952,7 @@ class _DigitalDashCluster extends StatelessWidget {
                 child: CustomPaint(
                   painter: BarPainter(
                     progress: rpmProgress.toDouble(),
-                    color: accent,
+                    color: rpmColor,
                     trackColor: theme.colorScheme.surfaceContainerLow,
                     vertical: true,
                   ),
@@ -730,7 +990,7 @@ class _DigitalDashCluster extends StatelessWidget {
                 child: CustomPaint(
                   painter: BarPainter(
                     progress: loadProgress.toDouble(),
-                    color: theme.colorScheme.tertiary,
+                    color: loadColor,
                     trackColor: theme.colorScheme.surfaceContainerLow,
                     vertical: true,
                   ),

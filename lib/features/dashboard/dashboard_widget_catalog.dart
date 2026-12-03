@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preview_telemetry.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_widget_spec.dart';
+import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Presentation-layer catalog mapping pure domain [DashboardWidgetSpecs] and
@@ -33,8 +34,7 @@ abstract final class DashboardWidgetCatalog {
       'numeric_value' => Icons.pin_outlined,
       'arc_gauge' => Icons.speed,
       'semi_gauge' => Icons.speed_outlined,
-      'horizontal_bar' || 'linear_bar' => Icons.horizontal_rule,
-      'vertical_bar' => Icons.bar_chart,
+      'horizontal_bar' || 'vertical_bar' || 'linear_bar' => Icons.linear_scale,
       'sparkline' => Icons.show_chart,
       'status_badge' => Icons.circle_outlined,
       'navigation_summary' => Icons.navigation_outlined,
@@ -63,8 +63,9 @@ abstract final class DashboardWidgetCatalog {
       'numeric_value' => l10n.widgetNumericValue,
       'arc_gauge' => l10n.widgetArcGauge,
       'semi_gauge' => l10n.widgetSemiGauge,
-      'horizontal_bar' || 'linear_bar' => l10n.widgetHorizontalBar,
-      'vertical_bar' => l10n.widgetVerticalBar,
+      'horizontal_bar' ||
+      'vertical_bar' ||
+      'linear_bar' => l10n.widgetProgressBar,
       'sparkline' => l10n.widgetSparkline,
       'status_badge' => l10n.widgetStatusBadge,
       'navigation_summary' => l10n.widgetNavigationSummary,
@@ -117,7 +118,30 @@ abstract final class DashboardWidgetCatalog {
       'engine_load' => l10n.engineLoad,
       'intake_air_temperature' => l10n.intakeAirTemperature,
       'battery_voltage' => l10n.batteryVoltage,
+      'intake_manifold_pressure' => l10n.intakeManifoldPressure,
+      'timing_advance' => l10n.timingAdvance,
+      'maf_air_flow' => l10n.mafAirFlow,
+      'throttle_position' => l10n.throttlePosition,
+      'fuel_tank_level' => l10n.fuelTankLevel,
+      'control_module_voltage' => l10n.controlModuleVoltage,
+      'engine_oil_temperature' => l10n.engineOilTemperature,
+      'short_term_fuel_trim_b1' => l10n.shortTermFuelTrimB1,
+      'long_term_fuel_trim_b1' => l10n.longTermFuelTrimB1,
       _ => signalId,
+    };
+  }
+
+  static String signalCategoryName(
+    AppLocalizations l10n,
+    SignalCategory category,
+  ) {
+    return switch (category) {
+      SignalCategory.powertrain => l10n.signalCategoryPowertrain,
+      SignalCategory.speedAndLoad => l10n.signalCategorySpeedAndLoad,
+      SignalCategory.thermal => l10n.signalCategoryThermal,
+      SignalCategory.intakeAndFuel => l10n.signalCategoryIntakeAndFuel,
+      SignalCategory.electrical => l10n.signalCategoryElectrical,
+      SignalCategory.custom => l10n.signalCategoryCustom,
     };
   }
 
