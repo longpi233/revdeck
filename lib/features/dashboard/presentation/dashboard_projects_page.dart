@@ -357,16 +357,27 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
       );
     }
 
+    final viewport = MediaQuery.sizeOf(context);
+    final isCompactLandscape =
+        viewport.width > viewport.height && viewport.height < 680;
+
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: controller.isLoaded ? _createProject : null,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.newDashboardProject),
-      ),
+      floatingActionButton: isCompactLandscape
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: controller.isLoaded ? _createProject : null,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.newDashboardProject),
+            ),
       body: controller.isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                isCompactLandscape ? 10 : 16,
+                16,
+                isCompactLandscape ? 20 : 96,
+              ),
               children: <Widget>[
                 if (controller.error != null)
                   Padding(
@@ -406,7 +417,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                     ),
                   ),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
                     Expanded(
                       child: Column(
@@ -414,13 +425,17 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                         children: <Widget>[
                           Text(
                             l10n.dashboardProjects,
-                            style: Theme.of(context).textTheme.headlineMedium,
+                            style: isCompactLandscape
+                                ? Theme.of(context).textTheme.titleLarge
+                                : Theme.of(context).textTheme.headlineMedium,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.dashboardProjectsDescription,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
+                          if (!isCompactLandscape) ...<Widget>[
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.dashboardProjectsDescription,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -429,9 +444,17 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                       onPressed: _importProject,
                       icon: const Icon(Icons.file_download_outlined),
                     ),
+                    if (isCompactLandscape) ...<Widget>[
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: controller.isLoaded ? _createProject : null,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(l10n.newDashboardProject),
+                      ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: isCompactLandscape ? 10 : 16),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final width = constraints.maxWidth >= 1080
