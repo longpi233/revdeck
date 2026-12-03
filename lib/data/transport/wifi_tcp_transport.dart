@@ -36,15 +36,15 @@ class WiFiTcpTransportProvider implements CancellableTransportProvider {
   /// Builds a device handle from user input, e.g. `192.168.0.10:35000`.
   static TransportDevice manualDevice(String host, int port) {
     host = host.trim();
-    if (host.startsWith('[') && host.endsWith(']')) {
+    final bracketed = host.startsWith('[') && host.endsWith(']');
+    if (bracketed) {
       host = host.substring(1, host.length - 1);
     }
-    if (host.isEmpty ||
-        RegExp(r'[\s/@?#]').hasMatch(host) ||
-        port < 1 ||
-        port > 65535 ||
-        (host.contains(':') &&
-            InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6)) {
+    final ip = InternetAddress.tryParse(host);
+    final validHost = bracketed
+        ? ip?.type == InternetAddressType.IPv6
+        : ip != null || _isHostname(host);
+    if (!validHost || port < 1 || port > 65535) {
       throw const FormatException('Invalid Wi-Fi host or port');
     }
     final endpoint = host.contains(':') ? '[$host]:$port' : '$host:$port';
@@ -54,6 +54,18 @@ class WiFiTcpTransportProvider implements CancellableTransportProvider {
       type: TransportType.wifiTcp,
       address: endpoint,
     );
+  }
+
+  static final _hostnameLabel = RegExp(
+    r'^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$',
+  );
+  static final _numericHost = RegExp(r'^[0-9.]+$');
+
+  static bool _isHostname(String host) {
+    final name = host.endsWith('.') ? host.substring(0, host.length - 1) : host;
+    return name.length <= 253 &&
+        !_numericHost.hasMatch(name) &&
+        name.split('.').every(_hostnameLabel.hasMatch);
   }
 
   @override
@@ -66,15 +78,16 @@ class WiFiTcpTransportProvider implements CancellableTransportProvider {
     if (separator <= 0 || separator == address.length - 1) {
       throw const FormatException('Wi-Fi adapter address must be host:port');
     }
-    var host = address.substring(0, separator);
-    if (host.startsWith('[') && host.endsWith(']')) {
-      host = host.substring(1, host.length - 1);
-    }
-    final port = int.tryParse(address.substring(separator + 1));
+    final rawHost = address.substring(0, separator);
+    final rawPort = address.substring(separator + 1);
+    final port = RegExp(r'^[0-9]+$').hasMatch(rawPort)
+        ? int.tryParse(rawPort)
+        : null;
     if (port == null || port <= 0 || port > 65535) {
       throw const FormatException('Wi-Fi adapter port is invalid');
     }
-    manualDevice(host, port); // Apply the same validation to imported handles.
+    final validated = manualDevice(rawHost, port);
+    final host = Uri.parse('tcp://${validated.address}').host;
     final generation = ++_generation;
     ConnectionTask<Socket>? task;
     // Includes DNS/startConnect; its eventual task must still be cancelled if

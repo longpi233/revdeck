@@ -13,6 +13,7 @@ class _ScriptedConnection implements TransportConnection {
 
   final Map<String, List<String>> autoReplies;
   final writes = <String>[];
+  final wireWrites = <String>[];
   final _controller = StreamController<Uint8List>();
 
   @override
@@ -22,9 +23,14 @@ class _ScriptedConnection implements TransportConnection {
     _controller.add(Uint8List.fromList('${lines.join('\r')}\r\r>'.codeUnits));
   }
 
+  void chunk(String text) =>
+      _controller.add(Uint8List.fromList(text.codeUnits));
+
   @override
   Future<void> write(Uint8List data) async {
-    final command = String.fromCharCodes(data).trim().toUpperCase();
+    final raw = String.fromCharCodes(data);
+    wireWrites.add(raw);
+    final command = raw.trim().toUpperCase();
     writes.add(command);
     final canned = autoReplies[command];
     if (canned != null) reply(canned);
@@ -37,6 +43,26 @@ class _ScriptedConnection implements TransportConnection {
 }
 
 void main() {
+  test(
+    'counts only bytes before the first prompt against the frame limit',
+    () async {
+      final connection = _ScriptedConnection();
+      final engine = Elm327ProtocolEngine(connection);
+      addTearDown(engine.close);
+      final first = engine.exchange('ATRV');
+      await Future<void>.delayed(Duration.zero);
+      connection.chunk(
+        '13.2V${' ' * (Elm327ProtocolEngine.maxFrameBytes - 5)}>junk',
+      );
+      expect((await first).rawText, '13.2V');
+
+      final second = engine.exchange('ATRV');
+      await Future<void>.delayed(Duration.zero);
+      connection.chunk('12.4V>');
+      expect((await second).rawText, '12.4V');
+    },
+  );
+
   const defaultInit = <String, List<String>>{
     'ATD': <String>['OK'],
     'ATZ': <String>['ELM327 v1.5'],
@@ -339,6 +365,9 @@ void main() {
         'ATSH7E0',
         '010C\r04',
         'ATMA',
+        'ATCF7E8',
+        'ATCM7FF',
+        '010C\n04',
         '2F123400',
         '',
       ]) {
@@ -351,6 +380,112 @@ void main() {
       await subscription.cancel();
     },
   );
+
+  test('Mode 04 is rejected by all generic engine entry points', () async {
+    final connection = _ScriptedConnection(
+      autoReplies: {
+        ...defaultInit,
+        '04': ['04', '44'],
+      },
+    );
+    final engine = Elm327ProtocolEngine(connection);
+    addTearDown(engine.close);
+    await engine.initialize();
+    for (final request in [
+      const ObdRequest(requestId: 'background', service: '04'),
+      const ObdRequest(requestId: 'user', service: '04', userInitiated: true),
+      const ObdRequest(
+        requestId: 'pid',
+        service: '04',
+        pid: '',
+        userInitiated: true,
+      ),
+      const ObdRequest(
+        requestId: 'raw',
+        service: '04',
+        rawBytes: [],
+        userInitiated: true,
+      ),
+      ObdRequest(
+        requestId: 'raw04',
+        service: 'AT',
+        rawBytes: '04'.codeUnits,
+        userInitiated: true,
+      ),
+      ObdRequest(
+        requestId: 'headers',
+        service: 'AT',
+        rawBytes: 'ATSH7E0'.codeUnits,
+        userInitiated: true,
+      ),
+      ObdRequest(
+        requestId: 'injection',
+        service: 'AT',
+        rawBytes: '03\r\n04'.codeUnits,
+        userInitiated: true,
+      ),
+    ]) {
+      await expectLater(engine.execute(request), throwsArgumentError);
+    }
+    await expectLater(engine.exchange('04'), throwsArgumentError);
+    expect(connection.writes, isNot(contains('04')));
+
+    final response = await engine.clearDiagnosticCodes(beforeSend: () {});
+    expect(response.quality, ResponseQuality.good);
+    expect(response.payload, [0x44]);
+    expect(connection.wireWrites.last, '04\r');
+  });
+
+  test(
+    'Mode 04 requires an ECU acknowledgment and rejects other replies',
+    () async {
+      for (final (reply, expected) in <(List<String>, ResponseQuality)>[
+        (['OK'], ResponseQuality.malformed),
+        (['NO DATA'], ResponseQuality.timeout),
+        (['CAN ERROR', '44'], ResponseQuality.malformed),
+        (['7F0411'], ResponseQuality.malformed),
+        (['4401'], ResponseQuality.malformed),
+        ([], ResponseQuality.timeout),
+      ]) {
+        final engine = Elm327ProtocolEngine(
+          _ScriptedConnection(
+            autoReplies: {...defaultInit, if (reply.isNotEmpty) '04': reply},
+          ),
+        );
+        addTearDown(engine.close);
+        await engine.initialize();
+        final response = await engine.clearDiagnosticCodes(
+          beforeSend: () {},
+          timeout: const Duration(milliseconds: 30),
+        );
+        expect(response.quality, expected, reason: '$reply');
+      }
+    },
+  );
+
+  test('a queued Mode 04 rechecks its guard at dispatch', () async {
+    final connection = _ScriptedConnection(autoReplies: defaultInit);
+    final engine = Elm327ProtocolEngine(connection);
+    addTearDown(engine.close);
+    await engine.initialize();
+
+    final poll = engine.exchange('010D');
+    await Future<void>.delayed(Duration.zero);
+    var locked = false;
+    final clearing = engine.clearDiagnosticCodes(
+      beforeSend: () {
+        if (locked) throw StateError('Driving mode changed while queued');
+      },
+    );
+    final rejected = expectLater(clearing, throwsStateError);
+    locked = true;
+    expect(connection.writes.last, '010D');
+    connection.reply(['410D00']);
+    await poll;
+    await rejected;
+    expect(connection.writes, isNot(contains('04')));
+    expect(engine.isInitialized, isTrue);
+  });
 }
 
 class _BlockedWriteConnection implements TransportConnection {

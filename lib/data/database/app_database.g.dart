@@ -63,6 +63,28 @@ class $DriveSessionsTable extends DriveSessions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceLabelMeta = const VerificationMeta(
+    'sourceLabel',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLabel = GeneratedColumn<String>(
+    'source_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _adapterNameMeta = const VerificationMeta(
+    'adapterName',
+  );
+  @override
+  late final GeneratedColumn<String> adapterName = GeneratedColumn<String>(
+    'adapter_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -70,6 +92,8 @@ class $DriveSessionsTable extends DriveSessions
     endedAt,
     sampleCount,
     metadataJson,
+    sourceLabel,
+    adapterName,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -120,6 +144,24 @@ class $DriveSessionsTable extends DriveSessions
         ),
       );
     }
+    if (data.containsKey('source_label')) {
+      context.handle(
+        _sourceLabelMeta,
+        sourceLabel.isAcceptableOrUnknown(
+          data['source_label']!,
+          _sourceLabelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('adapter_name')) {
+      context.handle(
+        _adapterNameMeta,
+        adapterName.isAcceptableOrUnknown(
+          data['adapter_name']!,
+          _adapterNameMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -149,6 +191,14 @@ class $DriveSessionsTable extends DriveSessions
         DriftSqlType.string,
         data['${effectivePrefix}metadata_json'],
       ),
+      sourceLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_label'],
+      ),
+      adapterName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}adapter_name'],
+      ),
     );
   }
 
@@ -164,12 +214,16 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
   final DateTime? endedAt;
   final int sampleCount;
   final String? metadataJson;
+  final String? sourceLabel;
+  final String? adapterName;
   const DriveSessionRow({
     required this.id,
     required this.startedAt,
     this.endedAt,
     required this.sampleCount,
     this.metadataJson,
+    this.sourceLabel,
+    this.adapterName,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -182,6 +236,12 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
     map['sample_count'] = Variable<int>(sampleCount);
     if (!nullToAbsent || metadataJson != null) {
       map['metadata_json'] = Variable<String>(metadataJson);
+    }
+    if (!nullToAbsent || sourceLabel != null) {
+      map['source_label'] = Variable<String>(sourceLabel);
+    }
+    if (!nullToAbsent || adapterName != null) {
+      map['adapter_name'] = Variable<String>(adapterName);
     }
     return map;
   }
@@ -197,6 +257,12 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
       metadataJson: metadataJson == null && nullToAbsent
           ? const Value.absent()
           : Value(metadataJson),
+      sourceLabel: sourceLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceLabel),
+      adapterName: adapterName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adapterName),
     );
   }
 
@@ -211,6 +277,8 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
       endedAt: serializer.fromJson<DateTime?>(json['endedAt']),
       sampleCount: serializer.fromJson<int>(json['sampleCount']),
       metadataJson: serializer.fromJson<String?>(json['metadataJson']),
+      sourceLabel: serializer.fromJson<String?>(json['sourceLabel']),
+      adapterName: serializer.fromJson<String?>(json['adapterName']),
     );
   }
   @override
@@ -222,6 +290,8 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
       'endedAt': serializer.toJson<DateTime?>(endedAt),
       'sampleCount': serializer.toJson<int>(sampleCount),
       'metadataJson': serializer.toJson<String?>(metadataJson),
+      'sourceLabel': serializer.toJson<String?>(sourceLabel),
+      'adapterName': serializer.toJson<String?>(adapterName),
     };
   }
 
@@ -231,12 +301,16 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
     Value<DateTime?> endedAt = const Value.absent(),
     int? sampleCount,
     Value<String?> metadataJson = const Value.absent(),
+    Value<String?> sourceLabel = const Value.absent(),
+    Value<String?> adapterName = const Value.absent(),
   }) => DriveSessionRow(
     id: id ?? this.id,
     startedAt: startedAt ?? this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
     sampleCount: sampleCount ?? this.sampleCount,
     metadataJson: metadataJson.present ? metadataJson.value : this.metadataJson,
+    sourceLabel: sourceLabel.present ? sourceLabel.value : this.sourceLabel,
+    adapterName: adapterName.present ? adapterName.value : this.adapterName,
   );
   DriveSessionRow copyWithCompanion(DriveSessionsCompanion data) {
     return DriveSessionRow(
@@ -249,6 +323,12 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
       metadataJson: data.metadataJson.present
           ? data.metadataJson.value
           : this.metadataJson,
+      sourceLabel: data.sourceLabel.present
+          ? data.sourceLabel.value
+          : this.sourceLabel,
+      adapterName: data.adapterName.present
+          ? data.adapterName.value
+          : this.adapterName,
     );
   }
 
@@ -259,14 +339,23 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
           ..write('sampleCount: $sampleCount, ')
-          ..write('metadataJson: $metadataJson')
+          ..write('metadataJson: $metadataJson, ')
+          ..write('sourceLabel: $sourceLabel, ')
+          ..write('adapterName: $adapterName')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, startedAt, endedAt, sampleCount, metadataJson);
+  int get hashCode => Object.hash(
+    id,
+    startedAt,
+    endedAt,
+    sampleCount,
+    metadataJson,
+    sourceLabel,
+    adapterName,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -275,7 +364,9 @@ class DriveSessionRow extends DataClass implements Insertable<DriveSessionRow> {
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
           other.sampleCount == this.sampleCount &&
-          other.metadataJson == this.metadataJson);
+          other.metadataJson == this.metadataJson &&
+          other.sourceLabel == this.sourceLabel &&
+          other.adapterName == this.adapterName);
 }
 
 class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
@@ -284,6 +375,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
   final Value<DateTime?> endedAt;
   final Value<int> sampleCount;
   final Value<String?> metadataJson;
+  final Value<String?> sourceLabel;
+  final Value<String?> adapterName;
   final Value<int> rowid;
   const DriveSessionsCompanion({
     this.id = const Value.absent(),
@@ -291,6 +384,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
     this.endedAt = const Value.absent(),
     this.sampleCount = const Value.absent(),
     this.metadataJson = const Value.absent(),
+    this.sourceLabel = const Value.absent(),
+    this.adapterName = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DriveSessionsCompanion.insert({
@@ -299,6 +394,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
     this.endedAt = const Value.absent(),
     this.sampleCount = const Value.absent(),
     this.metadataJson = const Value.absent(),
+    this.sourceLabel = const Value.absent(),
+    this.adapterName = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        startedAt = Value(startedAt);
@@ -308,6 +405,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
     Expression<DateTime>? endedAt,
     Expression<int>? sampleCount,
     Expression<String>? metadataJson,
+    Expression<String>? sourceLabel,
+    Expression<String>? adapterName,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -316,6 +415,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
       if (endedAt != null) 'ended_at': endedAt,
       if (sampleCount != null) 'sample_count': sampleCount,
       if (metadataJson != null) 'metadata_json': metadataJson,
+      if (sourceLabel != null) 'source_label': sourceLabel,
+      if (adapterName != null) 'adapter_name': adapterName,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -326,6 +427,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
     Value<DateTime?>? endedAt,
     Value<int>? sampleCount,
     Value<String?>? metadataJson,
+    Value<String?>? sourceLabel,
+    Value<String?>? adapterName,
     Value<int>? rowid,
   }) {
     return DriveSessionsCompanion(
@@ -334,6 +437,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
       endedAt: endedAt ?? this.endedAt,
       sampleCount: sampleCount ?? this.sampleCount,
       metadataJson: metadataJson ?? this.metadataJson,
+      sourceLabel: sourceLabel ?? this.sourceLabel,
+      adapterName: adapterName ?? this.adapterName,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -356,6 +461,12 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
     if (metadataJson.present) {
       map['metadata_json'] = Variable<String>(metadataJson.value);
     }
+    if (sourceLabel.present) {
+      map['source_label'] = Variable<String>(sourceLabel.value);
+    }
+    if (adapterName.present) {
+      map['adapter_name'] = Variable<String>(adapterName.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -370,6 +481,8 @@ class DriveSessionsCompanion extends UpdateCompanion<DriveSessionRow> {
           ..write('endedAt: $endedAt, ')
           ..write('sampleCount: $sampleCount, ')
           ..write('metadataJson: $metadataJson, ')
+          ..write('sourceLabel: $sourceLabel, ')
+          ..write('adapterName: $adapterName, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2795,6 +2908,8 @@ typedef $$DriveSessionsTableCreateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<int> sampleCount,
       Value<String?> metadataJson,
+      Value<String?> sourceLabel,
+      Value<String?> adapterName,
       Value<int> rowid,
     });
 typedef $$DriveSessionsTableUpdateCompanionBuilder =
@@ -2804,6 +2919,8 @@ typedef $$DriveSessionsTableUpdateCompanionBuilder =
       Value<DateTime?> endedAt,
       Value<int> sampleCount,
       Value<String?> metadataJson,
+      Value<String?> sourceLabel,
+      Value<String?> adapterName,
       Value<int> rowid,
     });
 
@@ -2895,6 +3012,16 @@ class $$DriveSessionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get adapterName => $composableBuilder(
+    column: $table.adapterName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> telemetrySamplesRefs(
     Expression<bool> Function($$TelemetrySamplesTableFilterComposer f) f,
   ) {
@@ -2979,6 +3106,16 @@ class $$DriveSessionsTableOrderingComposer
     column: $table.metadataJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get adapterName => $composableBuilder(
+    column: $table.adapterName,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DriveSessionsTableAnnotationComposer
@@ -3006,6 +3143,16 @@ class $$DriveSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get metadataJson => $composableBuilder(
     column: $table.metadataJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceLabel => $composableBuilder(
+    column: $table.sourceLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get adapterName => $composableBuilder(
+    column: $table.adapterName,
     builder: (column) => column,
   );
 
@@ -3096,6 +3243,8 @@ class $$DriveSessionsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> sampleCount = const Value.absent(),
                 Value<String?> metadataJson = const Value.absent(),
+                Value<String?> sourceLabel = const Value.absent(),
+                Value<String?> adapterName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DriveSessionsCompanion(
                 id: id,
@@ -3103,6 +3252,8 @@ class $$DriveSessionsTableTableManager
                 endedAt: endedAt,
                 sampleCount: sampleCount,
                 metadataJson: metadataJson,
+                sourceLabel: sourceLabel,
+                adapterName: adapterName,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3112,6 +3263,8 @@ class $$DriveSessionsTableTableManager
                 Value<DateTime?> endedAt = const Value.absent(),
                 Value<int> sampleCount = const Value.absent(),
                 Value<String?> metadataJson = const Value.absent(),
+                Value<String?> sourceLabel = const Value.absent(),
+                Value<String?> adapterName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DriveSessionsCompanion.insert(
                 id: id,
@@ -3119,6 +3272,8 @@ class $$DriveSessionsTableTableManager
                 endedAt: endedAt,
                 sampleCount: sampleCount,
                 metadataJson: metadataJson,
+                sourceLabel: sourceLabel,
+                adapterName: adapterName,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

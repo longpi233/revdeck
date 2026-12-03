@@ -48,12 +48,22 @@ class TelemetrySnapshot {
   TelemetrySample? operator [](String signalId) => samples[signalId];
 }
 
+enum SignalCategory {
+  powertrain,
+  speedAndLoad,
+  thermal,
+  intakeAndFuel,
+  electrical,
+  custom,
+}
+
 class SignalDefinition {
   const SignalDefinition({
     required this.id,
     required this.labelKey,
     required this.unit,
     required this.updateGroup,
+    this.category = SignalCategory.custom,
     this.semanticType = 'numeric',
     this.defaultMin = 0,
     this.defaultMax = 100,
@@ -67,6 +77,7 @@ class SignalDefinition {
   final String labelKey;
   final String unit;
   final String updateGroup;
+  final SignalCategory category;
   final String semanticType;
   final double defaultMin;
   final double defaultMax;
@@ -82,6 +93,7 @@ abstract final class SignalCatalog {
     labelKey: 'engineRpm',
     unit: 'rpm',
     updateGroup: 'fast',
+    category: SignalCategory.powertrain,
     semanticType: 'engine_speed',
     defaultMin: 0,
     defaultMax: 8000,
@@ -95,6 +107,7 @@ abstract final class SignalCatalog {
     labelKey: 'vehicleSpeed',
     unit: 'km/h',
     updateGroup: 'fast',
+    category: SignalCategory.speedAndLoad,
     semanticType: 'speed',
     defaultMin: 0,
     defaultMax: 240,
@@ -108,6 +121,7 @@ abstract final class SignalCatalog {
     labelKey: 'coolantTemperature',
     unit: '°C',
     updateGroup: 'fast',
+    category: SignalCategory.thermal,
     semanticType: 'temperature',
     defaultMin: -40,
     defaultMax: 130,
@@ -121,6 +135,7 @@ abstract final class SignalCatalog {
     labelKey: 'engineLoad',
     unit: '%',
     updateGroup: 'normal',
+    category: SignalCategory.speedAndLoad,
     semanticType: 'percentage',
     defaultMin: 0,
     defaultMax: 100,
@@ -134,6 +149,7 @@ abstract final class SignalCatalog {
     labelKey: 'intakeAirTemperature',
     unit: '°C',
     updateGroup: 'normal',
+    category: SignalCategory.thermal,
     semanticType: 'temperature',
     defaultMin: -40,
     defaultMax: 100,
@@ -147,6 +163,7 @@ abstract final class SignalCatalog {
     labelKey: 'batteryVoltage',
     unit: 'V',
     updateGroup: 'normal',
+    category: SignalCategory.electrical,
     semanticType: 'voltage',
     defaultMin: 9,
     defaultMax: 16,
@@ -156,6 +173,112 @@ abstract final class SignalCatalog {
     staleAfter: Duration(seconds: 6),
   );
 
+  static const intakeManifoldPressure = SignalDefinition(
+    id: 'intake_manifold_pressure',
+    labelKey: 'intakeManifoldPressure',
+    unit: 'kPa',
+    updateGroup: 'slow',
+    category: SignalCategory.intakeAndFuel,
+    defaultMin: 0,
+    defaultMax: 255,
+    defaultPrecision: 0,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const timingAdvance = SignalDefinition(
+    id: 'timing_advance',
+    labelKey: 'timingAdvance',
+    unit: 'deg',
+    updateGroup: 'slow',
+    category: SignalCategory.powertrain,
+    defaultMin: -64,
+    defaultMax: 63.5,
+    defaultPrecision: 1,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const mafAirFlow = SignalDefinition(
+    id: 'maf_air_flow',
+    labelKey: 'mafAirFlow',
+    unit: 'g/s',
+    updateGroup: 'slow',
+    category: SignalCategory.intakeAndFuel,
+    defaultMin: 0,
+    defaultMax: 655.35,
+    defaultPrecision: 2,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const throttlePosition = SignalDefinition(
+    id: 'throttle_position',
+    labelKey: 'throttlePosition',
+    unit: '%',
+    updateGroup: 'slow',
+    category: SignalCategory.powertrain,
+    semanticType: 'percentage',
+    defaultMin: 0,
+    defaultMax: 100,
+    defaultPrecision: 0,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const fuelTankLevel = SignalDefinition(
+    id: 'fuel_tank_level',
+    labelKey: 'fuelTankLevel',
+    unit: '%',
+    updateGroup: 'slow',
+    category: SignalCategory.intakeAndFuel,
+    semanticType: 'percentage',
+    defaultMin: 0,
+    defaultMax: 100,
+    defaultPrecision: 0,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const controlModuleVoltage = SignalDefinition(
+    id: 'control_module_voltage',
+    labelKey: 'controlModuleVoltage',
+    unit: 'V',
+    updateGroup: 'slow',
+    category: SignalCategory.electrical,
+    semanticType: 'voltage',
+    defaultMin: 0,
+    defaultMax: 65.535,
+    defaultPrecision: 2,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const engineOilTemperature = SignalDefinition(
+    id: 'engine_oil_temperature',
+    labelKey: 'engineOilTemperature',
+    unit: '°C',
+    updateGroup: 'slow',
+    category: SignalCategory.thermal,
+    semanticType: 'temperature',
+    defaultMin: -40,
+    defaultMax: 215,
+    defaultPrecision: 0,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const shortTermFuelTrimB1 = SignalDefinition(
+    id: 'short_term_fuel_trim_b1',
+    labelKey: 'shortTermFuelTrimB1',
+    unit: '%',
+    updateGroup: 'slow',
+    category: SignalCategory.intakeAndFuel,
+    semanticType: 'percentage',
+    defaultMin: -100,
+    defaultMax: 99.21875,
+    defaultPrecision: 1,
+    staleAfter: Duration(seconds: 12),
+  );
+  static const longTermFuelTrimB1 = SignalDefinition(
+    id: 'long_term_fuel_trim_b1',
+    labelKey: 'longTermFuelTrimB1',
+    unit: '%',
+    updateGroup: 'slow',
+    category: SignalCategory.intakeAndFuel,
+    semanticType: 'percentage',
+    defaultMin: -100,
+    defaultMax: 99.21875,
+    defaultPrecision: 1,
+    staleAfter: Duration(seconds: 12),
+  );
+
   static const all = <SignalDefinition>[
     engineRpm,
     vehicleSpeed,
@@ -163,6 +286,15 @@ abstract final class SignalCatalog {
     engineLoad,
     intakeAirTemperature,
     batteryVoltage,
+    intakeManifoldPressure,
+    timingAdvance,
+    mafAirFlow,
+    throttlePosition,
+    fuelTankLevel,
+    controlModuleVoltage,
+    engineOilTemperature,
+    shortTermFuelTrimB1,
+    longTermFuelTrimB1,
   ];
 
   static final Map<String, SignalDefinition> _byId = <String, SignalDefinition>{
@@ -193,12 +325,22 @@ class TransportDevice {
     required this.name,
     required this.type,
     this.address,
+    this.vendorId,
+    this.productId,
+    this.chipFamily,
+    this.hasPermission,
+    this.gattProfile,
   });
 
   final String id;
   final String name;
   final TransportType type;
   final String? address;
+  final int? vendorId;
+  final int? productId;
+  final String? chipFamily;
+  final bool? hasPermission;
+  final String? gattProfile;
 }
 
 class TransportEvent {
@@ -224,6 +366,11 @@ abstract interface class TransportProvider {
   Stream<TransportEvent> get events;
   Future<List<TransportDevice>> discover();
   Future<TransportConnection> connect(TransportDevice device);
+}
+
+abstract interface class CancellableTransportDiscovery
+    implements TransportProvider {
+  Future<void> cancelPendingDiscovery();
 }
 
 abstract interface class TelemetrySource {

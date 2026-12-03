@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:obd_dashboard/domain/obd/elm327/elm_adapter_profile.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
 /// A scripted ELM327 adapter living entirely in Dart. It answers standard AT
-/// commands and Mode 01 PIDs with deterministic values, which closes the
+/// commands, Mode 01 PIDs, and DTC reads with deterministic values, closing the
 /// full transport→engine→telemetry loop without hardware and doubles as the
 /// transcript fixture for golden tests.
 ///
@@ -31,6 +32,8 @@ class SimulatorElmConnection implements TransportConnection {
   final StreamController<Uint8List> _controller = StreamController<Uint8List>();
   DateTime? _startedAt;
   bool _closed = false;
+  bool _dtcsCleared = false;
+  ObdProtocolSelection _protocol = ObdProtocolSelection.auto;
   final _timers = <Timer>{};
 
   @override
@@ -56,15 +59,33 @@ class SimulatorElmConnection implements TransportConnection {
     timer = Timer(delay, () {
       _timers.remove(timer);
       if (_closed || _controller.isClosed) return;
-      final payload = '${lines.join('\r')}\r\r>';
+      final payload = '${lines.join('\r')}\r>';
       _controller.add(Uint8List.fromList(payload.codeUnits));
     });
     _timers.add(timer);
   }
 
   List<String> _replyFor(String command, DateTime startedAt) {
+    if (command == 'ATD' || command == 'ATZ') {
+      _protocol = ObdProtocolSelection.auto;
+    }
     if (command == 'ATD') return const <String>['OK'];
-    if (command == 'ATZ') return const <String>['ELM327 v1.5'];
+    if (command == 'ATZ' || command == 'ATI') return const ['ELM327 v1.5'];
+    if (command == 'ATDP') {
+      return [_protocol.displayName ?? 'AUTO, ISO 15765-4 (CAN 11/500)'];
+    }
+    if (command == 'ATDPN') {
+      return [
+        _protocol == ObdProtocolSelection.auto ? 'A6' : '${_protocol.number}',
+      ];
+    }
+    if (command.startsWith('ATSP')) {
+      final selection = ObdProtocolSelection.values
+          .where((protocol) => protocol.command == command)
+          .firstOrNull;
+      if (selection != null) _protocol = selection;
+      return const ['OK'];
+    }
     if (command.startsWith('AT')) {
       if (command == 'ATRV') {
         final seconds =
@@ -77,9 +98,45 @@ class SimulatorElmConnection implements TransportConnection {
     final seconds =
         DateTime.now().difference(startedAt).inMilliseconds / 1000.0;
     final noise = _random.nextDouble() - 0.5;
+    final can = _protocol == ObdProtocolSelection.auto || _protocol.number >= 6;
     switch (command) {
       case '0100':
-        return const <String>['4100BE3FA813'];
+        return const ['41001E3F8001'];
+      case '0120':
+        return const ['412000020001'];
+      case '0140':
+        return const ['414040000010'];
+      case '03':
+        if (_dtcsCleared) return can ? const ['4300'] : const ['43 00 00'];
+        return can
+            ? const ['00A', '0: 43 04 01 33 04 20', '1: 41 23 C1 00']
+            : const ['43 01 33 04 20 41 23', '43 C1 00'];
+      case '07':
+        if (_dtcsCleared) return can ? const ['4700'] : const ['47 00 00'];
+        return can ? const ['47 01 03 01'] : const ['47 03 01'];
+      case '0A':
+        return can ? const ['4A00'] : const ['4A 00 00'];
+      case '04':
+        _dtcsCleared = true;
+        return const ['44'];
+      case '010B':
+        return const ['410B2B'];
+      case '010E':
+        return const ['410E90'];
+      case '0110':
+        return const ['411004D2'];
+      case '0111':
+        return const ['411166'];
+      case '012F':
+        return const ['412F99'];
+      case '0142':
+        return const ['414235D4'];
+      case '015C':
+        return const ['415C8C'];
+      case '0106':
+        return const ['410684'];
+      case '0107':
+        return const ['41077C'];
       case '010C':
         final rpm =
             (900 + 1400 * (0.5 + 0.5 * sin(seconds / 2.8)) + noise * 80) * 4;

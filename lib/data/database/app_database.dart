@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:obd_dashboard/domain/diagnostics/diagnostic_models.dart'
+    show DiagnosticTroubleCode;
 import 'package:obd_dashboard/domain/recording/recording_models.dart'
     as recording;
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart' as domain;
@@ -15,6 +17,8 @@ class DriveSessions extends Table {
   DateTimeColumn get endedAt => dateTime().nullable()();
   IntColumn get sampleCount => integer().withDefault(const Constant(0))();
   TextColumn get metadataJson => text().nullable()();
+  TextColumn get sourceLabel => text().nullable()();
+  TextColumn get adapterName => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -103,21 +107,96 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) => transaction(() async {
+      await m.createAll();
+      await _installAuditGuards();
+    }),
     onUpgrade: (m, from, to) async {
-      if (from < 2) await m.createTable(dashboardLibraries);
+      await transaction(() async {
+        if (from < 2) await m.createTable(dashboardLibraries);
+        if (from < 3) {
+          await m.addColumn(driveSessions, driveSessions.sourceLabel);
+          await m.addColumn(driveSessions, driveSessions.adapterName);
+          // Empty and mixed-source logs retain an unknown source.
+          await customStatement('''
+            WITH known_sources AS (
+              SELECT session_id, MIN(source) AS source
+              FROM telemetry_samples
+              GROUP BY session_id
+              HAVING MIN(source) = MAX(source) AND MIN(source) IN ('obd', 'simulator')
+            )
+            UPDATE drive_sessions SET source_label = (
+              SELECT source FROM known_sources WHERE session_id = drive_sessions.id
+            )
+          ''');
+          await m.createTable(auditEvents);
+          await _installAuditGuards();
+        }
+      });
+    },
+    beforeOpen: (_) async {
+      // Repair databases already opened by earlier v3 builds.
+      await transaction(() async {
+        await Migrator(this).createTable(auditEvents);
+        await _installAuditGuards();
+      });
     },
   );
 
-  Future<String> createDriveSession(DateTime startedAt) async {
+  Future<void> _installAuditGuards() async {
+    for (final operation in ['UPDATE', 'DELETE']) {
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS audit_events_no_$operation
+        BEFORE $operation ON audit_events
+        BEGIN
+          SELECT RAISE(ABORT, 'Audit events are append-only');
+        END
+      ''');
+    }
+    // SQLite's implicit deletes during REPLACE can skip DELETE triggers.
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS audit_events_no_replace
+      BEFORE INSERT ON audit_events
+      WHEN EXISTS (SELECT 1 FROM audit_events WHERE id = NEW.id)
+      BEGIN
+        SELECT RAISE(ABORT, 'Audit events are append-only');
+      END
+    ''');
+  }
+
+  Future<void> insertDtcRead(List<DiagnosticTroubleCode> records) async {
+    if (records.isEmpty) return;
+    await batch((batch) {
+      batch.insertAll(dtcRecords, [
+        for (final record in records)
+          DtcRecordsCompanion.insert(
+            code: record.code,
+            status: record.status,
+            readAt: record.readAt,
+            description: Value(record.description),
+          ),
+      ]);
+    });
+  }
+
+  Future<String> createDriveSession(
+    DateTime startedAt, {
+    String? sourceLabel,
+    String? adapterName,
+  }) async {
     final id = '${startedAt.microsecondsSinceEpoch}';
-    await into(
-      driveSessions,
-    ).insert(DriveSessionsCompanion.insert(id: id, startedAt: startedAt));
+    await into(driveSessions).insert(
+      DriveSessionsCompanion.insert(
+        id: id,
+        startedAt: startedAt,
+        sourceLabel: Value(sourceLabel),
+        adapterName: Value(adapterName),
+      ),
+    );
     return id;
   }
 
@@ -148,23 +227,88 @@ class AppDatabase extends _$AppDatabase {
         );
       });
       final updated =
-          await (update(
-            driveSessions,
-          )..where((row) => row.id.equals(sessionId))).write(
-            DriveSessionsCompanion.custom(
-              sampleCount:
-                  driveSessions.sampleCount + Variable<int>(samples.length),
-            ),
-          );
+          await (update(driveSessions)..where(
+                (row) => row.id.equals(sessionId) & row.endedAt.isNull(),
+              ))
+              .write(
+                DriveSessionsCompanion.custom(
+                  sampleCount:
+                      driveSessions.sampleCount + Variable<int>(samples.length),
+                ),
+              );
       if (updated != 1) {
-        throw StateError('Cannot append samples to a missing drive session');
+        throw StateError('Cannot append samples without an open drive session');
       }
     });
   }
 
   Future<void> finishDriveSession(String sessionId, DateTime endedAt) async {
-    await (update(driveSessions)..where((row) => row.id.equals(sessionId)))
-        .write(DriveSessionsCompanion(endedAt: Value(endedAt)));
+    await (update(
+      driveSessions,
+    )..where((row) => row.id.equals(sessionId) & row.endedAt.isNull())).write(
+      DriveSessionsCompanion.custom(
+        endedAt: FunctionCallExpression('max', [
+          driveSessions.startedAt,
+          Variable<DateTime>(endedAt),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> recoverInterruptedDriveSessions({
+    String? activeSessionId,
+  }) async {
+    await transaction(() async {
+      final needsRecovery =
+          driveSessions.endedAt.isNull() &
+          (activeSessionId == null
+              ? const Constant(true)
+              : driveSessions.id.equals(activeSessionId).not());
+      final interrupted = await (select(
+        driveSessions,
+      )..where((_) => needsRecovery)).get();
+      if (interrupted.isEmpty) return;
+
+      final sampleCount = telemetrySamples.id.count();
+      final latestSample = telemetrySamples.timestamp.max();
+      final totals =
+          await (selectOnly(telemetrySamples)
+                ..addColumns([
+                  telemetrySamples.sessionId,
+                  sampleCount,
+                  latestSample,
+                ])
+                ..where(
+                  telemetrySamples.sessionId.isInQuery(
+                    selectOnly(driveSessions)
+                      ..addColumns([driveSessions.id])
+                      ..where(needsRecovery),
+                  ),
+                )
+                ..groupBy([telemetrySamples.sessionId]))
+              .get();
+      final totalsById = {
+        for (final row in totals) row.read(telemetrySamples.sessionId)!: row,
+      };
+      await batch((batch) {
+        for (final session in interrupted) {
+          final totals = totalsById[session.id];
+          final latest = totals?.read(latestSample);
+          batch.update(
+            driveSessions,
+            DriveSessionsCompanion(
+              endedAt: Value(
+                latest != null && latest.isAfter(session.startedAt)
+                    ? latest
+                    : session.startedAt,
+              ),
+              sampleCount: Value(totals?.read(sampleCount) ?? 0),
+            ),
+            where: (row) => row.id.equals(session.id),
+          );
+        }
+      });
+    });
   }
 
   Future<List<DriveSessionRow>> listDriveSessions() {
@@ -185,17 +329,46 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  Future<void> deleteDriveSession(String sessionId) async {
+  Future<void> deleteDriveSession(String sessionId) =>
+      _deleteDriveSessions((row) => row.id.equals(sessionId));
+
+  Future<void> deleteDriveSessionsOlderThan(
+    DateTime cutoff, {
+    String? activeSessionId,
+  }) => _deleteDriveSessions(
+    (row) => row.startedAt.isSmallerThanValue(cutoff),
+    finishedOnly: true,
+    activeSessionId: activeSessionId,
+  );
+
+  Future<void> deleteSimulatorDriveSessions({String? activeSessionId}) =>
+      _deleteDriveSessions(
+        (row) => row.sourceLabel.equals('simulator'),
+        finishedOnly: true,
+        activeSessionId: activeSessionId,
+      );
+
+  Future<void> _deleteDriveSessions(
+    Expression<bool> Function(DriveSessions) matches, {
+    bool finishedOnly = false,
+    String? activeSessionId,
+  }) async {
     await transaction(() async {
+      var selected = matches(driveSessions);
+      if (finishedOnly) selected = selected & driveSessions.endedAt.isNotNull();
+      if (activeSessionId != null) {
+        selected = selected & driveSessions.id.equals(activeSessionId).not();
+      }
+      final sessionIds = selectOnly(driveSessions)
+        ..addColumns([driveSessions.id])
+        ..where(selected);
       await (delete(
         telemetrySamples,
-      )..where((row) => row.sessionId.equals(sessionId))).go();
+      )..where((row) => row.sessionId.isInQuery(sessionIds))).go();
       await (delete(
         dtcRecords,
-      )..where((row) => row.sessionId.equals(sessionId))).go();
-      await (delete(
-        driveSessions,
-      )..where((row) => row.id.equals(sessionId))).go();
+      )..where((row) => row.sessionId.isInQuery(sessionIds))).go();
+      await (delete(driveSessions)..where((_) => selected)).go();
     });
   }
 
@@ -233,19 +406,25 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> recordAuditEvent({
+  Future<int> recordAuditEvent({
     required String eventType,
     required String message,
     Map<String, Object?>? metadata,
-  }) async {
-    await into(auditEvents).insert(
-      AuditEventsCompanion.insert(
-        eventType: eventType,
-        message: message,
-        timestamp: DateTime.now(),
-        metadataJson: Value(metadata == null ? null : jsonEncode(metadata)),
-      ),
-    );
+  }) => into(auditEvents).insert(
+    AuditEventsCompanion.insert(
+      eventType: eventType,
+      message: message,
+      timestamp: DateTime.now(),
+      metadataJson: Value(metadata == null ? null : jsonEncode(metadata)),
+    ),
+  );
+
+  Future<List<AuditEvent>> listAuditEvents({String? action, int limit = 20}) {
+    final query = select(auditEvents)
+      ..orderBy([(event) => OrderingTerm.desc(event.id)])
+      ..limit(RangeError.checkNotNegative(limit, 'limit'));
+    if (action != null) query.where((event) => event.eventType.equals(action));
+    return query.get();
   }
 }
 
@@ -255,10 +434,22 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
   final AppDatabase _database;
 
   @override
-  Future<recording.DriveSession> startSession() async {
+  Future<recording.DriveSession> startSession({
+    String sourceLabel = 'simulator',
+    String? adapterName,
+  }) async {
     final startedAt = DateTime.now();
-    final id = await _database.createDriveSession(startedAt);
-    return recording.DriveSession(id: id, startedAt: startedAt);
+    final id = await _database.createDriveSession(
+      startedAt,
+      sourceLabel: sourceLabel,
+      adapterName: adapterName,
+    );
+    return recording.DriveSession(
+      id: id,
+      startedAt: startedAt,
+      sourceLabel: sourceLabel,
+      adapterName: adapterName,
+    );
   }
 
   @override
@@ -272,6 +463,12 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
       _database.finishDriveSession(sessionId, DateTime.now());
 
   @override
+  Future<void> recoverInterruptedSessions({String? activeSessionId}) =>
+      _database.recoverInterruptedDriveSessions(
+        activeSessionId: activeSessionId,
+      );
+
+  @override
   Future<List<recording.DriveSession>> listSessions() async {
     final rows = await _database.listDriveSessions();
     return rows
@@ -281,6 +478,8 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
             startedAt: row.startedAt,
             endedAt: row.endedAt,
             sampleCount: row.sampleCount,
+            sourceLabel: row.sourceLabel,
+            adapterName: row.adapterName,
           ),
         )
         .toList(growable: false);
@@ -314,4 +513,20 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
   @override
   Future<void> deleteSession(String sessionId) =>
       _database.deleteDriveSession(sessionId);
+
+  @override
+  Future<void> deleteSessionsOlderThan(
+    Duration maxAge, {
+    String? activeSessionId,
+  }) {
+    if (maxAge.isNegative) throw ArgumentError.value(maxAge, 'maxAge');
+    return _database.deleteDriveSessionsOlderThan(
+      DateTime.now().subtract(maxAge),
+      activeSessionId: activeSessionId,
+    );
+  }
+
+  @override
+  Future<void> deleteSimulatorSessions({String? activeSessionId}) =>
+      _database.deleteSimulatorDriveSessions(activeSessionId: activeSessionId);
 }

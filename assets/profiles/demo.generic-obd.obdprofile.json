@@ -2,6 +2,9 @@
   "schemaVersion": 1,
   "id": "demo.generic-obd",
   "name": "Generic OBD-II demo",
+  "localizedLabels": {
+    "zh": "通用 OBD-II 示例"
+  },
   "version": "1.0.0",
   "publisher": "obd-dashboard",
   "description": "Common Mode 01 signals for simulator and early hardware development.",
@@ -56,10 +59,5 @@
       "updateGroup": "fast",
       "precision": 0
     }
-  ],
-  "diagnostics": {
-    "readServices": ["03", "07", "0A"],
-    "clearService": "04",
-    "allowClear": false
-  }
+  ]
 }

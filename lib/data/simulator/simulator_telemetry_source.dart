@@ -1,20 +1,25 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:obd_dashboard/domain/diagnostics/diagnostic_models.dart';
+import 'package:obd_dashboard/domain/obd/obd_telemetry_source.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
-/// Configurable development scenarios for the read-only telemetry simulator.
-enum SimulatorScenario { cruising, spirited, overheating, degraded }
+/// Configurable development scenarios for simulator telemetry.
+enum SimulatorScenario { cruising, spirited, overheating, degraded, parked }
 
 /// Deterministic development source used before real OBD transports exist.
-class SimulatorTelemetrySource implements TelemetrySource {
+class SimulatorTelemetrySource implements DtcClearableTelemetrySource {
   SimulatorTelemetrySource({
     Random? random,
     SimulatorScenario initialScenario = SimulatorScenario.cruising,
+    List<DtcRecord> dtcFixtures = const [],
   }) : _random = random ?? Random(42),
+       _dtcFixtures = List.unmodifiable(dtcFixtures),
        scenario = initialScenario;
 
   final Random _random;
+  final List<DtcRecord> _dtcFixtures;
   final StreamController<TelemetrySample> _controller =
       StreamController<TelemetrySample>.broadcast();
   Timer? _timer;
@@ -22,6 +27,7 @@ class SimulatorTelemetrySource implements TelemetrySource {
   int _sequence = 0;
   int _tickCount = 0;
   bool _disposed = false;
+  bool _dtcsCleared = false;
   SimulatorScenario scenario;
 
   @override
@@ -87,6 +93,15 @@ class SimulatorTelemetrySource implements TelemetrySource {
         13.6 + 0.2 * sin(seconds / 8),
         _tickCount % 3 == 0 ? SignalQuality.stale : SignalQuality.estimated,
       ),
+      SimulatorScenario.parked => (
+        900.0,
+        0.0,
+        88.0,
+        22.0,
+        34.0,
+        14.1,
+        SignalQuality.good,
+      ),
     };
 
     _emitSample('engine_rpm', rpm, 'rpm', now, quality);
@@ -95,6 +110,40 @@ class SimulatorTelemetrySource implements TelemetrySource {
     _emitSample('engine_load', load.clamp(0, 100), '%', now, quality);
     _emitSample('intake_air_temperature', intake, '°C', now, quality);
     _emitSample('battery_voltage', voltage, 'V', now, quality);
+    _emitSample('intake_manifold_pressure', 43, 'kPa', now, quality);
+    _emitSample('timing_advance', 8, 'deg', now, quality);
+    _emitSample('maf_air_flow', 12.34, 'g/s', now, quality);
+    _emitSample('throttle_position', 40, '%', now, quality);
+    _emitSample('fuel_tank_level', 60, '%', now, quality);
+    _emitSample('control_module_voltage', 13.78, 'V', now, quality);
+    _emitSample('engine_oil_temperature', 100, '°C', now, quality);
+    _emitSample('short_term_fuel_trim_b1', 3.125, '%', now, quality);
+    _emitSample('long_term_fuel_trim_b1', -3.125, '%', now, quality);
+  }
+
+  @override
+  Future<List<DtcRecord>> readDtcs() async {
+    if (_disposed) throw StateError('Telemetry source disposed');
+    final readAt = DateTime.now();
+    return List.unmodifiable([
+      for (final record in _dtcFixtures)
+        if (!_dtcsCleared ||
+            (record.status != 'stored' && record.status != 'pending'))
+          record.copyWith(readAt: readAt),
+    ]);
+  }
+
+  @override
+  Future<void> clearDtcs({
+    required bool userConfirmed,
+    required void Function(double? vehicleSpeedKmh) beforeSend,
+  }) async {
+    if (!userConfirmed) throw ArgumentError('DTC clear requires confirmation');
+    if (_disposed || _timer == null) {
+      throw StateError('Simulator is disconnected');
+    }
+    beforeSend(null);
+    _dtcsCleared = true;
   }
 
   void _emitSample(

@@ -2,8 +2,30 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/data/transport/wifi_tcp_transport.dart';
+import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
 void main() {
+  test('imported endpoints enforce host and decimal port validation', () async {
+    final provider = WiFiTcpTransportProvider();
+    for (final address in [
+      '[localhost]:35000',
+      'localhost:0x50',
+      'localhost:+80',
+    ]) {
+      await expectLater(
+        provider.connect(
+          TransportDevice(
+            id: 'imported',
+            name: 'Imported Wi-Fi adapter',
+            type: TransportType.wifiTcp,
+            address: address,
+          ),
+        ),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('manual endpoint validates before opening a socket', () {
     for (final host in [
       '',
