@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -155,270 +157,303 @@ class _RecordingsPageState extends ConsumerState<RecordingsPage> {
     final localeTag = Localizations.localeOf(context).toLanguageTag();
     final dateFormat = DateFormat.yMd(localeTag).add_Hms();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: <Widget>[
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final recordingCard = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      controller.isRecording
-                          ? Icons.fiber_manual_record
-                          : Icons.route,
-                      color: controller.isRecording
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        controller.isRecording
-                            ? l10n.recordingActive
-                            : l10n.recordingNotStarted,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                  ],
+                Icon(
+                  controller.isRecording
+                      ? Icons.fiber_manual_record
+                      : Icons.route,
+                  color: controller.isRecording
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.primary,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.samplesRecorded(controller.liveSampleCount),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                if (controller.error != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    controller.error.toString(),
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    const Icon(Icons.tune, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${l10n.recordedSignals} · ${controller.recordAllSignals ? l10n.allSignals : l10n.selectedSignalsCount(controller.selectedSignalIds.length)}',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                    ),
-                    TextButton.icon(
-                      key: const ValueKey<String>('recordings-add-signal'),
-                      onPressed: controller.isRecording
-                          ? null
-                          : () async {
-                              final picked = await showMultiSignalPickerSheet(
-                                context: context,
-                                excludedSignalIds: controller.selectedSignalIds,
-                              );
-                              if (picked != null && picked.isNotEmpty) {
-                                controller.addRecordedSignals(picked);
-                              }
-                            },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(l10n.addSignalAction),
-                    ),
-                  ],
-                ),
-                if (!controller.recordAllSignals) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      for (final signalId in controller.selectedSignalIds)
-                        InputChip(
-                          label: Text(
-                            DashboardWidgetCatalog.signalName(l10n, signalId),
-                          ),
-                          onDeleted: controller.isRecording
-                              ? null
-                              : () => controller.removeRecordedSignal(signalId),
-                        ),
-                      TextButton(
-                        onPressed: controller.isRecording
-                            ? null
-                            : controller.selectAllSignals,
-                        child: Text(l10n.allSignals),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: controller.isBusy
-                        ? null
-                        : controller.isRecording
-                        ? controller.stopRecording
-                        : controller.isLoading
-                        ? null
-                        : controller.startRecording,
-                    icon: Icon(
-                      controller.isRecording
-                          ? Icons.stop_circle_outlined
-                          : Icons.fiber_manual_record_outlined,
-                    ),
-                    label: Text(
-                      controller.isRecording
-                          ? l10n.stopRecording
-                          : l10n.startRecording,
-                    ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    controller.isRecording
+                        ? l10n.recordingActive
+                        : l10n.recordingNotStarted,
+                    style: theme.textTheme.titleLarge,
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.driveSessions,
-                  style: theme.textTheme.titleMedium,
-                ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.samplesRecorded(controller.liveSampleCount),
+              style: theme.textTheme.bodyMedium,
+            ),
+            if (controller.error != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                controller.error.toString(),
+                style: TextStyle(color: theme.colorScheme.error),
               ),
-              PopupMenuButton<_CleanupAction>(
-                tooltip: l10n.sessionStorageCleanup,
-                icon: const Icon(Icons.cleaning_services_outlined),
-                onSelected: (action) => switch (action) {
-                  _CleanupAction.simulator => _confirmDeletion(
-                    title: l10n.sessionDeleteSimulator,
-                    body: l10n.sessionDeleteSimulatorConfirm,
-                    delete: (controller) =>
-                        controller.deleteSimulatorSessions(),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                const Icon(Icons.tune, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${l10n.recordedSignals} · ${controller.recordAllSignals ? l10n.allSignals : l10n.selectedSignalsCount(controller.selectedSignalIds.length)}',
+                    style: theme.textTheme.labelLarge,
                   ),
-                  _CleanupAction.older => _confirmDeletion(
-                    title: l10n.sessionDeleteOlder,
-                    body: l10n.sessionDeleteOlderConfirm,
-                    delete: (controller) => controller.deleteSessionsOlderThan(
-                      const Duration(days: 30),
+                ),
+                TextButton.icon(
+                  key: const ValueKey<String>('recordings-add-signal'),
+                  onPressed: controller.isRecording
+                      ? null
+                      : () async {
+                          final picked = await showMultiSignalPickerSheet(
+                            context: context,
+                            excludedSignalIds: controller.selectedSignalIds,
+                          );
+                          if (picked != null && picked.isNotEmpty) {
+                            controller.addRecordedSignals(picked);
+                          }
+                        },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.addSignalAction),
+                ),
+              ],
+            ),
+            if (!controller.recordAllSignals) ...<Widget>[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  for (final signalId in controller.selectedSignalIds)
+                    InputChip(
+                      label: Text(
+                        DashboardWidgetCatalog.signalName(l10n, signalId),
+                      ),
+                      onDeleted: controller.isRecording
+                          ? null
+                          : () => controller.removeRecordedSignal(signalId),
                     ),
-                  ),
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: _CleanupAction.simulator,
-                    child: Text(l10n.sessionDeleteSimulator),
-                  ),
-                  PopupMenuItem(
-                    value: _CleanupAction.older,
-                    child: Text(l10n.sessionDeleteOlder),
+                  TextButton(
+                    onPressed: controller.isRecording
+                        ? null
+                        : controller.selectAllSignals,
+                    child: Text(l10n.allSignals),
                   ),
                 ],
               ),
             ],
-          ),
-        ),
-        if (controller.isLoading && controller.sessions.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else if (controller.sessions.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(l10n.noDriveSessions),
-            ),
-          )
-        else
-          ...controller.sessions.map((session) {
-            final isActive = controller.activeSession?.id == session.id;
-            final duration = DriveSessionSummary.durationFor(
-              session,
-              asOf: isActive ? DateTime.now() : null,
-            );
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: ListTile(
-                  leading: Icon(
-                    isActive ? Icons.fiber_manual_record : Icons.history,
-                    color: isActive
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.primary,
-                  ),
-                  onTap: () => _showSummary(session),
-                  title: Text(dateFormat.format(session.startedAt.toLocal())),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Chip(label: Text(_sourceLabel(l10n, session))),
-                      Text(
-                        '${_formatDuration(duration, localeTag)} · '
-                        '${l10n.samplesRecorded(isActive ? controller.liveSampleCount : session.sampleCount)}',
-                      ),
-                    ],
-                  ),
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (action) {
-                      switch (action) {
-                        case 'chart':
-                          _openChart(session);
-                        case 'csv':
-                          _exportSession(session, _ExportFormat.csv);
-                        case 'json':
-                          _exportSession(session, _ExportFormat.json);
-                        case 'delete':
-                          _confirmDeletion(
-                            title: l10n.deleteSessionTitle,
-                            body: l10n.deleteSessionBody,
-                            delete: (controller) =>
-                                controller.deleteSession(session.id),
-                          );
-                      }
-                    },
-                    itemBuilder: (_) => <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'chart',
-                        child: ListTile(
-                          leading: const Icon(Icons.show_chart),
-                          title: Text(l10n.viewChart),
-                        ),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'csv',
-                        child: ListTile(
-                          leading: const Icon(Icons.table_chart_outlined),
-                          title: Text('${l10n.exportData} (CSV)'),
-                        ),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'json',
-                        child: ListTile(
-                          leading: const Icon(Icons.code_outlined),
-                          title: Text('${l10n.exportData} (JSON)'),
-                        ),
-                      ),
-                      if (!isActive) ...<PopupMenuEntry<String>>[
-                        const PopupMenuDivider(),
-                        PopupMenuItem<String>(
-                          value: 'delete',
-                          child: ListTile(
-                            leading: const Icon(Icons.delete_outline),
-                            title: Text(l10n.deleteAction),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: controller.isBusy
+                    ? null
+                    : controller.isRecording
+                    ? controller.stopRecording
+                    : controller.isLoading
+                    ? null
+                    : controller.startRecording,
+                icon: Icon(
+                  controller.isRecording
+                      ? Icons.stop_circle_outlined
+                      : Icons.fiber_manual_record_outlined,
+                ),
+                label: Text(
+                  controller.isRecording
+                      ? l10n.stopRecording
+                      : l10n.startRecording,
                 ),
               ),
-            );
-          }),
-      ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final sessionsHeader = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(l10n.driveSessions, style: theme.textTheme.titleMedium),
+          ),
+          PopupMenuButton<_CleanupAction>(
+            tooltip: l10n.sessionStorageCleanup,
+            icon: const Icon(Icons.cleaning_services_outlined),
+            onSelected: (action) => switch (action) {
+              _CleanupAction.simulator => _confirmDeletion(
+                title: l10n.sessionDeleteSimulator,
+                body: l10n.sessionDeleteSimulatorConfirm,
+                delete: (controller) => controller.deleteSimulatorSessions(),
+              ),
+              _CleanupAction.older => _confirmDeletion(
+                title: l10n.sessionDeleteOlder,
+                body: l10n.sessionDeleteOlderConfirm,
+                delete: (controller) => controller.deleteSessionsOlderThan(
+                  const Duration(days: 30),
+                ),
+              ),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _CleanupAction.simulator,
+                child: Text(l10n.sessionDeleteSimulator),
+              ),
+              PopupMenuItem(
+                value: _CleanupAction.older,
+                child: Text(l10n.sessionDeleteOlder),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final sessionContent = <Widget>[
+      if (controller.isLoading && controller.sessions.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else if (controller.sessions.isEmpty)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(l10n.noDriveSessions),
+          ),
+        )
+      else
+        ...controller.sessions.map((session) {
+          final isActive = controller.activeSession?.id == session.id;
+          final duration = DriveSessionSummary.durationFor(
+            session,
+            asOf: isActive ? DateTime.now() : null,
+          );
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              child: ListTile(
+                leading: Icon(
+                  isActive ? Icons.fiber_manual_record : Icons.history,
+                  color: isActive
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.primary,
+                ),
+                onTap: () => _showSummary(session),
+                title: Text(dateFormat.format(session.startedAt.toLocal())),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Chip(label: Text(_sourceLabel(l10n, session))),
+                    Text(
+                      '${_formatDuration(duration, localeTag)} · '
+                      '${l10n.samplesRecorded(isActive ? controller.liveSampleCount : session.sampleCount)}',
+                    ),
+                  ],
+                ),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'chart':
+                        _openChart(session);
+                      case 'csv':
+                        _exportSession(session, _ExportFormat.csv);
+                      case 'json':
+                        _exportSession(session, _ExportFormat.json);
+                      case 'delete':
+                        _confirmDeletion(
+                          title: l10n.deleteSessionTitle,
+                          body: l10n.deleteSessionBody,
+                          delete: (controller) =>
+                              controller.deleteSession(session.id),
+                        );
+                    }
+                  },
+                  itemBuilder: (_) => <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'chart',
+                      child: ListTile(
+                        leading: const Icon(Icons.show_chart),
+                        title: Text(l10n.viewChart),
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'csv',
+                      child: ListTile(
+                        leading: const Icon(Icons.table_chart_outlined),
+                        title: Text('${l10n.exportData} (CSV)'),
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'json',
+                      child: ListTile(
+                        leading: const Icon(Icons.code_outlined),
+                        title: Text('${l10n.exportData} (JSON)'),
+                      ),
+                    ),
+                    if (!isActive) ...<PopupMenuEntry<String>>[
+                      const PopupMenuDivider(),
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: const Icon(Icons.delete_outline),
+                          title: Text(l10n.deleteAction),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape =
+            constraints.maxWidth >= 680 &&
+            constraints.maxWidth > constraints.maxHeight;
+        if (isLandscape) {
+          return Row(
+            key: const ValueKey<String>('recordings-landscape-row'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                width: math.min(350.0, constraints.maxWidth * 0.43),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  children: <Widget>[recordingCard],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
+                  children: <Widget>[sessionsHeader, ...sessionContent],
+                ),
+              ),
+            ],
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            recordingCard,
+            const SizedBox(height: 16),
+            sessionsHeader,
+            ...sessionContent,
+          ],
+        );
+      },
     );
   }
 }

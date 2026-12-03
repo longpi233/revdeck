@@ -131,7 +131,10 @@ void main() {
     expect(controller.isSignalSelected('vehicle_speed'), isFalse);
     expect(find.widgetWithText(InputChip, 'Engine RPM'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'All signals'));
+    final allSignalsBtn = find.widgetWithText(TextButton, 'All signals');
+    await tester.ensureVisible(allSignalsBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(allSignalsBtn);
     await tester.pumpAndSettle();
     expect(controller.recordAllSignals, isTrue);
   });
@@ -219,6 +222,22 @@ void main() {
       );
     });
   }
+
+  testWidgets('recordings page uses two-pane layout cleanly in landscape', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await _openPage(tester);
+    expect(
+      find.byKey(const ValueKey<String>('recordings-landscape-row')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey<String>('recordings-add-signal')), findsOneWidget);
+    expect(find.widgetWithText(Chip, 'OBD'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _openExport(WidgetTester tester, String format) async {

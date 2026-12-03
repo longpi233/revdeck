@@ -17,6 +17,8 @@ class AppShell extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final connection = ref.watch(connectionControllerProvider);
     final recording = ref.watch(recordingControllerProvider);
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height && size.width >= 600;
     final destinations = <NavigationDestination>[
       NavigationDestination(
         icon: const Icon(Icons.speed_outlined),
@@ -45,8 +47,14 @@ class AppShell extends ConsumerWidget {
       ),
     ];
 
+    void selectBranch(int index) => navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: isLandscape && size.height < 500 ? 44 : null,
         title: Text(l10n.appTitle),
         actions: <Widget>[
           if (recording.isRecording)
@@ -76,15 +84,48 @@ class AppShell extends ConsumerWidget {
           ),
         ],
       ),
-      body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        destinations: destinations,
-        onDestinationSelected: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        ),
-      ),
+      body: isLandscape
+          ? Row(
+              children: <Widget>[
+                LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: IntrinsicHeight(
+                        child: NavigationRail(
+                          selectedIndex: navigationShell.currentIndex,
+                          labelType: size.height < 420
+                              ? NavigationRailLabelType.selected
+                              : NavigationRailLabelType.all,
+                          onDestinationSelected: selectBranch,
+                          destinations: destinations
+                              .map(
+                                (dest) => NavigationRailDestination(
+                                  icon: dest.icon,
+                                  selectedIcon: dest.selectedIcon,
+                                  label: Text(dest.label),
+                                ),
+                              )
+                              .toList(growable: false),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: navigationShell),
+              ],
+            )
+          : navigationShell,
+      bottomNavigationBar: isLandscape
+          ? null
+          : NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              destinations: destinations,
+              onDestinationSelected: selectBranch,
+            ),
     );
   }
 }

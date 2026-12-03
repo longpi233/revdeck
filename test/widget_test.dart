@@ -37,6 +37,35 @@ void main() {
     expect(find.byType(DashboardRuntimeScreen), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
   });
+
+  testWidgets('app shell switches to navigation rail in landscape without overflow', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final demo = DashboardPreset.demo();
+    final repository = _MemoryDashboardRepository(
+      DashboardPresetLibrary(
+        presets: <DashboardPreset>[demo],
+        activePresetId: demo.id,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          dashboardPresetRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const ObdDashboardApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _MemoryDashboardRepository implements DashboardPresetRepository {
