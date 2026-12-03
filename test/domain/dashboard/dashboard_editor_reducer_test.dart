@@ -1,9 +1,12 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_history.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_reducer.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard/canvas/flutter_grid_transform.dart';
 
 void main() {
   var idCounter = 0;
@@ -130,5 +133,41 @@ void main() {
     expect(result.changed, isFalse);
     expect(result.validationErrors, isNotEmpty);
     expect(result.preset.grid.gap, 0);
+  });
+
+  test('places new items centered by default and exactly on long-press offset', () {
+    final base = DashboardPreset.blank(id: 'pos', name: 'Pos');
+    final transform = FlutterGridTransform(base.grid);
+    final metrics = transform.resolve(const Size(400, 800));
+
+    final centeredAdd = reducer.apply(
+      base,
+      AddItemCommand(type: 'numeric_value', metrics: metrics),
+    );
+    final centeredRect = centeredAdd.preset.activePage.items.single.rect;
+    expect(centeredRect.x, greaterThan(4));
+    expect(centeredRect.y, greaterThan(4));
+
+    final pressOffset = Offset(metrics.viewport.width * 0.8, metrics.viewport.height * 0.8);
+    final targetRect = transform.rectCenteredAtPixel(
+      pressOffset,
+      width: 20,
+      height: 10,
+      metrics: metrics,
+      minWidth: 6,
+      minHeight: 4,
+    );
+    final exactAdd = reducer.apply(
+      base,
+      AddItemCommand(
+        type: 'numeric_value',
+        rect: targetRect,
+        exactPlacement: true,
+        metrics: metrics,
+      ),
+    );
+    expect(exactAdd.preset.activePage.items.single.rect, targetRect);
+    expect(exactAdd.preset.activePage.items.single.rect.x, greaterThan(10));
+    expect(exactAdd.preset.activePage.items.single.rect.y, greaterThan(20));
   });
 }

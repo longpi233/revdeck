@@ -22,6 +22,7 @@ final class AddItemCommand extends DashboardCommand {
     required this.type,
     this.itemId,
     this.rect,
+    this.exactPlacement = false,
     this.bindings,
     this.settings,
     this.style,
@@ -32,6 +33,7 @@ final class AddItemCommand extends DashboardCommand {
   final String type;
   final String? itemId;
   final DashboardRect? rect;
+  final bool exactPlacement;
   final Map<String, String>? bindings;
   final Map<String, dynamic>? settings;
   final Map<String, dynamic>? style;

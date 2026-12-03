@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_widget_spec.dart';
+import 'package:obd_dashboard/features/dashboard/canvas/flutter_grid_transform.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
 import 'package:obd_dashboard/features/dashboard_editor/canvas/editor_canvas_stage.dart';
 import 'package:obd_dashboard/features/dashboard_editor/panels/canvas_settings_sheet.dart';
@@ -108,16 +111,37 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
     });
   }
 
-  Future<void> _handleAddWidget() async {
+  Future<void> _handleAddWidget({Offset? atCanvasPosition}) async {
     final editor = _editor;
     if (editor == null) return;
     final selection = await showWidgetPaletteSheet(context);
     if (!mounted || selection == null) return;
+    final metrics = editor.lastMetrics;
+    DashboardRect? targetRect;
+    var exactPlacement = false;
+    if (atCanvasPosition != null && metrics != null) {
+      final spec = DashboardWidgetSpecs.of(selection.type);
+      final defaultRect = DashboardWidgetCatalog.defaultRect(
+        selection.type,
+        templateId: selection.templateId,
+      );
+      targetRect = FlutterGridTransform(editor.preset.grid).rectCenteredAtPixel(
+        atCanvasPosition,
+        width: defaultRect.w,
+        height: defaultRect.h,
+        metrics: metrics,
+        minWidth: spec.minWidth,
+        minHeight: spec.minHeight,
+      );
+      exactPlacement = true;
+    }
     editor.dispatch(
       AddItemCommand(
         type: selection.type,
         templateId: selection.templateId,
-        metrics: editor.lastMetrics,
+        rect: targetRect,
+        exactPlacement: exactPlacement,
+        metrics: metrics,
       ),
     );
     setState(() => _showChrome = true);
@@ -132,6 +156,33 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(saved ? l10n.dashboardSaved : l10n.saveFailed)),
     );
+  }
+
+  Future<void> _confirmRestore() async {
+    final editor = _editor;
+    if (editor == null || !editor.hasUnsavedChanges) return;
+    final l10n = AppLocalizations.of(context);
+    final accepted =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.confirmRestoreTitle),
+            content: Text(l10n.confirmRestoreBody),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton.tonal(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.restoreChanges),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!mounted || !accepted) return;
+    editor.restoreToSaved();
   }
 
   Future<void> _handleOpenInspector({required bool isWide}) async {
@@ -208,12 +259,40 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final preferences = ref.watch(appPreferencesControllerProvider);
     final library = ref.watch(dashboardLibraryControllerProvider);
     final recording = ref.watch(recordingControllerProvider);
     // Read (do not watch) telemetry so the editor canvas/toolbars do not
     // rebuild on every telemetry tick.
     final telemetry = ref.read(telemetryControllerProvider);
     final l10n = AppLocalizations.of(context);
+
+    if (preferences.drivingModeLocked) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(l10n.drivingModeBlockedEdit, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/dashboard/runtime');
+                    }
+                  },
+                  child: Text(l10n.exitDashboard),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     if (_editor == null && !library.isLoaded) {
       return Scaffold(
@@ -301,6 +380,8 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
                             setState(() => _showChrome = !_showChrome);
                           }
                         },
+                        onBackgroundLongPressAt: (offset) =>
+                            unawaited(_handleAddWidget(atCanvasPosition: offset)),
                       ),
                     ),
                     if (_showChrome)
@@ -350,7 +431,7 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
                           onZoomOut: editor.zoomOut,
                           onZoomReset: editor.resetZoom,
                           onZoomIn: editor.zoomIn,
-                          onRestore: editor.restoreToSaved,
+                          onRestore: () => unawaited(_confirmRestore()),
                         ),
                       ),
                   ],

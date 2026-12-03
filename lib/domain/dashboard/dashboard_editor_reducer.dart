@@ -98,14 +98,35 @@ class DashboardEditorReducer {
           templateId: command.templateId,
         );
     final resolver = GridPolicyResolver(current.grid);
-    final placedRect = command.rect != null
-        ? defaultRect
-        : GridLayoutMath.findSmartPlacement(
-            preferredRect: defaultRect,
-            existingItems: page.items,
-            metrics: command.metrics,
-            resolver: command.metrics != null ? resolver : null,
-          );
+    final spec = DashboardWidgetSpecs.of(command.type);
+    final DashboardRect placedRect;
+    if (command.rect != null) {
+      placedRect = command.exactPlacement && command.metrics != null
+          ? resolver.clampRect(
+              defaultRect,
+              command.metrics!,
+              minWidth: spec.minWidth,
+              minHeight: spec.minHeight,
+              keepFullyVisible: true,
+            )
+          : defaultRect;
+    } else {
+      final preferred = command.metrics != null
+          ? GridLayoutMath.centerRect(
+              rect: defaultRect,
+              resolver: resolver,
+              metrics: command.metrics!,
+              horizontal: true,
+              vertical: true,
+            )
+          : defaultRect;
+      placedRect = GridLayoutMath.findSmartPlacement(
+        preferredRect: preferred,
+        existingItems: page.items,
+        metrics: command.metrics,
+        resolver: command.metrics != null ? resolver : null,
+      );
+    }
     final maxZ = page.items.fold<int>(
       -1,
       (best, item) => math.max(best, item.zIndex),
@@ -259,7 +280,7 @@ class DashboardEditorReducer {
     if (_findItem(current.activePage, command.item.id) == null) {
       return DashboardReduceResult(preset: current, changed: false);
     }
-    return _replaceSingleItem(current, command.item.copyWith(visible: true));
+    return _replaceSingleItem(current, command.item);
   }
 
   DashboardReduceResult _updateItem(
@@ -279,7 +300,6 @@ class DashboardEditorReducer {
         settings: command.settings ?? item.settings,
         style: command.style ?? item.style,
         locked: command.locked ?? item.locked,
-        visible: true,
       ),
     );
   }

@@ -136,4 +136,46 @@ void main() {
     expect(centeredLandscape.x, 10);
     expect(centeredLandscape.y, 35);
   });
+
+  test('lockAspect resizes in size-space and keeps opposite anchor fixed', () {
+    // Growing topRight up+right on a 4x4 square yields 5x5 keeping bottom-left fixed.
+    const square = DashboardRect(x: 10, y: 10, w: 4, h: 4);
+    final grown = GridLayoutMath.resizeRect(
+      startRect: square,
+      handle: GridResizeHandle.topRight,
+      deltaCols: 1,
+      deltaRows: -1,
+      resolver: resolver,
+      metrics: squareMetrics,
+      lockAspect: true,
+    );
+    expect(grown, const DashboardRect(x: 10, y: 9, w: 5, h: 5));
+
+    // Dragging top edge purely sideways must not resize the square.
+    final sideways = GridLayoutMath.resizeRect(
+      startRect: square,
+      handle: GridResizeHandle.top,
+      deltaCols: 5,
+      deltaRows: 0,
+      resolver: resolver,
+      metrics: squareMetrics,
+      lockAspect: true,
+    );
+    expect(sideways, square);
+
+    // Dragging topLeft down+right on a 6x4 item preserves bottom-right (16, 14).
+    const wide = DashboardRect(x: 10, y: 10, w: 6, h: 4);
+    final shrunk = GridLayoutMath.resizeRect(
+      startRect: wide,
+      handle: GridResizeHandle.topLeft,
+      deltaCols: 1,
+      deltaRows: 1,
+      resolver: resolver,
+      metrics: squareMetrics,
+      lockAspect: true,
+    );
+    expect(shrunk.w, shrunk.h);
+    expect(shrunk.x + shrunk.w, wide.x + wide.w);
+    expect(shrunk.y + shrunk.h, wide.y + wide.h);
+  });
 }

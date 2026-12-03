@@ -124,6 +124,73 @@ void main() {
       expect(find.byType(DashboardEditorPage), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'empty-space long press opens widget palette and restore asks for confirmation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final demo = DashboardPreset.demo();
+      final repo = _MemoryRepo(
+        DashboardPresetLibrary(presets: [demo], activePresetId: demo.id),
+      );
+      final editor = DashboardEditorController(
+        initialPreset: demo,
+        onPersist: (_) async => true,
+      );
+      addTearDown(editor.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardPresetRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: DashboardEditorPage(editorController: editor),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Narrow bottom dock displays a scroll cue chevron when overflowing.
+      expect(find.byIcon(Icons.chevron_right), findsWidgets);
+
+      // Long-press empty area near bottom-center above the dock.
+      await tester.longPressAt(const Offset(180, 480));
+      await tester.pumpAndSettle();
+      expect(find.text('Gauges & bars'), findsOneWidget);
+      expect(find.text('Progress bar'), findsOneWidget);
+
+      await tester.tap(find.text('Digital value'));
+      await tester.pumpAndSettle();
+      expect(editor.hasUnsavedChanges, isTrue);
+      final countAfterAdd = editor.activePage.items.length;
+
+      // Tap Restore (scroll the dock first on narrow screens) -> shows confirmation dialog.
+      await tester.ensureVisible(find.byTooltip('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore saved dashboard?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(editor.activePage.items, hasLength(countAfterAdd));
+
+      await tester.ensureVisible(find.byTooltip('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+      await tester.pumpAndSettle();
+      expect(editor.hasUnsavedChanges, isFalse);
+      expect(editor.activePage.items, hasLength(countAfterAdd - 1));
+    },
+  );
 }
 
 class _MemoryRepo implements DashboardPresetRepository {

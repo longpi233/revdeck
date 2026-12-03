@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preview_telemetry.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
+import 'package:obd_dashboard/features/dashboard_editor/panels/scrollable_toolbar_strip.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Compact floating bottom tool dock for adding widgets, toggling grid/snap,
@@ -55,8 +56,7 @@ class EditorBottomDock extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: ScrollableToolbarStrip(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[

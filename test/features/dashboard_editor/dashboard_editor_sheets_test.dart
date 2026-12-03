@@ -283,6 +283,27 @@ void main() {
       await tester.enterText(slotLabelField, 'Tach');
       await tester.pumpAndSettle();
 
+      final warningField = find.widgetWithText(
+        TextFormField,
+        'Warning threshold',
+      );
+      for (
+        var attempt = 0;
+        attempt < 5 && warningField.evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.drag(form, const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
+      expect(warningField, findsOneWidget);
+      await tester.enterText(warningField, '4800');
+      await tester.pumpAndSettle();
+
+      final transparentBtn = find.byTooltip('Toggle transparent preview');
+      expect(transparentBtn, findsOneWidget);
+      await tester.tap(transparentBtn);
+      await tester.pumpAndSettle();
+
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save dashboard'));
@@ -293,6 +314,109 @@ void main() {
       expect(slots, isNotNull);
       final rpm = slots!['rpm'] as Map<dynamic, dynamic>;
       expect(rpm['label'], 'Tach');
+      expect(rpm['warningAt'], 4800);
+    },
+  );
+
+  testWidgets(
+    'inspector previews changes live and cancel/close reverts both data and layout edits uniformly',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(560, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const item = DashboardItem(
+        id: 'gauge-live',
+        type: 'numeric_value',
+        rect: DashboardRect(x: 4, y: 4, w: 20, h: 10),
+        bindings: <String, String>{'value': 'vehicle_speed'},
+        settings: <String, dynamic>{
+          'label': 'Original',
+          'min': 0,
+          'max': 240,
+          'showName': true,
+          'showValue': true,
+          'showUnit': true,
+        },
+      );
+      final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+        const DashboardPage(
+          id: 'main',
+          name: 'Main',
+          order: 0,
+          items: <DashboardItem>[item],
+        ),
+      ], activePageId: 'main');
+      final editor = DashboardEditorController(
+        initialPreset: preset,
+        onPersist: (_) async => true,
+      );
+      addTearDown(editor.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () {
+                  showItemInspectorSheet(
+                    context: context,
+                    editor: editor,
+                    item: item,
+                  );
+                },
+                child: const Text('Open editor'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Open #1 and edit both Data (label) and Layout (X) -> verify live update & cancel rollback.
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+
+      final labelField = find.widgetWithText(TextField, 'Custom display name');
+      await tester.enterText(labelField, 'LiveDraft');
+      await tester.pumpAndSettle();
+      expect(editor.activePage.items.single.settings['label'], 'LiveDraft');
+
+      await tester.tap(find.text('Layout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Column (X) +1'));
+      await tester.pumpAndSettle();
+      expect(editor.activePage.items.single.rect.x, 5);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(editor.activePage.items.single.settings['label'], 'Original');
+      expect(editor.activePage.items.single.rect.x, 4);
+
+      // Open #2, make changes, Save -> commits atomically as one undo step.
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Data'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Custom display name'),
+        'Committed',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Layout'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Column (X) +1'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Save dashboard'));
+      await tester.pumpAndSettle();
+      expect(editor.activePage.items.single.settings['label'], 'Committed');
+      expect(editor.activePage.items.single.rect.x, 5);
+
+      editor.undo();
+      expect(editor.activePage.items.single.settings['label'], 'Original');
+      expect(editor.activePage.items.single.rect.x, 4);
     },
   );
 }

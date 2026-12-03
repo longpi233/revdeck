@@ -68,6 +68,8 @@ class DashboardEditorController extends ChangeNotifier {
   final DashboardPresetValidator _validator;
 
   DashboardEditorHistory _history;
+  DashboardEditorHistory? _inspectorTransactionHistory;
+  String? _inspectorTransactionSelectedId;
   String? _selectedItemId;
   EditorCanvasInteraction _interaction = const EditorCanvasInteraction.idle();
   GridRuntimeMetrics? _lastMetrics;
@@ -120,6 +122,47 @@ class DashboardEditorController extends ChangeNotifier {
       EditorPreviewTelemetry.forScenario(_previewScenario);
   EditorInspectorTab get inspectorTab => _inspectorTab;
   bool get inspectorPinnedOpen => _inspectorPinnedOpen;
+  bool get hasActiveInspectorTransaction =>
+      _inspectorTransactionHistory != null;
+
+  /// Begins a modal property-inspector editing session so live preview and
+  /// layout changes can be committed atomically or rolled back together on
+  /// cancel.
+  void beginInspectorTransaction() {
+    if (_disposed || _inspectorTransactionHistory != null) return;
+    _inspectorTransactionHistory = _history;
+    _inspectorTransactionSelectedId = _selectedItemId;
+  }
+
+  /// Commits an active inspector session as a single atomic undo step.
+  void commitInspectorTransaction() {
+    final baselineHistory = _inspectorTransactionHistory;
+    if (baselineHistory == null) return;
+    _inspectorTransactionHistory = null;
+    _inspectorTransactionSelectedId = null;
+    if (_disposed) return;
+    final editedPreset = _history.current;
+    if (!editedPreset.contentEquals(baselineHistory.current)) {
+      _history = baselineHistory.record(editedPreset);
+      notifyListeners();
+    }
+  }
+
+  /// Reverts all edits (Data, Display, Alerts, and Layout) performed during
+  /// the active inspector session back to the pre-session state.
+  void rollbackInspectorTransaction() {
+    final baselineHistory = _inspectorTransactionHistory;
+    if (baselineHistory == null) return;
+    final restoredSelected = _inspectorTransactionSelectedId;
+    _inspectorTransactionHistory = null;
+    _inspectorTransactionSelectedId = null;
+    if (_disposed) return;
+    _history = baselineHistory;
+    _selectedItemId = restoredSelected;
+    _interaction = const EditorCanvasInteraction.idle();
+    _validationErrors = const <String>[];
+    notifyListeners();
+  }
 
   /// Returns the effective grid rect for [item], reflecting any active drag or
   /// resize preview before commit.
@@ -203,7 +246,12 @@ class DashboardEditorController extends ChangeNotifier {
   }
 
   /// Dispatches a deterministic [DashboardCommand] through the pure reducer.
-  DashboardReduceResult dispatch(DashboardCommand command) {
+  /// Set [recordUndo] to `false` for transient live-preview updates inside an
+  /// inspector transaction.
+  DashboardReduceResult dispatch(
+    DashboardCommand command, {
+    bool recordUndo = true,
+  }) {
     if (_disposed) {
       return DashboardReduceResult(preset: preset, changed: false);
     }
@@ -216,7 +264,7 @@ class DashboardEditorController extends ChangeNotifier {
     _validationErrors = const <String>[];
     if (!result.changed) return result;
 
-    _history = command.isUndoable
+    _history = (command.isUndoable && recordUndo)
         ? _history.record(result.preset)
         : _history.replaceTransient(result.preset);
     if (result.clearSelection) {

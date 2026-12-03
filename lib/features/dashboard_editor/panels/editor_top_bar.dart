@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
+import 'package:obd_dashboard/features/dashboard_editor/panels/scrollable_toolbar_strip.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Compact floating top bar for the WYSIWYG dashboard editor.
@@ -54,8 +55,7 @@ class EditorTopBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: ScrollableToolbarStrip(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[

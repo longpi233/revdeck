@@ -8,11 +8,13 @@ import 'package:obd_dashboard/domain/dashboard/dashboard_widget_spec.dart';
 import 'package:obd_dashboard/domain/dashboard/grid_policy_resolver.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
+import 'package:obd_dashboard/features/dashboard/widgets/signal_picker_sheet.dart';
 import 'package:obd_dashboard/features/dashboard_editor/state/dashboard_editor_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Opens the adaptive widget property inspector as a modal bottom sheet on
-/// compact viewports.
+/// compact viewports, with a transparency toggle so users can inspect live
+/// canvas changes underneath.
 Future<void> showItemInspectorSheet({
   required BuildContext context,
   required DashboardEditorController editor,
@@ -20,19 +22,103 @@ Future<void> showItemInspectorSheet({
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    showDragHandle: false,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetContext) => FractionallySizedBox(
-      heightFactor: 0.9,
-      child: ItemInspectorPanel(
-        editor: editor,
-        item: item,
-        isModal: true,
-        onClose: () => Navigator.of(sheetContext).pop(),
-      ),
+    barrierColor: Colors.transparent,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => _ModalInspectorSheet(
+      editor: editor,
+      initialItem: item,
+      onClose: () => Navigator.of(sheetContext).pop(),
     ),
   );
+}
+
+class _ModalInspectorSheet extends StatefulWidget {
+  const _ModalInspectorSheet({
+    required this.editor,
+    required this.initialItem,
+    required this.onClose,
+  });
+
+  final DashboardEditorController editor;
+  final DashboardItem initialItem;
+  final VoidCallback onClose;
+
+  @override
+  State<_ModalInspectorSheet> createState() => _ModalInspectorSheetState();
+}
+
+class _ModalInspectorSheetState extends State<_ModalInspectorSheet> {
+  bool _transparent = false;
+  bool _committed = false;
+  bool _rolledBack = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.editor.beginInspectorTransaction();
+  }
+
+  @override
+  void dispose() {
+    if (!_committed && !_rolledBack && widget.editor.hasActiveInspectorTransaction) {
+      Future.microtask(widget.editor.rollbackInspectorTransaction);
+    }
+    super.dispose();
+  }
+
+  void _handleCommit() {
+    _committed = true;
+    widget.editor.commitInspectorTransaction();
+    widget.onClose();
+  }
+
+  void _handleCancel() {
+    _rolledBack = true;
+    widget.editor.rollbackInspectorTransaction();
+    widget.onClose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FractionallySizedBox(
+      heightFactor: 0.9,
+      child: Material(
+        color: _transparent
+            ? theme.colorScheme.surface.withAlpha(122)
+            : theme.colorScheme.surface,
+        elevation: _transparent ? 0 : 8,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: ListenableBuilder(
+          listenable: widget.editor,
+          builder: (context, _) {
+            DashboardItem current = widget.initialItem;
+            for (final candidate in widget.editor.activePage.items) {
+              if (candidate.id == widget.initialItem.id) {
+                current = candidate;
+                break;
+              }
+            }
+            return ItemInspectorPanel(
+              editor: widget.editor,
+              item: current,
+              isModal: true,
+              isTransparent: _transparent,
+              onToggleTransparent: () =>
+                  setState(() => _transparent = !_transparent),
+              onCommit: _handleCommit,
+              onCancel: _handleCancel,
+              onClose: _handleCancel,
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 /// Capability-driven tabbed property inspector usable both as a docked side
@@ -43,6 +129,10 @@ class ItemInspectorPanel extends StatefulWidget {
     required this.editor,
     required this.item,
     this.isModal = false,
+    this.isTransparent = false,
+    this.onToggleTransparent,
+    this.onCommit,
+    this.onCancel,
     this.onClose,
     super.key,
   });
@@ -50,6 +140,10 @@ class ItemInspectorPanel extends StatefulWidget {
   final DashboardEditorController editor;
   final DashboardItem? item;
   final bool isModal;
+  final bool isTransparent;
+  final VoidCallback? onToggleTransparent;
+  final VoidCallback? onCommit;
+  final VoidCallback? onCancel;
   final VoidCallback? onClose;
 
   @override
@@ -86,6 +180,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
   String? _expandedSlot;
   late String _template;
   late String _align;
+  late String _barOrientation;
   late String _needleStyle;
   late bool _showName;
   late bool _showValue;
@@ -98,12 +193,42 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
   late bool _locked;
   EditorInspectorTab _tab = EditorInspectorTab.data;
   String? _validationError;
+  bool _suppressPreview = false;
+
+  late final List<TextEditingController> _liveControllers =
+      <TextEditingController>[
+        _labelController,
+        _unitController,
+        _textController,
+        _minController,
+        _maxController,
+        _precisionController,
+        _redlineController,
+        _alertMinController,
+        _alertMaxController,
+        _warningAtController,
+        _criticalAtController,
+        _accentController,
+        _statusNormalController,
+        _statusWarningController,
+        _statusCriticalController,
+        _statusWarningAtController,
+        _statusCriticalAtController,
+      ];
+
+  void _onControllerChanged() {
+    if (_suppressPreview || !mounted) return;
+    _previewLive();
+  }
 
   @override
   void initState() {
     super.initState();
     _tab = widget.editor.inspectorTab;
     _syncFromItem(widget.item, force: true);
+    for (final controller in _liveControllers) {
+      controller.addListener(_onControllerChanged);
+    }
   }
 
   @override
@@ -141,6 +266,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     _expandedSlot = null;
     _template = item.settings['template'] as String? ?? 'classic_quad';
     _align = item.settings['align'] as String? ?? 'left';
+    _barOrientation = item.settings['barOrientation'] as String? ?? 'auto';
     _needleStyle = item.settings['needleStyle'] as String? ?? 'outer';
     _showName = item.settings['showName'] as bool? ?? true;
     _showValue = item.settings['showValue'] as bool? ?? true;
@@ -152,28 +278,33 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     _autoScale = item.settings['autoScale'] as bool? ?? true;
     _locked = item.locked;
 
-    _labelController.text = item.settings['label'] as String? ?? '';
-    _unitController.text = item.settings['unit'] as String? ?? '';
-    _textController.text = item.settings['text'] as String? ?? '';
-    _minController.text = (item.settings['min'] ?? '').toString();
-    _maxController.text = (item.settings['max'] ?? '').toString();
-    _precisionController.text = (item.settings['precision'] ?? 0).toString();
-    _redlineController.text = (item.settings['redline'] ?? '').toString();
-    _alertMinController.text = (item.settings['alertMin'] ?? '').toString();
-    _alertMaxController.text = (item.settings['alertMax'] ?? '').toString();
-    _warningAtController.text = (item.style['warningAt'] ?? '').toString();
-    _criticalAtController.text = (item.style['criticalAt'] ?? '').toString();
-    _accentController.text = item.style['accent'] as String? ?? '';
-    _statusNormalController.text =
-        item.settings['statusNormalText'] as String? ?? '';
-    _statusWarningController.text =
-        item.settings['statusWarningText'] as String? ?? '';
-    _statusCriticalController.text =
-        item.settings['statusCriticalText'] as String? ?? '';
-    _statusWarningAtController.text = (item.settings['statusWarningAt'] ?? '')
-        .toString();
-    _statusCriticalAtController.text = (item.settings['statusCriticalAt'] ?? '')
-        .toString();
+    _suppressPreview = true;
+    try {
+      _labelController.text = item.settings['label'] as String? ?? '';
+      _unitController.text = item.settings['unit'] as String? ?? '';
+      _textController.text = item.settings['text'] as String? ?? '';
+      _minController.text = (item.settings['min'] ?? '').toString();
+      _maxController.text = (item.settings['max'] ?? '').toString();
+      _precisionController.text = (item.settings['precision'] ?? 0).toString();
+      _redlineController.text = (item.settings['redline'] ?? '').toString();
+      _alertMinController.text = (item.settings['alertMin'] ?? '').toString();
+      _alertMaxController.text = (item.settings['alertMax'] ?? '').toString();
+      _warningAtController.text = (item.style['warningAt'] ?? '').toString();
+      _criticalAtController.text = (item.style['criticalAt'] ?? '').toString();
+      _accentController.text = item.style['accent'] as String? ?? '';
+      _statusNormalController.text =
+          item.settings['statusNormalText'] as String? ?? '';
+      _statusWarningController.text =
+          item.settings['statusWarningText'] as String? ?? '';
+      _statusCriticalController.text =
+          item.settings['statusCriticalText'] as String? ?? '';
+      _statusWarningAtController.text =
+          (item.settings['statusWarningAt'] ?? '').toString();
+      _statusCriticalAtController.text =
+          (item.settings['statusCriticalAt'] ?? '').toString();
+    } finally {
+      _suppressPreview = false;
+    }
 
     final spec = DashboardWidgetSpecs.of(_type);
     if (_tab == EditorInspectorTab.alerts &&
@@ -209,9 +340,9 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     widget.editor.setInspectorTab(tab);
   }
 
-  bool _applyChanges({bool closeAfter = false}) {
+  DashboardItem? _buildCandidateItem({required bool showValidationError}) {
     final item = widget.item;
-    if (item == null) return false;
+    if (item == null) return null;
     final spec = DashboardWidgetSpecs.of(_type);
     final caps = spec.capabilities;
 
@@ -226,6 +357,16 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
 
     if (_type == 'numeric_value') {
       settings['align'] = _align;
+    }
+    if (_type == 'horizontal_bar' ||
+        _type == 'vertical_bar' ||
+        _type == 'linear_bar') {
+      settings['showTicks'] = _showTicks;
+      if (_barOrientation == 'auto') {
+        settings.remove('barOrientation');
+      } else {
+        settings['barOrientation'] = _barOrientation;
+      }
     }
     if (_type == 'arc_gauge' || _type == 'semi_gauge') {
       settings['showTicks'] = _showTicks;
@@ -325,9 +466,6 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
         settings['alertMax'] = _parseNumber(_alertMaxController.text, 100);
       }
     }
-    if (caps.supportsTemplate) {
-      settings['template'] = _template;
-    }
 
     final issues = const DashboardSettingsValidator().validate(settings);
     final style = <String, dynamic>{...item.style};
@@ -343,12 +481,14 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
       final warning = _parseOptionalFinite(_warningAtController.text);
       final critical = _parseOptionalFinite(_criticalAtController.text);
       if (warning == _invalidNumber || critical == _invalidNumber) {
-        setState(
-          () => _validationError = AppLocalizations.of(
-            context,
-          ).invalidDashboardSettings,
-        );
-        return false;
+        if (showValidationError) {
+          setState(
+            () => _validationError = AppLocalizations.of(
+              context,
+            ).invalidDashboardSettings,
+          );
+        }
+        return null;
       }
       if (warning == null) {
         style.remove('warningAt');
@@ -363,33 +503,53 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     }
 
     if (issues.isNotEmpty) {
-      setState(
-        () => _validationError = AppLocalizations.of(
-          context,
-        ).invalidDashboardSettings,
-      );
-      return false;
+      if (showValidationError) {
+        setState(
+          () => _validationError = AppLocalizations.of(
+            context,
+          ).invalidDashboardSettings,
+        );
+      }
+      return null;
     }
 
-    setState(() => _validationError = null);
+    if (_validationError != null) {
+      setState(() => _validationError = null);
+    }
     final resolvedBindings = <String, String>{..._bindings};
     if (_type == 'composite_gauge' && resolvedBindings['speed'] != null) {
       resolvedBindings['value'] = resolvedBindings['speed']!;
     }
 
-    widget.editor.dispatch(
-      ReplaceItemCommand(
-        item.copyWith(
-          type: _type,
-          bindings: resolvedBindings,
-          settings: settings,
-          style: style,
-          locked: _locked,
-          visible: true,
-        ),
-      ),
+    return item.copyWith(
+      type: _type,
+      bindings: resolvedBindings,
+      settings: settings,
+      style: style,
+      locked: _locked,
+      visible: item.visible,
     );
-    if (closeAfter) widget.onClose?.call();
+  }
+
+  void _previewLive() {
+    final candidate = _buildCandidateItem(showValidationError: false);
+    if (candidate == null) return;
+    widget.editor.dispatch(
+      ReplaceItemCommand(candidate),
+      recordUndo: !widget.editor.hasActiveInspectorTransaction,
+    );
+  }
+
+  bool _applyChanges({bool closeAfter = false}) {
+    final candidate = _buildCandidateItem(showValidationError: true);
+    if (candidate == null) return false;
+    widget.editor.dispatch(
+      ReplaceItemCommand(candidate),
+      recordUndo: !widget.editor.hasActiveInspectorTransaction,
+    );
+    if (closeAfter) {
+      (widget.onCommit ?? widget.onClose)?.call();
+    }
     return true;
   }
 
@@ -413,7 +573,10 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             keepFullyVisible: true,
           )
         : raw;
-    widget.editor.dispatch(MoveItemCommand(itemId: item.id, rect: next));
+    widget.editor.dispatch(
+      MoveItemCommand(itemId: item.id, rect: next),
+      recordUndo: !widget.editor.hasActiveInspectorTransaction,
+    );
   }
 
   @override
@@ -484,10 +647,22 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              if (widget.onClose != null)
+              if (widget.onToggleTransparent != null)
+                IconButton(
+                  tooltip: l10n.transparentOverlay,
+                  isSelected: widget.isTransparent,
+                  onPressed: widget.onToggleTransparent,
+                  icon: Icon(
+                    widget.isTransparent
+                        ? Icons.visibility_outlined
+                        : Icons.opacity,
+                    size: 20,
+                  ),
+                ),
+              if (widget.onCancel != null || widget.onClose != null)
                 IconButton(
                   tooltip: l10n.closeInspector,
-                  onPressed: widget.onClose,
+                  onPressed: widget.onCancel ?? widget.onClose,
                   icon: const Icon(Icons.close, size: 20),
                 ),
             ],
@@ -563,7 +738,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
               children: <Widget>[
                 if (widget.isModal)
                   TextButton(
-                    onPressed: widget.onClose,
+                    onPressed: widget.onCancel ?? widget.onClose,
                     child: Text(l10n.cancel),
                   ),
                 FilledButton.icon(
@@ -628,6 +803,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
               _bindings.putIfAbsent(slot.slotKey, () => slot.defaultSignalId);
             }
           });
+          _previewLive();
         },
       ),
       const SizedBox(height: 12),
@@ -654,7 +830,9 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
               )
               .toList(growable: false),
           onChanged: (value) {
-            if (value != null) setState(() => _template = value);
+            if (value == null) return;
+            setState(() => _template = value);
+            _previewLive();
           },
         ),
         const SizedBox(height: 12),
@@ -665,22 +843,28 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             padding: const EdgeInsets.only(bottom: 12),
             child: caps.supportsTemplate
                 ? _buildCompositeSlotTile(context, slot)
-                : _SignalDropdown(
+                : _SignalPickerField(
                     label: DashboardWidgetCatalog.slotLabel(l10n, slot.slotKey),
                     value: _bindings[slot.slotKey] ?? slot.defaultSignalId,
                     onChanged: (signalId) {
-                      setState(() {
-                        _bindings[slot.slotKey] = signalId;
-                        if (slot.slotKey == 'value') {
-                          final def = SignalCatalog.byId(signalId);
-                          if (def != null) {
-                            _minController.text = def.defaultMin.toString();
-                            _maxController.text = def.defaultMax.toString();
-                            _precisionController.text = def.defaultPrecision
-                                .toString();
+                      _suppressPreview = true;
+                      try {
+                        setState(() {
+                          _bindings[slot.slotKey] = signalId;
+                          if (slot.slotKey == 'value') {
+                            final def = SignalCatalog.byId(signalId);
+                            if (def != null) {
+                              _minController.text = def.defaultMin.toString();
+                              _maxController.text = def.defaultMax.toString();
+                              _precisionController.text = def.defaultPrecision
+                                  .toString();
+                            }
                           }
-                        }
-                      });
+                        });
+                      } finally {
+                        _suppressPreview = false;
+                      }
+                      _previewLive();
                     },
                   ),
           ),
@@ -703,7 +887,10 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
           contentPadding: EdgeInsets.zero,
           value: _showName,
           title: Text(l10n.showName),
-          onChanged: (value) => setState(() => _showName = value),
+          onChanged: (value) {
+            setState(() => _showName = value);
+            _previewLive();
+          },
         ),
       ],
       if (_type == 'status_badge') ...<Widget>[
@@ -761,6 +948,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
         map[field] = value;
       }
     });
+    _previewLive();
   }
 
   Widget _buildCompositeSlotTile(
@@ -785,7 +973,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: _SignalDropdown(
+                  child: _SignalPickerField(
                     label: DashboardWidgetCatalog.slotLabel(l10n, slot.slotKey),
                     value: currentBinding,
                     onChanged: (signalId) {
@@ -796,6 +984,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                           () => <String, dynamic>{},
                         )['binding'] = signalId;
                       });
+                      _previewLive();
                     },
                   ),
                 ),
@@ -885,6 +1074,113 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              _ResponsivePair(
+                first: TextFormField(
+                  key: ValueKey<String>('slot-warning-${slot.slotKey}'),
+                  initialValue: (slotMap['warningAt'] ?? '').toString(),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(labelText: l10n.warningThreshold),
+                  onChanged: (value) => _updateSlotSetting(
+                    slot.slotKey,
+                    'warningAt',
+                    value.trim().isEmpty
+                        ? null
+                        : (double.tryParse(value.trim()) ?? double.nan),
+                  ),
+                ),
+                second: TextFormField(
+                  key: ValueKey<String>('slot-critical-${slot.slotKey}'),
+                  initialValue: (slotMap['criticalAt'] ?? '').toString(),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(labelText: l10n.criticalThreshold),
+                  onChanged: (value) => _updateSlotSetting(
+                    slot.slotKey,
+                    'criticalAt',
+                    value.trim().isEmpty
+                        ? null
+                        : (double.tryParse(value.trim()) ?? double.nan),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(l10n.alertEnabled),
+                value: slotMap['alertEnabled'] as bool? ?? false,
+                onChanged: (v) =>
+                    _updateSlotSetting(slot.slotKey, 'alertEnabled', v),
+              ),
+              if (slotMap['alertEnabled'] as bool? ?? false) ...<Widget>[
+                const SizedBox(height: 6),
+                _ResponsivePair(
+                  first: TextFormField(
+                    key: ValueKey<String>('slot-alert-min-${slot.slotKey}'),
+                    initialValue: (slotMap['alertMin'] ?? '').toString(),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(labelText: l10n.alertMinimum),
+                    onChanged: (value) => _updateSlotSetting(
+                      slot.slotKey,
+                      'alertMin',
+                      value.trim().isEmpty
+                          ? null
+                          : (double.tryParse(value.trim()) ?? double.nan),
+                    ),
+                  ),
+                  second: TextFormField(
+                    key: ValueKey<String>('slot-alert-max-${slot.slotKey}'),
+                    initialValue: (slotMap['alertMax'] ?? '').toString(),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(labelText: l10n.alertMaximum),
+                    onChanged: (value) => _updateSlotSetting(
+                      slot.slotKey,
+                      'alertMax',
+                      value.trim().isEmpty
+                          ? null
+                          : (double.tryParse(value.trim()) ?? double.nan),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final hex in DashboardWidgetCatalog.accentSwatches)
+                    _ColorSwatchDot(
+                      hex: hex,
+                      selected:
+                          (slotMap['accent'] as String? ?? '')
+                              .trim()
+                              .toUpperCase() ==
+                          hex.toUpperCase(),
+                      onTap: () => _updateSlotSetting(
+                        slot.slotKey,
+                        'accent',
+                        (slotMap['accent'] as String? ?? '')
+                                    .trim()
+                                    .toUpperCase() ==
+                                hex.toUpperCase()
+                            ? null
+                            : hex,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ],
         ),
@@ -908,18 +1204,27 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             FilterChip(
               selected: _showName,
               label: Text(l10n.showName),
-              onSelected: (value) => setState(() => _showName = value),
+              onSelected: (value) {
+                setState(() => _showName = value);
+                _previewLive();
+              },
             ),
             FilterChip(
               selected: _showValue,
               label: Text(l10n.showValue),
-              onSelected: (value) => setState(() => _showValue = value),
+              onSelected: (value) {
+                setState(() => _showValue = value);
+                _previewLive();
+              },
             ),
             if (caps.supportsUnitOverride)
               FilterChip(
                 selected: _showUnit,
                 label: Text(l10n.showUnit),
-                onSelected: (value) => setState(() => _showUnit = value),
+                onSelected: (value) {
+                  setState(() => _showUnit = value);
+                  _previewLive();
+                },
               ),
           ],
         ),
@@ -957,7 +1262,47 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             DropdownMenuItem(value: 'right', child: Text(l10n.alignRight)),
           ],
           onChanged: (value) {
-            if (value != null) setState(() => _align = value);
+            if (value == null) return;
+            setState(() => _align = value);
+            _previewLive();
+          },
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (_type == 'horizontal_bar' ||
+          _type == 'vertical_bar' ||
+          _type == 'linear_bar') ...<Widget>[
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _showTicks,
+          title: Text(l10n.gaugeTicks),
+          onChanged: (value) {
+            setState(() => _showTicks = value);
+            _previewLive();
+          },
+        ),
+        DropdownButtonFormField<String>(
+          initialValue: _barOrientation,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: l10n.barOrientation),
+          items: <DropdownMenuItem<String>>[
+            DropdownMenuItem(
+              value: 'auto',
+              child: Text(l10n.barOrientationAuto),
+            ),
+            DropdownMenuItem(
+              value: 'horizontal',
+              child: Text(l10n.barOrientationHorizontal),
+            ),
+            DropdownMenuItem(
+              value: 'vertical',
+              child: Text(l10n.barOrientationVertical),
+            ),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() => _barOrientation = value);
+            _previewLive();
           },
         ),
         const SizedBox(height: 12),
@@ -967,7 +1312,10 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
           contentPadding: EdgeInsets.zero,
           value: _showTicks,
           title: Text(l10n.gaugeTicks),
-          onChanged: (value) => setState(() => _showTicks = value),
+          onChanged: (value) {
+            setState(() => _showTicks = value);
+            _previewLive();
+          },
         ),
         DropdownButtonFormField<String>(
           initialValue: _needleStyle,
@@ -978,7 +1326,9 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             DropdownMenuItem(value: 'center', child: Text(l10n.needleCenter)),
           ],
           onChanged: (value) {
-            if (value != null) setState(() => _needleStyle = value);
+            if (value == null) return;
+            setState(() => _needleStyle = value);
+            _previewLive();
           },
         ),
         const SizedBox(height: 12),
@@ -988,13 +1338,19 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
           contentPadding: EdgeInsets.zero,
           value: _autoScale,
           title: Text(l10n.chartAutoScale),
-          onChanged: (value) => setState(() => _autoScale = value),
+          onChanged: (value) {
+            setState(() => _autoScale = value);
+            _previewLive();
+          },
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _showChartAxis,
           title: Text(l10n.showChartAxis),
-          onChanged: (value) => setState(() => _showChartAxis = value),
+          onChanged: (value) {
+            setState(() => _showChartAxis = value);
+            _previewLive();
+          },
         ),
       ],
       if (caps.supportsAccentColor) ...<Widget>[
@@ -1040,7 +1396,10 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
         value: _alertEnabled,
         title: Text(l10n.alertEnabled),
         subtitle: Text(l10n.alertDescription),
-        onChanged: (value) => setState(() => _alertEnabled = value),
+        onChanged: (value) {
+          setState(() => _alertEnabled = value);
+          _previewLive();
+        },
       ),
       if (_alertEnabled) ...<Widget>[
         const SizedBox(height: 8),
@@ -1121,6 +1480,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                         metrics: metrics,
                         horizontal: true,
                       ),
+                      recordUndo: !widget.editor.hasActiveInspectorTransaction,
                     ),
               icon: const Icon(Icons.align_horizontal_center, size: 18),
               label: Text(l10n.centerHorizontally),
@@ -1134,6 +1494,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                         metrics: metrics,
                         vertical: true,
                       ),
+                      recordUndo: !widget.editor.hasActiveInspectorTransaction,
                     ),
               icon: const Icon(Icons.align_vertical_center, size: 18),
               label: Text(l10n.centerVertically),
@@ -1153,6 +1514,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                 itemId: item.id,
                 direction: LayerMoveDirection.toBack,
               ),
+              recordUndo: !widget.editor.hasActiveInspectorTransaction,
             ),
           ),
           ActionChip(
@@ -1163,6 +1525,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                 itemId: item.id,
                 direction: LayerMoveDirection.backward,
               ),
+              recordUndo: !widget.editor.hasActiveInspectorTransaction,
             ),
           ),
           ActionChip(
@@ -1173,6 +1536,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                 itemId: item.id,
                 direction: LayerMoveDirection.forward,
               ),
+              recordUndo: !widget.editor.hasActiveInspectorTransaction,
             ),
           ),
           ActionChip(
@@ -1183,6 +1547,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                 itemId: item.id,
                 direction: LayerMoveDirection.toFront,
               ),
+              recordUndo: !widget.editor.hasActiveInspectorTransaction,
             ),
           ),
         ],
@@ -1192,7 +1557,10 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
         contentPadding: EdgeInsets.zero,
         value: _lockAspect,
         title: Text(l10n.keepSquare),
-        onChanged: (value) => setState(() => _lockAspect = value),
+        onChanged: (value) {
+          setState(() => _lockAspect = value);
+          _previewLive();
+        },
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -1202,6 +1570,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
           setState(() => _locked = value);
           widget.editor.dispatch(
             UpdateItemCommand(itemId: item.id, locked: value),
+            recordUndo: !widget.editor.hasActiveInspectorTransaction,
           );
         },
       ),
@@ -1214,16 +1583,20 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
             onPressed: () {
               widget.editor.dispatch(
                 DuplicateItemCommand(item.id, metrics: metrics),
+                recordUndo: !widget.editor.hasActiveInspectorTransaction,
               );
-              if (widget.isModal) widget.onClose?.call();
+              if (widget.isModal) (widget.onCommit ?? widget.onClose)?.call();
             },
             icon: const Icon(Icons.copy_outlined, size: 18),
             label: Text(l10n.duplicateWidget),
           ),
           FilledButton.tonalIcon(
             onPressed: () {
-              widget.editor.dispatch(RemoveItemCommand(item.id));
-              if (widget.isModal) widget.onClose?.call();
+              widget.editor.dispatch(
+                RemoveItemCommand(item.id),
+                recordUndo: !widget.editor.hasActiveInspectorTransaction,
+              );
+              if (widget.isModal) (widget.onCommit ?? widget.onClose)?.call();
             },
             icon: const Icon(Icons.delete_outline, size: 18),
             label: Text(l10n.removeWidget),
@@ -1234,8 +1607,8 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
   }
 }
 
-class _SignalDropdown extends StatelessWidget {
-  const _SignalDropdown({
+class _SignalPickerField extends StatelessWidget {
+  const _SignalPickerField({
     required this.label,
     required this.value,
     required this.onChanged,
@@ -1248,27 +1621,31 @@ class _SignalDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final ids = SignalCatalog.ids;
-    final current = ids.contains(value) ? value : ids.first;
-    return DropdownButtonFormField<String>(
-      initialValue: current,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: label),
-      items: ids
-          .map(
-            (signal) => DropdownMenuItem<String>(
-              value: signal,
-              child: Text(
-                DashboardWidgetCatalog.signalName(l10n, signal),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          )
-          .toList(growable: false),
-      onChanged: (selected) {
+    final def = SignalCatalog.byId(value);
+    final signalTitle = DashboardWidgetCatalog.signalName(l10n, value);
+    final displayText = def != null && def.unit.isNotEmpty
+        ? '$signalTitle (${def.unit})'
+        : signalTitle;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () async {
+        final selected = await showSingleSignalPickerSheet(
+          context: context,
+          selectedSignalId: value,
+        );
         if (selected != null) onChanged(selected);
       },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: const Icon(Icons.search, size: 18),
+        ),
+        child: Text(
+          displayText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
     );
   }
 }

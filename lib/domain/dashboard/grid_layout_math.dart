@@ -107,6 +107,8 @@ abstract final class GridLayoutMath {
 
   /// Resizes [startRect] from any of the 8 [GridResizeHandle] anchors while
   /// keeping the opposite edge fixed and enforcing [minWidth]/[minHeight].
+  /// When [lockAspect] is true, computes a 1:1 square size in size-space from
+  /// the active handle edges while keeping the opposite anchor fixed.
   static DashboardRect resizeRect({
     required DashboardRect startRect,
     required GridResizeHandle handle,
@@ -117,6 +119,7 @@ abstract final class GridLayoutMath {
     int minWidth = 2,
     int minHeight = 2,
     bool keepFullyVisible = true,
+    bool lockAspect = false,
   }) {
     final bounds = keepFullyVisible
         ? metrics.authoredVisibleBounds()
@@ -145,6 +148,69 @@ abstract final class GridLayoutMath {
         handle == GridResizeHandle.bottomLeft ||
         handle == GridResizeHandle.bottom ||
         handle == GridResizeHandle.bottomRight;
+
+    if (lockAspect) {
+      final squareMin = math
+          .max(safeMinW, safeMinH)
+          .clamp(1, math.min(bounds.width, bounds.height))
+          .toInt();
+      final hasHorizontal = affectsLeft || affectsRight;
+      final hasVertical = affectsTop || affectsBottom;
+      final dw = affectsRight ? deltaCols : (affectsLeft ? -deltaCols : 0);
+      final dh = affectsBottom ? deltaRows : (affectsTop ? -deltaRows : 0);
+      final deltaSize = hasHorizontal && !hasVertical
+          ? dw
+          : (hasVertical && !hasHorizontal
+                ? dh
+                : (dw.abs() >= dh.abs() ? dw : dh));
+      final baseSide = hasHorizontal && !hasVertical
+          ? startRect.w
+          : (hasVertical && !hasHorizontal
+                ? startRect.h
+                : math.max(startRect.w, startRect.h));
+      final maxHoriz = affectsLeft
+          ? (right - bounds.minX)
+          : (affectsRight ? (bounds.endX - left) : bounds.width);
+      final maxVert = affectsTop
+          ? (bottom - bounds.minY)
+          : (affectsBottom ? (bounds.endY - top) : bounds.height);
+      final maxSide = math.max(squareMin, math.min(maxHoriz, maxVert));
+      final side = (baseSide + deltaSize).clamp(squareMin, maxSide).toInt();
+
+      if (affectsLeft) {
+        left = right - side;
+      } else if (affectsRight) {
+        right = left + side;
+      } else {
+        final centerX = startRect.x + startRect.w / 2;
+        left = (centerX - side / 2)
+            .round()
+            .clamp(bounds.minX, bounds.endX - side)
+            .toInt();
+        right = left + side;
+      }
+
+      if (affectsTop) {
+        top = bottom - side;
+      } else if (affectsBottom) {
+        bottom = top + side;
+      } else {
+        final centerY = startRect.y + startRect.h / 2;
+        top = (centerY - side / 2)
+            .round()
+            .clamp(bounds.minY, bounds.endY - side)
+            .toInt();
+        bottom = top + side;
+      }
+
+      return resolver.clampRect(
+        DashboardRect(x: left, y: top, w: side, h: side),
+        metrics,
+        minWidth: safeMinW,
+        minHeight: safeMinH,
+        keepFullyVisible: keepFullyVisible,
+      );
+    }
 
     if (affectsLeft) {
       final maxLeft = right - safeMinW;
@@ -375,15 +441,24 @@ abstract final class GridLayoutMath {
 
     final stepX = math.max(2, base.w ~/ 4);
     final stepY = math.max(2, base.h ~/ 4);
+    final candidates = <DashboardRect>[];
     for (var y = bounds.minY; y + base.h <= bounds.endY; y += stepY) {
       for (var x = bounds.minX; x + base.w <= bounds.endX; x += stepX) {
         final candidate = base.copyWith(x: x, y: y);
         if (existingItems.every(
           (item) => !rectsOverlap(candidate, item.rect),
         )) {
-          return candidate;
+          candidates.add(candidate);
         }
       }
+    }
+    if (candidates.isNotEmpty) {
+      candidates.sort((a, b) {
+        final da = (a.x - base.x) * (a.x - base.x) + (a.y - base.y) * (a.y - base.y);
+        final db = (b.x - base.x) * (b.x - base.x) + (b.y - base.y) * (b.y - base.y);
+        return da.compareTo(db);
+      });
+      return candidates.first;
     }
 
     // Canvas is full — offset visibly from preferred origin within bounds.

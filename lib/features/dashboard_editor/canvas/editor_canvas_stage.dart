@@ -31,6 +31,8 @@ class EditorCanvasStage extends StatefulWidget {
     required this.recording,
     required this.onOpenInspector,
     required this.onBackgroundTap,
+    this.onBackgroundLongPress,
+    this.onBackgroundLongPressAt,
     super.key,
   });
 
@@ -40,6 +42,8 @@ class EditorCanvasStage extends StatefulWidget {
   final RecordingSnapshot recording;
   final VoidCallback onOpenInspector;
   final VoidCallback onBackgroundTap;
+  final VoidCallback? onBackgroundLongPress;
+  final ValueChanged<Offset>? onBackgroundLongPressAt;
 
   @override
   State<EditorCanvasStage> createState() => _EditorCanvasStageState();
@@ -102,6 +106,8 @@ class _EditorCanvasStageState extends State<EditorCanvasStage> {
       rectOverrideFor: editor.effectiveRectFor,
       onMetricsResolved: editor.updateViewportMetrics,
       onBackgroundTap: widget.onBackgroundTap,
+      onBackgroundLongPress: widget.onBackgroundLongPress,
+      onBackgroundLongPressAt: widget.onBackgroundLongPressAt,
       backgroundOverlayBuilder: (context, metrics, transform) {
         if (!editor.showGrid && activeInteraction.guides.isEmpty) {
           return const SizedBox.shrink();
@@ -669,16 +675,9 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
     final dx = landscape ? _totalDelta.dy : _totalDelta.dx;
     final dy = landscape ? _totalDelta.dx : _totalDelta.dy;
     final pitch = widget.metrics.pitch;
-    var deltaCols = (dx / pitch).round();
-    var deltaRows = (dy / pitch).round();
-    if (widget.item.settings['lockAspect'] == true) {
-      final uniform = deltaCols.abs() >= deltaRows.abs()
-          ? deltaCols
-          : deltaRows;
-      deltaCols = uniform;
-      deltaRows = uniform;
-    }
-    var resized = GridLayoutMath.resizeRect(
+    final deltaCols = (dx / pitch).round();
+    final deltaRows = (dy / pitch).round();
+    final resized = GridLayoutMath.resizeRect(
       startRect: start,
       handle: _authoredHandle,
       deltaCols: deltaCols,
@@ -688,20 +687,8 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
       minWidth: widget.minWidth,
       minHeight: widget.minHeight,
       keepFullyVisible: true,
+      lockAspect: widget.item.settings['lockAspect'] == true,
     );
-    if (widget.item.settings['lockAspect'] == true) {
-      final side = math.max(
-        math.max(widget.minWidth, widget.minHeight),
-        math.min(resized.w, resized.h),
-      );
-      resized = widget.transform.clampRect(
-        resized.copyWith(w: side, h: side),
-        widget.metrics,
-        minWidth: widget.minWidth,
-        minHeight: widget.minHeight,
-        keepFullyVisible: true,
-      );
-    }
     widget.editor.updateResize(itemId: widget.item.id, resizedRect: resized);
   }
 
