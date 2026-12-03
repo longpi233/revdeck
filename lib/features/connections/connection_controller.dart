@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
 class ConnectionController extends ChangeNotifier {
@@ -16,6 +17,7 @@ class ConnectionController extends ChangeNotifier {
         _lastError = event.status == ConnectionStatus.failed
             ? event.message
             : null;
+        _lastErrorCode = null;
         notifyListeners();
       });
     }
@@ -26,12 +28,14 @@ class ConnectionController extends ChangeNotifier {
   final Duration simulationDelay;
   ConnectionStatus _status = ConnectionStatus.disconnected;
   String? _lastError;
+  String? _lastErrorCode;
   bool _disposed = false;
   int _generation = 0;
   Future<void> _sourceTail = Future<void>.value();
 
   ConnectionStatus get status => _status;
   String? get lastError => _lastError;
+  String? get lastErrorCode => _lastErrorCode;
   bool get isReady => _status == ConnectionStatus.ready;
   bool _current(int generation) => !_disposed && generation == _generation;
 
@@ -54,6 +58,7 @@ class ConnectionController extends ChangeNotifier {
     }
     final generation = ++_generation;
     _lastError = null;
+    _lastErrorCode = null;
     _status = ConnectionStatus.connecting;
     notifyListeners();
     try {
@@ -61,14 +66,17 @@ class ConnectionController extends ChangeNotifier {
         if (!_current(generation)) return;
         _status = ConnectionStatus.handshaking;
         notifyListeners();
-        await _source.start();
+        if (_current(generation)) await _source.start();
       });
       if (!_current(generation)) return;
-      _status = ConnectionStatus.ready;
+      if (_source is! TelemetryLifecycleSource) {
+        _status = ConnectionStatus.ready;
+      }
     } on Object catch (error) {
       if (!_current(generation)) return;
       _status = ConnectionStatus.failed;
       _lastError = error.toString();
+      _lastErrorCode = error is PlatformException ? error.code : null;
     }
     if (_current(generation)) notifyListeners();
   }
@@ -82,6 +90,7 @@ class ConnectionController extends ChangeNotifier {
     }
     final generation = ++_generation;
     _lastError = null;
+    _lastErrorCode = null;
     _status = ConnectionStatus.connecting;
     notifyListeners();
     try {
@@ -109,6 +118,7 @@ class ConnectionController extends ChangeNotifier {
     final generation = ++_generation;
     _status = ConnectionStatus.disconnected;
     _lastError = null;
+    _lastErrorCode = null;
     notifyListeners();
     try {
       // Ordered after an already started open; a later connection cannot be
