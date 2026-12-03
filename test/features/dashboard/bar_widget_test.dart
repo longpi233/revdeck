@@ -118,4 +118,64 @@ void main() {
       expect(painter.showTicks, isTrue);
     },
   );
+
+  testWidgets(
+    'wide vertical bar places rotated label on side, keeps bar sleek, and shows intermediate scale values',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 120,
+                height: 180,
+                child: BarWidget(contextData: buildContext()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Coolant temperature'), findsOneWidget);
+      expect(find.text('92 °C'), findsOneWidget);
+      // Intermediate scale value for coolant_temperature (-40..130 => midpoint 45).
+      expect(find.text('45'), findsOneWidget);
+
+      final customPaint = find.descendant(
+        of: find.byType(BarWidget),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is BarPainter,
+        ),
+      );
+      final barSize = tester.getSize(customPaint);
+      expect(barSize.width, lessThanOrEqualTo(24.0));
+      expect(
+        find.byWidgetPredicate((w) => w is RotatedBox && w.quarterTurns == 3),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'tall horizontal bar renders intermediate scale values without overflow',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 220,
+                height: 90,
+                child: BarWidget(contextData: buildContext()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('45'), findsOneWidget);
+    },
+  );
 }

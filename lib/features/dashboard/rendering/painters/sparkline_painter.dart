@@ -53,17 +53,22 @@ class SparklinePainter extends CustomPainter {
       canvas.drawLine(plotRect.topLeft, plotRect.bottomLeft, axisPaint);
       canvas.drawLine(plotRect.bottomLeft, plotRect.bottomRight, axisPaint);
 
-      final labelDigits = precision.clamp(0, 1);
+      final labelDigits = (max - min).abs() < 20
+          ? math.max(1, precision.clamp(0, 1))
+          : 0;
       final labelStyle = TextStyle(
-        color: trackColor.withAlpha(210),
+        color: trackColor.withAlpha(215),
         fontSize: 9,
         fontWeight: FontWeight.w600,
       );
+      final divisions = showLabels
+          ? (size.height >= 96 ? 4 : (size.height >= 48 ? 2 : 1))
+          : 2;
 
-      for (var index = 0; index <= 2; index++) {
-        final fraction = index / 2;
+      for (var index = 0; index <= divisions; index++) {
+        final fraction = index / divisions;
         final y = plotRect.top + plotRect.height * fraction;
-        if (index < 2) {
+        if (index < divisions) {
           canvas.drawLine(
             Offset(plotRect.left, y),
             Offset(plotRect.right, y),
@@ -76,7 +81,7 @@ class SparklinePainter extends CustomPainter {
           Offset(plotRect.left, y),
           axisPaint,
         );
-        if (showLabels && (index != 1 || size.height >= 64)) {
+        if (showLabels) {
           final tickValue = max - (max - min) * fraction;
           final tp = TextPainter(
             text: TextSpan(

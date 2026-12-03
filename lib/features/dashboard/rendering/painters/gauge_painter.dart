@@ -114,7 +114,7 @@ class GaugePainter extends CustomPainter {
         ..color = baseColor.withAlpha(140)
         ..strokeWidth = 1.0
         ..strokeCap = StrokeCap.round;
-      final majorDivisions = semi ? 6 : 8;
+      final majorDivisions = 8;
       final totalSubSteps = majorDivisions * 2;
       final majorInner = radius - strokeWidth * 1.48;
       final minorInner = radius - strokeWidth * 1.15;
@@ -129,26 +129,29 @@ class GaugePainter extends CustomPainter {
           isMajor ? majorPaint : minorPaint,
         );
       }
-      if (radius >= 54) {
-        final labelDist = radius - strokeWidth * 2.15;
+      if (radius >= 42) {
+        final labelDist = radius - strokeWidth * 2.18;
         final labelStyle = TextStyle(
-          color: baseColor.withAlpha(220),
-          fontSize: math.max(8.5, math.min(11.0, radius * 0.14)),
+          color: baseColor.withAlpha(225),
+          fontSize: math.max(8.0, math.min(10.5, radius * 0.13)),
           fontWeight: FontWeight.w600,
         );
-        for (final entry in <(double, double)>[
-          (start, min),
-          (start + sweep, max),
-        ]) {
+        final labelSteps = radius >= 64 ? 4 : 2;
+        final digits = span < 20 ? math.max(1, precision.clamp(0, 1)) : 0;
+        for (var i = 0; i <= labelSteps; i++) {
+          final frac = i / labelSteps;
+          final angle = start + sweep * frac;
+          final tickVal = min + (max - min) * frac;
           final painter = TextPainter(
             text: TextSpan(
-              text: entry.$2.toStringAsFixed(precision.clamp(0, 1)),
+              text: tickVal.toStringAsFixed(digits),
               style: labelStyle,
             ),
             textDirection: TextDirection.ltr,
+            maxLines: 1,
           )..layout();
           final pos =
-              center + Offset(math.cos(entry.$1), math.sin(entry.$1)) * labelDist;
+              center + Offset(math.cos(angle), math.sin(angle)) * labelDist;
           painter.paint(
             canvas,
             Offset(pos.dx - painter.width / 2, pos.dy - painter.height / 2),

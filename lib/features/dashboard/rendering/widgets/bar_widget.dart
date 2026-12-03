@@ -84,6 +84,20 @@ class BarWidget extends StatelessWidget {
     );
   }
 
+  String _formatScaleLabel(double value, double min, double max) {
+    final span = (max - min).abs();
+    final digits = span < 20 ? 1 : 0;
+    return value.toStringAsFixed(digits);
+  }
+
+  List<double> _scaleValues(double min, double max, int divisions) {
+    return List<double>.generate(
+      divisions + 1,
+      (index) => min + (max - min) * (index / divisions),
+      growable: false,
+    );
+  }
+
   Widget _overlayPill(
     BuildContext context,
     Widget child, {
@@ -186,6 +200,15 @@ class BarWidget extends StatelessWidget {
         ],
       );
     }
+    final min = contextData.resolvedMin();
+    final max = contextData.resolvedMax();
+    final scaleDivisions = constraints.maxWidth >= 150 ? 4 : 2;
+    final showScaleNumbers =
+        showTicks && constraints.maxHeight >= 66 && constraints.maxWidth >= 80;
+    final tickLabels = showScaleNumbers
+        ? _scaleValues(min, max, scaleDivisions)
+        : const <double>[];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -231,17 +254,40 @@ class BarWidget extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Expanded(
           child: Align(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
-              height: math.min(24.0, constraints.maxHeight * 0.45),
+              height: math.min(22.0, constraints.maxHeight * 0.42),
               width: double.infinity,
               child: CustomPaint(painter: painter),
             ),
           ),
         ),
+        if (showScaleNumbers) ...<Widget>[
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: tickLabels
+                .map(
+                  (v) => Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formatScaleLabel(v, min, max),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 9,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ],
       ],
     );
   }
@@ -275,7 +321,7 @@ class BarWidget extends StatelessWidget {
     }
 
     final rotateReading = constraints.maxWidth < 46;
-    if (constraints.maxWidth < 104 || constraints.maxHeight < 110) {
+    if (constraints.maxWidth < 56 || constraints.maxHeight < 68) {
       return Stack(
         fit: StackFit.expand,
         children: <Widget>[
@@ -370,38 +416,106 @@ class BarWidget extends StatelessWidget {
       );
     }
 
-    return Column(
+    final min = contextData.resolvedMin();
+    final max = contextData.resolvedMax();
+    final showScaleNumbers =
+        showTicks && constraints.maxWidth >= 82 && constraints.maxHeight >= 96;
+    final scaleDivisions = constraints.maxHeight >= 150 ? 4 : 2;
+    final tickLabels = showScaleNumbers
+        ? _scaleValues(min, max, scaleDivisions).reversed.toList(growable: false)
+        : const <double>[];
+    final sleekBarWidth = math
+        .min(24.0, constraints.maxWidth * 0.30)
+        .clamp(12.0, 24.0)
+        .toDouble();
+
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (contextData.showName)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              contextData.labelFor(),
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              if (contextData.showName)
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: RotatedBox(
+                      quarterTurns: 3,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          contextData.labelFor(),
+                          maxLines: 1,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              if (contextData.showValue) ...<Widget>[
+                const SizedBox(height: 4),
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomLeft,
+                    child: Text(
+                      reading,
+                      maxLines: 1,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: isElevatedState
+                            ? color
+                            : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        const SizedBox(height: 5),
-        Expanded(child: CustomPaint(painter: painter)),
-        if (contextData.showValue) ...<Widget>[
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              reading,
-              maxLines: 1,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: isElevatedState ? color : theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
+        ),
+        if (showScaleNumbers) ...<Widget>[
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 28,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: tickLabels
+                  .map(
+                    (v) => Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _formatScaleLabel(v, min, max),
+                          maxLines: 1,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 9,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
             ),
           ),
         ],
+        const SizedBox(width: 4),
+        SizedBox(
+          width: sleekBarWidth,
+          height: double.infinity,
+          child: CustomPaint(painter: painter),
+        ),
       ],
     );
   }

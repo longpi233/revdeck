@@ -42,7 +42,7 @@ void main() {
         l10n: lookupAppLocalizations(const Locale('en')),
       );
 
-      for (final size in const <Size>[Size(60, 60), Size(160, 160)]) {
+      for (final size in const <Size>[Size(60, 60), Size(160, 160), Size(220, 220)]) {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -111,7 +111,7 @@ void main() {
             body: Center(
               child: SizedBox(
                 width: 220,
-                height: 110,
+                height: 140,
                 child: SparklineWidget(contextData: ctx),
               ),
             ),
