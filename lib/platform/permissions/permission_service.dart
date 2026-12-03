@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
@@ -12,10 +15,21 @@ enum AppPermissionKind {
 /// directly. The policy deliberately requests only what the selected
 /// transport needs and leaves USB device authorization to Android's USB API.
 class PermissionService {
-  PermissionService({PermissionGateway? gateway})
-    : _gateway = gateway ?? const PermissionHandlerGateway();
+  PermissionService({
+    PermissionGateway? gateway,
+    Future<int?> Function()? androidSdkInt,
+  }) : _gateway = gateway ?? const PermissionHandlerGateway(),
+       _androidSdkInt = androidSdkInt ?? _readAndroidSdkInt;
 
   final PermissionGateway _gateway;
+  final Future<int?> Function() _androidSdkInt;
+
+  static Future<int?> _readAndroidSdkInt() async {
+    if (!Platform.isAndroid) return null;
+    return const MethodChannel(
+      'obd_dashboard/transport',
+    ).invokeMethod<int>('getAndroidSdkInt');
+  }
 
   Future<PermissionStatus> status(AppPermissionKind kind) =>
       _gateway.status(_permissionFor(kind));
@@ -24,17 +38,23 @@ class PermissionService {
       _gateway.request(_permissionFor(kind));
 
   Future<Map<AppPermissionKind, PermissionStatus>> requestForTransport(
-    TransportType transport,
-  ) async {
+    TransportType transport, {
+    bool discovery = true,
+  }) async {
     final kinds = switch (transport) {
       // Paired-device enumeration uses CONNECT, not discovery/SCAN/location.
       TransportType.bluetoothSpp => <AppPermissionKind>[
         AppPermissionKind.bluetoothConnect,
       ],
-      TransportType.bleGatt => <AppPermissionKind>[
-        AppPermissionKind.bluetoothScan,
-        AppPermissionKind.bluetoothConnect,
-      ],
+      TransportType.bleGatt => switch (await _androidSdkInt()) {
+        final int api when api < 31 => [
+          if (discovery) AppPermissionKind.location,
+        ],
+        _ => [
+          if (discovery) AppPermissionKind.bluetoothScan,
+          AppPermissionKind.bluetoothConnect,
+        ],
+      },
       TransportType.wifiTcp || TransportType.simulator => <AppPermissionKind>[],
       TransportType.usbSerial => <AppPermissionKind>[],
     };

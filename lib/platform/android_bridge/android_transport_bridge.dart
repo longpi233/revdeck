@@ -23,8 +23,17 @@ class AndroidBridgePacket {
 }
 
 abstract interface class AndroidTransportBridge {
-  Future<List<TransportDevice>> discoverDevices(TransportType type);
-  Future<void> connect(TransportDevice device, String sessionId);
+  Future<List<TransportDevice>> discoverDevices(
+    TransportType type, {
+    String? scanId,
+  });
+  Future<void> cancelBleGattScan(String scanId);
+  Future<bool> requestUsbPermission(String address);
+  Future<void> connect(
+    TransportDevice device,
+    String sessionId, {
+    int? baudRate,
+  });
   Future<void> write(Uint8List bytes, String sessionId);
   Future<void> disconnect(String sessionId);
   Stream<AndroidBridgePacket> get incomingBytes;
@@ -73,9 +82,13 @@ class MethodChannelAndroidTransportBridge implements AndroidTransportBridge {
   late final Stream<AndroidBridgeEvent> events;
 
   @override
-  Future<List<TransportDevice>> discoverDevices(TransportType type) async {
+  Future<List<TransportDevice>> discoverDevices(
+    TransportType type, {
+    String? scanId,
+  }) async {
     final result = await _channel.invokeListMethod<dynamic>('discoverDevices', {
       'type': type.name,
+      if (scanId != null) 'scanId': scanId,
     });
     return (result ?? [])
         .map((dynamic raw) {
@@ -85,18 +98,38 @@ class MethodChannelAndroidTransportBridge implements AndroidTransportBridge {
             name: map['name'] as String,
             type: type,
             address: map['address'] as String?,
+            vendorId: map['vendorId'] as int?,
+            productId: map['productId'] as int?,
+            chipFamily: map['chipFamily'] as String?,
+            hasPermission: map['hasPermission'] as bool?,
+            gattProfile: map['gattProfile'] as String?,
           );
         })
         .toList(growable: false);
   }
 
   @override
-  Future<void> connect(TransportDevice device, String sessionId) =>
-      _channel.invokeMethod<void>('connect', {
-        'type': device.type.name,
-        'address': device.address,
-        'sessionId': sessionId,
-      });
+  Future<void> cancelBleGattScan(String scanId) =>
+      _channel.invokeMethod<void>('cancelBleGattScan', {'scanId': scanId});
+
+  @override
+  Future<bool> requestUsbPermission(String address) async =>
+      await _channel.invokeMethod<bool>('requestUsbPermission', {
+        'address': address,
+      }) ??
+      false;
+
+  @override
+  Future<void> connect(
+    TransportDevice device,
+    String sessionId, {
+    int? baudRate,
+  }) => _channel.invokeMethod<void>('connect', {
+    'type': device.type.name,
+    'address': device.address,
+    'sessionId': sessionId,
+    if (baudRate != null) 'baudRate': baudRate,
+  });
   @override
   Future<void> write(Uint8List bytes, String sessionId) => _channel
       .invokeMethod<void>('write', {'bytes': bytes, 'sessionId': sessionId});
@@ -106,46 +139,66 @@ class MethodChannelAndroidTransportBridge implements AndroidTransportBridge {
 }
 
 class AndroidBridgeTransportProvider implements CancellableTransportProvider {
-  AndroidBridgeTransportProvider(this._bridge, this.type);
+  AndroidBridgeTransportProvider(this._bridge, this.type, {int? baudRate})
+    : _baudRate = baudRate;
+
   final AndroidTransportBridge _bridge;
+  final int? _baudRate;
   @override
   final TransportType type;
   static int _sequence = 0;
+  static String _nextId() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
   _BridgeTransportConnection? _opening;
+  _BridgeTransportConnection? _session;
   @override
   Future<void> cancelPendingConnect() async {
     await _opening?.close();
   }
 
   @override
-  Stream<TransportEvent> get events => _bridge.events.map(
-    (event) => TransportEvent(
-      // A socket being connected is NOT an ELM/ECU-ready session.
-      status: event.kind == AndroidBridgeEventKind.connected
-          ? ConnectionStatus.handshaking
-          : ConnectionStatus.disconnected,
-      message: event.message ?? event.kind.name,
-      timestamp: DateTime.now(),
-    ),
-  );
+  Stream<TransportEvent> get events => _bridge.events
+      .where((event) => event.sessionId == _session?.id)
+      .map(
+        (event) => TransportEvent(
+          // A socket being connected is NOT an ELM/ECU-ready session.
+          status: event.kind == AndroidBridgeEventKind.connected
+              ? ConnectionStatus.handshaking
+              : ConnectionStatus.disconnected,
+          message: event.message ?? event.kind.name,
+          timestamp: DateTime.now(),
+        ),
+      );
 
   @override
   Future<List<TransportDevice>> discover() => _bridge.discoverDevices(type);
 
   @override
   Future<TransportConnection> connect(TransportDevice device) async {
-    if (type != TransportType.bluetoothSpp || device.type != type) {
-      throw UnsupportedError(
-        'Only Bluetooth SPP is implemented by the Android bridge',
-      );
+    if (device.type != type ||
+        (type != TransportType.bluetoothSpp &&
+            type != TransportType.usbSerial &&
+            type != TransportType.bleGatt)) {
+      throw UnsupportedError('Transport is not implemented for this device');
     }
-    final id = '${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
     if (_opening != null) throw StateError('A connection is already opening');
+    final previous = _session;
+    if (previous != null && !previous.isClosed) {
+      throw StateError('Disconnect the current adapter first');
+    }
+    final id = _nextId();
     final connection = _BridgeTransportConnection(_bridge, id);
+    _session = connection;
     _opening = connection;
     try {
+      if (previous != null) await previous.close();
+      if (connection.isClosed) {
+        throw StateError('Adapter opening was cancelled');
+      }
       // Subscribe before opening, so immediate EOF and bytes are not lost.
-      await _bridge.connect(device, id).timeout(const Duration(seconds: 12));
+      await _bridge
+          .connect(device, id, baudRate: _baudRate)
+          .timeout(const Duration(seconds: 12));
       if (connection.isClosed) {
         throw StateError('Adapter disconnected during opening');
       }
@@ -156,6 +209,32 @@ class AndroidBridgeTransportProvider implements CancellableTransportProvider {
     } finally {
       if (identical(_opening, connection)) _opening = null;
     }
+  }
+}
+
+class _BleGattTransportProvider extends AndroidBridgeTransportProvider
+    implements CancellableTransportDiscovery {
+  _BleGattTransportProvider(AndroidTransportBridge bridge)
+    : super(bridge, TransportType.bleGatt);
+
+  String? _scanId;
+
+  @override
+  Future<List<TransportDevice>> discover() async {
+    if (_scanId != null) throw StateError('A Bluetooth LE scan is in progress');
+    final scanId = AndroidBridgeTransportProvider._nextId();
+    _scanId = scanId;
+    try {
+      return await _bridge.discoverDevices(type, scanId: scanId);
+    } finally {
+      _scanId = null;
+    }
+  }
+
+  @override
+  Future<void> cancelPendingDiscovery() async {
+    final scanId = _scanId;
+    if (scanId != null) await _bridge.cancelBleGattScan(scanId);
   }
 }
 
@@ -228,7 +307,14 @@ class _BridgeTransportConnection implements TransportConnection {
 TransportProvider bluetoothSppTransportProvider(
   AndroidTransportBridge bridge,
 ) => AndroidBridgeTransportProvider(bridge, TransportType.bluetoothSpp);
-TransportProvider usbSerialTransportProvider(AndroidTransportBridge bridge) =>
-    AndroidBridgeTransportProvider(bridge, TransportType.usbSerial);
-TransportProvider bleGattTransportProvider(AndroidTransportBridge bridge) =>
-    AndroidBridgeTransportProvider(bridge, TransportType.bleGatt);
+CancellableTransportProvider usbSerialTransportProvider(
+  AndroidTransportBridge bridge, {
+  int baudRate = 38400,
+}) => AndroidBridgeTransportProvider(
+  bridge,
+  TransportType.usbSerial,
+  baudRate: baudRate,
+);
+CancellableTransportProvider bleGattTransportProvider(
+  AndroidTransportBridge bridge,
+) => _BleGattTransportProvider(bridge);
