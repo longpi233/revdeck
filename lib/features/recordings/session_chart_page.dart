@@ -85,21 +85,42 @@ class _SessionChartPageState extends State<SessionChartPage> {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dateFormat = DateFormat.yMd(locale).add_Hms();
+    final viewport = MediaQuery.sizeOf(context);
+    final isLandscape = viewport.width > viewport.height && viewport.width >= 560;
+    final dateText = dateFormat.format(widget.session.startedAt.toLocal());
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(l10n.sessionChartTitle),
-            Text(
-              dateFormat.format(widget.session.startedAt.toLocal()),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+        toolbarHeight: isLandscape ? 44 : null,
+        title: isLandscape
+            ? Row(
+                children: <Widget>[
+                  Text(l10n.sessionChartTitle),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      dateText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(l10n.sessionChartTitle),
+                  Text(
+                    dateText,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
         actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('chart-zoom-out'),
@@ -203,202 +224,242 @@ class _SessionChartPageState extends State<SessionChartPage> {
               : windowStartMs +
                     (_inspectFraction! * (windowEndMs - windowStartMs)).round();
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                child: SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: <Widget>[
-                      for (final id in signalIds)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            selected: _selectedSignals.contains(id),
-                            avatar: CircleAvatar(
-                              radius: 6,
-                              backgroundColor: _colorForSignal(id, signalIds),
-                            ),
-                            label: Text(
-                              DashboardWidgetCatalog.signalName(l10n, id),
-                            ),
-                            onSelected: (selected) {
-                              setState(() {
-                                if (selected) {
-                                  _selectedSignals.add(id);
-                                } else if (_selectedSignals.length > 1) {
-                                  _selectedSignals.remove(id);
-                                }
-                              });
-                            },
+          final timeRangeText = Text(
+            '${_formatElapsed(windowStartMs - minMs)} – ${_formatElapsed(windowEndMs - minMs)}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          );
+
+          final inspectedWidgets = <Widget>[
+            if (inspectMs != null)
+              for (final series in seriesList)
+                Builder(
+                  builder: (_) {
+                    final nearest = _nearestSample(series.samples, inspectMs);
+                    final formatted = nearest?.value == null
+                        ? '--'
+                        : '${nearest!.value!.toStringAsFixed(1)} ${series.unit}'
+                              .trim();
+                    return Text(
+                      '${series.label}: $formatted',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: series.color,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                  },
+                ),
+          ];
+
+          Future<void> openSignalPicker() async {
+            final defs = signalIds
+                .map(
+                  (id) =>
+                      SignalCatalog.byId(id) ??
+                      SignalDefinition(
+                        id: id,
+                        labelKey: id,
+                        unit: bySignal[id]!.first.unit,
+                        updateGroup: 'custom',
+                      ),
+                )
+                .toList(growable: false);
+            final picked = await showMultiSignalPickerSheet(
+              context: context,
+              initialSelected: _selectedSignals,
+              signals: defs,
+            );
+            if (picked != null && picked.isNotEmpty && mounted) {
+              setState(() {
+                _selectedSignals
+                  ..clear()
+                  ..addAll(picked);
+              });
+            }
+          }
+
+          Widget buildChip(String id) => FilterChip(
+            selected: _selectedSignals.contains(id),
+            avatar: CircleAvatar(
+              radius: 6,
+              backgroundColor: _colorForSignal(id, signalIds),
+            ),
+            label: Text(DashboardWidgetCatalog.signalName(l10n, id)),
+            onSelected: (selected) {
+              setState(() {
+                if (selected) {
+                  _selectedSignals.add(id);
+                } else if (_selectedSignals.length > 1) {
+                  _selectedSignals.remove(id);
+                }
+              });
+            },
+          );
+
+          final chartCard = Card(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _plotSize = constraints.biggest;
+                if (seriesList.isEmpty) {
+                  return Center(child: Text(l10n.chartNoData));
+                }
+                return GestureDetector(
+                  key: const ValueKey<String>('session-chart-gesture'),
+                  behavior: HitTestBehavior.opaque,
+                  onScaleStart: (details) {
+                    _gestureStartZoom = _zoom;
+                    _gestureStartPan = clampedPan;
+                    _gestureStartFocalX = details.localFocalPoint.dx;
+                  },
+                  onScaleUpdate: (details) {
+                    final plotWidth = math.max(
+                      1.0,
+                      _plotSize.width - _leftMargin - _rightMargin,
+                    );
+                    final nextZoom = (_gestureStartZoom * details.scale).clamp(
+                      1.0,
+                      40.0,
+                    );
+                    final nextWidth = 1.0 / nextZoom;
+                    final startWidth = 1.0 / _gestureStartZoom;
+                    final focalStartFrac =
+                        ((_gestureStartFocalX - _leftMargin) / plotWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                    final anchorTime =
+                        _gestureStartPan + focalStartFrac * startWidth;
+                    final focalNowFrac =
+                        ((details.localFocalPoint.dx - _leftMargin) / plotWidth)
+                            .clamp(0.0, 1.0);
+                    final nextPan = (anchorTime - focalNowFrac * nextWidth)
+                        .clamp(0.0, math.max(0.0, 1.0 - nextWidth))
+                        .toDouble();
+                    setState(() {
+                      _zoom = nextZoom;
+                      _panStart = nextPan;
+                    });
+                  },
+                  onTapUp: (details) {
+                    final plotWidth = math.max(
+                      1.0,
+                      _plotSize.width - _leftMargin - _rightMargin,
+                    );
+                    final frac = ((details.localPosition.dx - _leftMargin) /
+                            plotWidth)
+                        .clamp(0.0, 1.0);
+                    setState(() => _inspectFraction = frac);
+                  },
+                  child: CustomPaint(
+                    painter: _SessionLineChartPainter(
+                      seriesList: seriesList,
+                      minMs: minMs,
+                      windowStartMs: windowStartMs,
+                      windowEndMs: windowEndMs,
+                      inspectMs: inspectMs,
+                      axisColor: theme.colorScheme.onSurfaceVariant,
+                      surfaceColor: theme.colorScheme.surface,
+                    ),
+                    size: Size.infinite,
+                  ),
+                );
+              },
+            ),
+          );
+
+          if (isLandscape) {
+            return SafeArea(
+              top: false,
+              child: Row(
+                key: const ValueKey<String>('session-chart-landscape-row'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  SizedBox(
+                    width: 196,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 12),
+                      children: <Widget>[
+                        timeRangeText,
+                        if (inspectedWidgets.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 6),
+                          ...inspectedWidgets,
+                        ],
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: <Widget>[
+                            for (final id in signalIds) buildChip(id),
+                            if (signalIds.length > 1)
+                              ActionChip(
+                                avatar: const Icon(Icons.search, size: 16),
+                                label: Text(l10n.addSignalAction),
+                                onPressed: openSignalPicker,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 12, 12),
+                      child: chartCard,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                  child: SizedBox(
+                    height: 40,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: <Widget>[
+                        for (final id in signalIds)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: buildChip(id),
                           ),
-                        ),
-                      if (signalIds.length > 1)
-                        ActionChip(
-                          avatar: const Icon(Icons.search, size: 16),
-                          label: Text(l10n.addSignalAction),
-                          onPressed: () async {
-                            final defs = signalIds
-                                .map(
-                                  (id) =>
-                                      SignalCatalog.byId(id) ??
-                                      SignalDefinition(
-                                        id: id,
-                                        labelKey: id,
-                                        unit: bySignal[id]!.first.unit,
-                                        updateGroup: 'custom',
-                                      ),
-                                )
-                                .toList(growable: false);
-                            final picked = await showMultiSignalPickerSheet(
-                              context: context,
-                              initialSelected: _selectedSignals,
-                              signals: defs,
-                            );
-                            if (picked != null && picked.isNotEmpty && mounted) {
-                              setState(() {
-                                _selectedSignals
-                                  ..clear()
-                                  ..addAll(picked);
-                              });
-                            }
-                          },
-                        ),
+                        if (signalIds.length > 1)
+                          ActionChip(
+                            avatar: const Icon(Icons.search, size: 16),
+                            label: Text(l10n.addSignalAction),
+                            onPressed: openSignalPicker,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      timeRangeText,
+                      ...inspectedWidgets,
                     ],
                   ),
                 ),
-              ),
-              if (seriesList.length > 1)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    l10n.normalizedScaleHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                    child: chartCard,
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      '${_formatElapsed(windowStartMs - minMs)} – ${_formatElapsed(windowEndMs - minMs)}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    if (inspectMs != null)
-                      ...seriesList.map((series) {
-                        final nearest = _nearestSample(series.samples, inspectMs);
-                        final formatted = nearest?.value == null
-                            ? '--'
-                            : '${nearest!.value!.toStringAsFixed(1)} ${series.unit}'.trim();
-                        return Text(
-                          '${series.label}: $formatted',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: series.color,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        );
-                      })
-                    else
-                      Text(
-                        l10n.chartInspectHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-                  child: Card(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        _plotSize = constraints.biggest;
-                        if (seriesList.isEmpty) {
-                          return Center(child: Text(l10n.chartNoData));
-                        }
-                        return GestureDetector(
-                          key: const ValueKey<String>('session-chart-gesture'),
-                          behavior: HitTestBehavior.opaque,
-                          onScaleStart: (details) {
-                            _gestureStartZoom = _zoom;
-                            _gestureStartPan = clampedPan;
-                            _gestureStartFocalX = details.localFocalPoint.dx;
-                          },
-                          onScaleUpdate: (details) {
-                            final plotWidth = math.max(
-                              1.0,
-                              _plotSize.width - _leftMargin - _rightMargin,
-                            );
-                            final nextZoom =
-                                (_gestureStartZoom * details.scale).clamp(
-                                  1.0,
-                                  40.0,
-                                );
-                            final nextWidth = 1.0 / nextZoom;
-                            final startWidth = 1.0 / _gestureStartZoom;
-                            final focalStartFrac =
-                                ((_gestureStartFocalX - _leftMargin) /
-                                        plotWidth)
-                                    .clamp(0.0, 1.0);
-                            final anchorTime =
-                                _gestureStartPan + focalStartFrac * startWidth;
-                            final focalNowFrac =
-                                ((details.localFocalPoint.dx - _leftMargin) /
-                                        plotWidth)
-                                    .clamp(0.0, 1.0);
-                            final nextPan = (anchorTime - focalNowFrac * nextWidth)
-                                .clamp(0.0, math.max(0.0, 1.0 - nextWidth))
-                                .toDouble();
-                            setState(() {
-                              _zoom = nextZoom;
-                              _panStart = nextPan;
-                            });
-                          },
-                          onTapUp: (details) {
-                            final plotWidth = math.max(
-                              1.0,
-                              _plotSize.width - _leftMargin - _rightMargin,
-                            );
-                            final frac =
-                                ((details.localPosition.dx - _leftMargin) /
-                                        plotWidth)
-                                    .clamp(0.0, 1.0);
-                            setState(() => _inspectFraction = frac);
-                          },
-                          child: CustomPaint(
-                            painter: _SessionLineChartPainter(
-                              seriesList: seriesList,
-                              minMs: minMs,
-                              windowStartMs: windowStartMs,
-                              windowEndMs: windowEndMs,
-                              inspectMs: inspectMs,
-                              axisColor: theme.colorScheme.onSurfaceVariant,
-                              surfaceColor: theme.colorScheme.surface,
-                            ),
-                            size: Size.infinite,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -529,36 +590,50 @@ class _SessionLineChartPainter extends CustomPainter {
       final bounds = _seriesBounds(series.samples);
       final minVal = bounds.$1;
       final spanVal = math.max(0.0001, bounds.$2 - bounds.$1);
-      final path = Path();
-      var started = false;
       final visible = _visibleSubset(series.samples, windowStartMs, windowEndMs);
-      final step = math.max(1, visible.length ~/ 600);
-      for (var i = 0; i < visible.length; i += step) {
-        final sample = visible[i];
-        final value = sample.value!;
-        final xFrac =
-            (sample.timestamp.millisecondsSinceEpoch - windowStartMs) / spanMs;
-        final x = plot.left + plot.width * xFrac;
-        final yFrac = ((value - minVal) / spanVal).clamp(0.0, 1.0);
-        final y = plot.bottom - plot.height * yFrac;
-        if (!started) {
-          path.moveTo(x, y);
-          started = true;
-        } else {
-          path.lineTo(x, y);
-        }
+      final rawPoints = _bucketSamplePoints(
+        visible: visible,
+        plot: plot,
+        windowStartMs: windowStartMs,
+        spanMs: spanMs,
+        minVal: minVal,
+        spanVal: spanVal,
+      );
+      final points = _smoothInteriorPoints(rawPoints, plot);
+      if (points.isEmpty) continue;
+      if (points.length == 1) {
+        canvas.drawCircle(points.first, 3.5, Paint()..color = series.color);
+        continue;
       }
-      if (started) {
+
+      final path = _buildSmoothCurvePath(points);
+      if (seriesList.length == 1) {
+        final fillPath = Path.from(path)
+          ..lineTo(points.last.dx, plot.bottom)
+          ..lineTo(points.first.dx, plot.bottom)
+          ..close();
         canvas.drawPath(
-          path,
+          fillPath,
           Paint()
-            ..color = series.color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.2
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round,
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                series.color.withAlpha(64),
+                series.color.withAlpha(4),
+              ],
+            ).createShader(plot),
         );
       }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = series.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
     }
 
     if (inspectMs != null) {
@@ -630,6 +705,126 @@ class _SessionLineChartPainter extends CustomPainter {
       }
     }
     return sorted.sublist(firstIdx, lastIdx + 1);
+  }
+
+  /// Aggregates dense samples by time bucket to prevent staircase aliasing and
+  /// ensure strictly increasing X coordinates for spline interpolation.
+  static List<Offset> _bucketSamplePoints({
+    required List<TelemetrySample> visible,
+    required Rect plot,
+    required int windowStartMs,
+    required int spanMs,
+    required double minVal,
+    required double spanVal,
+  }) {
+    if (visible.isEmpty) return const <Offset>[];
+    final maxBuckets = math.max(80, (plot.width / 3).round());
+    final raw = <Offset>[];
+    if (visible.length <= maxBuckets) {
+      for (final sample in visible) {
+        final xFrac =
+            (sample.timestamp.millisecondsSinceEpoch - windowStartMs) / spanMs;
+        final x = plot.left + plot.width * xFrac;
+        final yFrac = ((sample.value! - minVal) / spanVal).clamp(0.0, 1.0);
+        final y = plot.bottom - plot.height * yFrac;
+        if (raw.isNotEmpty && (x - raw.last.dx).abs() < 0.5) {
+          raw[raw.length - 1] = Offset((raw.last.dx + x) / 2, (raw.last.dy + y) / 2);
+        } else {
+          raw.add(Offset(x, y));
+        }
+      }
+      return raw;
+    }
+
+    final bucketSpan = visible.length / maxBuckets;
+    for (var b = 0; b < maxBuckets; b++) {
+      final start = (b * bucketSpan).floor();
+      final end = math.min(visible.length, ((b + 1) * bucketSpan).ceil());
+      if (end <= start) continue;
+      var sumX = 0.0;
+      var sumY = 0.0;
+      for (var i = start; i < end; i++) {
+        final sample = visible[i];
+        final xFrac =
+            (sample.timestamp.millisecondsSinceEpoch - windowStartMs) / spanMs;
+        sumX += plot.left + plot.width * xFrac;
+        final yFrac = ((sample.value! - minVal) / spanVal).clamp(0.0, 1.0);
+        sumY += plot.bottom - plot.height * yFrac;
+      }
+      final count = end - start;
+      final pt = Offset(sumX / count, sumY / count);
+      if (raw.isEmpty || pt.dx > raw.last.dx + 0.25) {
+        raw.add(pt);
+      }
+    }
+    return raw;
+  }
+
+  /// Gently smooths quantized OBD steps with a 1-2-1 kernel on interior points
+  /// while keeping the endpoints pinned.
+  static List<Offset> _smoothInteriorPoints(List<Offset> points, Rect plot) {
+    if (points.length < 4) return points;
+    final smoothed = <Offset>[points.first];
+    for (var i = 1; i < points.length - 1; i++) {
+      final y = (points[i - 1].dy + 2 * points[i].dy + points[i + 1].dy) / 4;
+      smoothed.add(
+        Offset(points[i].dx, y.clamp(plot.top, plot.bottom).toDouble()),
+      );
+    }
+    smoothed.add(points.last);
+    return smoothed;
+  }
+
+  /// Monotone Cubic Hermite (Fritsch-Carlson) spline so curves are smooth
+  /// without ever overshooting plateaus or signal bounds.
+  static Path _buildSmoothCurvePath(List<Offset> points) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    final n = points.length;
+    if (n == 2) {
+      path.lineTo(points[1].dx, points[1].dy);
+      return path;
+    }
+
+    final dx = List<double>.filled(n - 1, 0);
+    final m = List<double>.filled(n - 1, 0);
+    for (var i = 0; i < n - 1; i++) {
+      final deltaX = points[i + 1].dx - points[i].dx;
+      dx[i] = deltaX;
+      m[i] = deltaX > 0.0001
+          ? (points[i + 1].dy - points[i].dy) / deltaX
+          : 0.0;
+    }
+
+    final d = List<double>.filled(n, 0);
+    d[0] = m[0];
+    d[n - 1] = m[n - 2];
+    for (var i = 1; i < n - 1; i++) {
+      if (m[i - 1] * m[i] <= 0) {
+        d[i] = 0;
+      } else {
+        final w1 = 2 * dx[i] + dx[i - 1];
+        final w2 = dx[i] + 2 * dx[i - 1];
+        d[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+      }
+    }
+
+    for (var i = 0; i < n - 1; i++) {
+      final segDx = dx[i];
+      if (segDx <= 0.0001) {
+        path.lineTo(points[i + 1].dx, points[i + 1].dy);
+        continue;
+      }
+      final third = segDx / 3;
+      path.cubicTo(
+        points[i].dx + third,
+        points[i].dy + d[i] * third,
+        points[i + 1].dx - third,
+        points[i + 1].dy - d[i + 1] * third,
+        points[i + 1].dx,
+        points[i + 1].dy,
+      );
+    }
+    return path;
   }
 
   @override

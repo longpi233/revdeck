@@ -88,6 +88,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('1.0x'), findsOneWidget);
+      expect(find.textContaining('Pinch or drag'), findsNothing);
 
       // Zoom in and reset.
       await tester.tap(find.byKey(const ValueKey<String>('chart-zoom-in')));
@@ -98,10 +99,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1.0x'), findsOneWidget);
 
-      // Toggle second signal to show normalized multi-signal hint.
+      // Toggle second signal without unnecessary normalized-scale banner.
       await tester.tap(find.widgetWithText(FilterChip, 'Vehicle speed'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('normalized scale'), findsOneWidget);
+      expect(find.textContaining('normalized scale'), findsNothing);
 
       // Tap curve area to inspect values.
       await tester.tap(find.byKey(const ValueKey<String>('session-chart-gesture')));
@@ -111,4 +112,51 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('SessionChartPage adapts side-by-side layout in landscape', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(844, 390));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final start = DateTime(2026, 1, 1, 9, 0, 0);
+    final session = DriveSession(
+      id: 'sess-chart-land',
+      startedAt: start,
+      endedAt: start.add(const Duration(seconds: 45)),
+      sourceLabel: 'simulator',
+      sampleCount: 4,
+    );
+    final samples = <TelemetrySample>[
+      for (var i = 0; i < 4; i++)
+        TelemetrySample(
+          signalId: 'engine_rpm',
+          value: 1000.0 + i * 700,
+          unit: 'rpm',
+          timestamp: start.add(Duration(seconds: i * 15)),
+          source: SignalSource.simulator,
+          quality: SignalQuality.good,
+          sequence: i + 1,
+        ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionChartPage(
+          session: session,
+          samplesFuture: Future<List<TelemetrySample>>.value(samples),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('session-chart-landscape-row')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey<String>('session-chart-gesture')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
