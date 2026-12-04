@@ -562,6 +562,17 @@ class $TelemetrySamplesTable extends TelemetrySamples
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _timestampMsMeta = const VerificationMeta(
+    'timestampMs',
+  );
+  @override
+  late final GeneratedColumn<int> timestampMs = GeneratedColumn<int>(
+    'timestamp_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -612,6 +623,7 @@ class $TelemetrySamplesTable extends TelemetrySamples
     value,
     unit,
     timestamp,
+    timestampMs,
     source,
     quality,
     rawResponse,
@@ -669,6 +681,15 @@ class $TelemetrySamplesTable extends TelemetrySamples
       );
     } else if (isInserting) {
       context.missing(_timestampMeta);
+    }
+    if (data.containsKey('timestamp_ms')) {
+      context.handle(
+        _timestampMsMeta,
+        timestampMs.isAcceptableOrUnknown(
+          data['timestamp_ms']!,
+          _timestampMsMeta,
+        ),
+      );
     }
     if (data.containsKey('source')) {
       context.handle(
@@ -736,6 +757,10 @@ class $TelemetrySamplesTable extends TelemetrySamples
         DriftSqlType.dateTime,
         data['${effectivePrefix}timestamp'],
       )!,
+      timestampMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}timestamp_ms'],
+      ),
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -769,6 +794,7 @@ class TelemetrySampleRow extends DataClass
   final double? value;
   final String unit;
   final DateTime timestamp;
+  final int? timestampMs;
   final String source;
   final String quality;
   final String? rawResponse;
@@ -780,6 +806,7 @@ class TelemetrySampleRow extends DataClass
     this.value,
     required this.unit,
     required this.timestamp,
+    this.timestampMs,
     required this.source,
     required this.quality,
     this.rawResponse,
@@ -796,6 +823,9 @@ class TelemetrySampleRow extends DataClass
     }
     map['unit'] = Variable<String>(unit);
     map['timestamp'] = Variable<DateTime>(timestamp);
+    if (!nullToAbsent || timestampMs != null) {
+      map['timestamp_ms'] = Variable<int>(timestampMs);
+    }
     map['source'] = Variable<String>(source);
     map['quality'] = Variable<String>(quality);
     if (!nullToAbsent || rawResponse != null) {
@@ -815,6 +845,9 @@ class TelemetrySampleRow extends DataClass
           : Value(value),
       unit: Value(unit),
       timestamp: Value(timestamp),
+      timestampMs: timestampMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timestampMs),
       source: Value(source),
       quality: Value(quality),
       rawResponse: rawResponse == null && nullToAbsent
@@ -836,6 +869,7 @@ class TelemetrySampleRow extends DataClass
       value: serializer.fromJson<double?>(json['value']),
       unit: serializer.fromJson<String>(json['unit']),
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+      timestampMs: serializer.fromJson<int?>(json['timestampMs']),
       source: serializer.fromJson<String>(json['source']),
       quality: serializer.fromJson<String>(json['quality']),
       rawResponse: serializer.fromJson<String?>(json['rawResponse']),
@@ -852,6 +886,7 @@ class TelemetrySampleRow extends DataClass
       'value': serializer.toJson<double?>(value),
       'unit': serializer.toJson<String>(unit),
       'timestamp': serializer.toJson<DateTime>(timestamp),
+      'timestampMs': serializer.toJson<int?>(timestampMs),
       'source': serializer.toJson<String>(source),
       'quality': serializer.toJson<String>(quality),
       'rawResponse': serializer.toJson<String?>(rawResponse),
@@ -866,6 +901,7 @@ class TelemetrySampleRow extends DataClass
     Value<double?> value = const Value.absent(),
     String? unit,
     DateTime? timestamp,
+    Value<int?> timestampMs = const Value.absent(),
     String? source,
     String? quality,
     Value<String?> rawResponse = const Value.absent(),
@@ -877,6 +913,7 @@ class TelemetrySampleRow extends DataClass
     value: value.present ? value.value : this.value,
     unit: unit ?? this.unit,
     timestamp: timestamp ?? this.timestamp,
+    timestampMs: timestampMs.present ? timestampMs.value : this.timestampMs,
     source: source ?? this.source,
     quality: quality ?? this.quality,
     rawResponse: rawResponse.present ? rawResponse.value : this.rawResponse,
@@ -890,6 +927,9 @@ class TelemetrySampleRow extends DataClass
       value: data.value.present ? data.value.value : this.value,
       unit: data.unit.present ? data.unit.value : this.unit,
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+      timestampMs: data.timestampMs.present
+          ? data.timestampMs.value
+          : this.timestampMs,
       source: data.source.present ? data.source.value : this.source,
       quality: data.quality.present ? data.quality.value : this.quality,
       rawResponse: data.rawResponse.present
@@ -908,6 +948,7 @@ class TelemetrySampleRow extends DataClass
           ..write('value: $value, ')
           ..write('unit: $unit, ')
           ..write('timestamp: $timestamp, ')
+          ..write('timestampMs: $timestampMs, ')
           ..write('source: $source, ')
           ..write('quality: $quality, ')
           ..write('rawResponse: $rawResponse, ')
@@ -924,6 +965,7 @@ class TelemetrySampleRow extends DataClass
     value,
     unit,
     timestamp,
+    timestampMs,
     source,
     quality,
     rawResponse,
@@ -939,6 +981,7 @@ class TelemetrySampleRow extends DataClass
           other.value == this.value &&
           other.unit == this.unit &&
           other.timestamp == this.timestamp &&
+          other.timestampMs == this.timestampMs &&
           other.source == this.source &&
           other.quality == this.quality &&
           other.rawResponse == this.rawResponse &&
@@ -952,6 +995,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
   final Value<double?> value;
   final Value<String> unit;
   final Value<DateTime> timestamp;
+  final Value<int?> timestampMs;
   final Value<String> source;
   final Value<String> quality;
   final Value<String?> rawResponse;
@@ -963,6 +1007,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
     this.value = const Value.absent(),
     this.unit = const Value.absent(),
     this.timestamp = const Value.absent(),
+    this.timestampMs = const Value.absent(),
     this.source = const Value.absent(),
     this.quality = const Value.absent(),
     this.rawResponse = const Value.absent(),
@@ -975,6 +1020,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
     this.value = const Value.absent(),
     required String unit,
     required DateTime timestamp,
+    this.timestampMs = const Value.absent(),
     required String source,
     required String quality,
     this.rawResponse = const Value.absent(),
@@ -993,6 +1039,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
     Expression<double>? value,
     Expression<String>? unit,
     Expression<DateTime>? timestamp,
+    Expression<int>? timestampMs,
     Expression<String>? source,
     Expression<String>? quality,
     Expression<String>? rawResponse,
@@ -1005,6 +1052,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
       if (value != null) 'value': value,
       if (unit != null) 'unit': unit,
       if (timestamp != null) 'timestamp': timestamp,
+      if (timestampMs != null) 'timestamp_ms': timestampMs,
       if (source != null) 'source': source,
       if (quality != null) 'quality': quality,
       if (rawResponse != null) 'raw_response': rawResponse,
@@ -1019,6 +1067,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
     Value<double?>? value,
     Value<String>? unit,
     Value<DateTime>? timestamp,
+    Value<int?>? timestampMs,
     Value<String>? source,
     Value<String>? quality,
     Value<String?>? rawResponse,
@@ -1031,6 +1080,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
       value: value ?? this.value,
       unit: unit ?? this.unit,
       timestamp: timestamp ?? this.timestamp,
+      timestampMs: timestampMs ?? this.timestampMs,
       source: source ?? this.source,
       quality: quality ?? this.quality,
       rawResponse: rawResponse ?? this.rawResponse,
@@ -1059,6 +1109,9 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
     if (timestamp.present) {
       map['timestamp'] = Variable<DateTime>(timestamp.value);
     }
+    if (timestampMs.present) {
+      map['timestamp_ms'] = Variable<int>(timestampMs.value);
+    }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
@@ -1083,6 +1136,7 @@ class TelemetrySamplesCompanion extends UpdateCompanion<TelemetrySampleRow> {
           ..write('value: $value, ')
           ..write('unit: $unit, ')
           ..write('timestamp: $timestamp, ')
+          ..write('timestampMs: $timestampMs, ')
           ..write('source: $source, ')
           ..write('quality: $quality, ')
           ..write('rawResponse: $rawResponse, ')
@@ -3367,6 +3421,7 @@ typedef $$TelemetrySamplesTableCreateCompanionBuilder =
       Value<double?> value,
       required String unit,
       required DateTime timestamp,
+      Value<int?> timestampMs,
       required String source,
       required String quality,
       Value<String?> rawResponse,
@@ -3380,6 +3435,7 @@ typedef $$TelemetrySamplesTableUpdateCompanionBuilder =
       Value<double?> value,
       Value<String> unit,
       Value<DateTime> timestamp,
+      Value<int?> timestampMs,
       Value<String> source,
       Value<String> quality,
       Value<String?> rawResponse,
@@ -3453,6 +3509,11 @@ class $$TelemetrySamplesTableFilterComposer
 
   ColumnFilters<DateTime> get timestamp => $composableBuilder(
     column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get timestampMs => $composableBuilder(
+    column: $table.timestampMs,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3534,6 +3595,11 @@ class $$TelemetrySamplesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get timestampMs => $composableBuilder(
+    column: $table.timestampMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -3601,6 +3667,11 @@ class $$TelemetrySamplesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get timestamp =>
       $composableBuilder(column: $table.timestamp, builder: (column) => column);
+
+  GeneratedColumn<int> get timestampMs => $composableBuilder(
+    column: $table.timestampMs,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
@@ -3676,6 +3747,7 @@ class $$TelemetrySamplesTableTableManager
                 Value<double?> value = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<DateTime> timestamp = const Value.absent(),
+                Value<int?> timestampMs = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> quality = const Value.absent(),
                 Value<String?> rawResponse = const Value.absent(),
@@ -3687,6 +3759,7 @@ class $$TelemetrySamplesTableTableManager
                 value: value,
                 unit: unit,
                 timestamp: timestamp,
+                timestampMs: timestampMs,
                 source: source,
                 quality: quality,
                 rawResponse: rawResponse,
@@ -3700,6 +3773,7 @@ class $$TelemetrySamplesTableTableManager
                 Value<double?> value = const Value.absent(),
                 required String unit,
                 required DateTime timestamp,
+                Value<int?> timestampMs = const Value.absent(),
                 required String source,
                 required String quality,
                 Value<String?> rawResponse = const Value.absent(),
@@ -3711,6 +3785,7 @@ class $$TelemetrySamplesTableTableManager
                 value: value,
                 unit: unit,
                 timestamp: timestamp,
+                timestampMs: timestampMs,
                 source: source,
                 quality: quality,
                 rawResponse: rawResponse,

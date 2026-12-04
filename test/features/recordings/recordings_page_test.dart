@@ -162,6 +162,30 @@ void main() {
     );
   });
 
+  testWidgets(
+    'unredacted save failure never copies raw telemetry onto the clipboard',
+    (tester) async {
+      await _openPage(tester);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final copies = _captureClipboard(tester);
+      messenger.setMockMethodCallHandler(
+        _files,
+        (_) async => throw MissingPluginException(),
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(_files, null));
+
+      await _openExport(tester, 'JSON');
+      await tester.tap(
+        find.text('Redact raw diagnostic data and adapter name'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to file'));
+      await tester.pumpAndSettle();
+      expect(copies, isEmpty);
+      expect(find.text('Could not export the session.'), findsOneWidget);
+    },
+  );
+
   for (final (locale, cleanup, simulator, older) in [
     (
       const Locale('en'),

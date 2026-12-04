@@ -159,4 +159,102 @@ void main() {
     expect(find.byKey(const ValueKey<String>('session-chart-gesture')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'splits mixed units into distinct series, hides stale cursor values in outages, and uses onSurface readout text',
+    (tester) async {
+      final start = DateTime(2026, 1, 1, 9, 0, 0);
+      final session = DriveSession(
+        id: 'sess-chart-outage',
+        startedAt: start,
+        endedAt: start.add(const Duration(seconds: 60)),
+        sourceLabel: 'obd',
+        sampleCount: 5,
+      );
+      final samples = <TelemetrySample>[
+        TelemetrySample(
+          signalId: 'coolant_temperature',
+          value: 80,
+          unit: '°C',
+          timestamp: start,
+          source: SignalSource.obd,
+          quality: SignalQuality.good,
+          sequence: 1,
+        ),
+        TelemetrySample(
+          signalId: 'coolant_temperature',
+          value: null,
+          unit: '°C',
+          timestamp: start.add(const Duration(seconds: 30)),
+          source: SignalSource.obd,
+          quality: SignalQuality.timeout,
+          sequence: 2,
+        ),
+        TelemetrySample(
+          signalId: 'coolant_temperature',
+          value: 176,
+          unit: '°F',
+          timestamp: start.add(const Duration(seconds: 60)),
+          source: SignalSource.obd,
+          quality: SignalQuality.good,
+          sequence: 3,
+        ),
+        TelemetrySample(
+          signalId: 'engine_rpm',
+          value: 1200,
+          unit: 'rpm',
+          timestamp: start,
+          source: SignalSource.obd,
+          quality: SignalQuality.good,
+          sequence: 4,
+        ),
+        TelemetrySample(
+          signalId: 'engine_rpm',
+          value: 1500,
+          unit: 'rpm',
+          timestamp: start.add(const Duration(seconds: 60)),
+          source: SignalSource.obd,
+          quality: SignalQuality.good,
+          sequence: 5,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.light(useMaterial3: true),
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SessionChartPage(
+            session: session,
+            samplesFuture: Future<List<TelemetrySample>>.value(samples),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Unit change creates distinct labeled series chips.
+      expect(
+        find.widgetWithText(FilterChip, 'Coolant temperature (°C)'),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(FilterChip, 'Coolant temperature (°F)'),
+        findsOneWidget,
+      );
+
+      // Tapping midpoint (30s away from endpoints across >15s gap) shows `--`
+      // instead of a stale reading, rendered with onSurface contrast.
+      await tester.tap(find.byKey(const ValueKey<String>('session-chart-gesture')));
+      await tester.pumpAndSettle();
+      final readout = find.text('Coolant temperature (°C): --');
+      expect(readout, findsOneWidget);
+      final theme = Theme.of(tester.element(readout));
+      expect(
+        tester.widget<Text>(readout).style?.color,
+        theme.colorScheme.onSurface,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

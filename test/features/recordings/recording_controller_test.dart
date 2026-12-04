@@ -535,6 +535,80 @@ void main() {
     controller.selectAllSignals();
     expect(controller.recordAllSignals, isTrue);
   });
+
+  test(
+    'active-session listSamples, summary, and export include pending buffered samples without duplicates',
+    () async {
+      final repo = _FakeRecordingRepo();
+      final source = _FakeTelemetrySource();
+      final controller = RecordingController(
+        () => repo,
+        source,
+        flushBatchSize: 10,
+        flushInterval: const Duration(minutes: 5),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(source.dispose);
+
+      expect(await controller.startRecording(), isTrue);
+      source.emit('engine_rpm', 1200.0);
+      source.emit('engine_rpm', 1800.0);
+      await Future<void>.delayed(Duration.zero);
+
+      final active = controller.activeSession!;
+      final samples = await controller.listSamples(active.id);
+      expect(samples.map((s) => s.value), [1200.0, 1800.0]);
+
+      final summary = await controller.summarizeSession(active);
+      expect(summary.totalSamples, 2);
+      expect(summary.signals.single.max, 1800.0);
+
+      final csv = await controller.exportSessionCsv(active);
+      expect(csv, contains('1800.0'));
+      final decoded =
+          jsonDecode(await controller.exportSessionJson(active))
+              as Map<String, dynamic>;
+      expect(decoded['samples'] as List<dynamic>, hasLength(2));
+    },
+  );
+
+  test(
+    'slow or failing stopRecording flush continues capturing live samples without a gap',
+    () async {
+      final gate = Completer<void>();
+      final repo = _FakeRecordingRepo()
+        ..appendGate = gate
+        ..failAppend = true;
+      final source = _FakeTelemetrySource();
+      final controller = RecordingController(
+        () => repo,
+        source,
+        flushBatchSize: 10,
+        flushInterval: const Duration(minutes: 5),
+      );
+      addTearDown(controller.dispose);
+      addTearDown(source.dispose);
+
+      expect(await controller.startRecording(), isTrue);
+      source.emit('engine_rpm', 1400.0);
+      await Future<void>.delayed(Duration.zero);
+
+      final stopping = controller.stopRecording();
+      await Future<void>.delayed(Duration.zero);
+      // Sample emitted while initial stop flush is still in flight.
+      source.emit('engine_rpm', 2100.0);
+      await Future<void>.delayed(Duration.zero);
+
+      gate.complete();
+      expect(await stopping, isFalse);
+
+      // Retry after storage recovers must retain both pre-stop and mid-stop samples.
+      repo.failAppend = false;
+      expect(await controller.stopRecording(), isTrue);
+      final saved = await repo.listSamples(controller.sessions.single.id);
+      expect(saved.map((s) => s.value), [1400.0, 2100.0]);
+    },
+  );
 }
 
 TelemetrySample _sample({double? value = 1500}) => TelemetrySample(

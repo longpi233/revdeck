@@ -32,6 +32,7 @@ class TelemetrySamples extends Table {
   RealColumn get value => real().nullable()();
   TextColumn get unit => text()();
   DateTimeColumn get timestamp => dateTime()();
+  IntColumn get timestampMs => integer().nullable()();
   TextColumn get source => text()();
   TextColumn get quality => text()();
   TextColumn get rawResponse => text().nullable()();
@@ -107,7 +108,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -135,6 +136,22 @@ class AppDatabase extends _$AppDatabase {
           ''');
           await m.createTable(auditEvents);
           await _installAuditGuards();
+        }
+        if (from < 4) {
+          final tableRows = await customSelect(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'telemetry_samples'",
+          ).get();
+          if (tableRows.isNotEmpty) {
+            final columns = await customSelect(
+              "PRAGMA table_info('telemetry_samples')",
+            ).get();
+            final hasTimestampMs = columns.any(
+              (row) => row.read<String>('name') == 'timestamp_ms',
+            );
+            if (!hasTimestampMs) {
+              await m.addColumn(telemetrySamples, telemetrySamples.timestampMs);
+            }
+          }
         }
       });
     },
@@ -217,6 +234,9 @@ class AppDatabase extends _$AppDatabase {
                   value: Value<double?>(sample.value),
                   unit: sample.unit,
                   timestamp: sample.timestamp,
+                  timestampMs: Value<int?>(
+                    sample.timestamp.millisecondsSinceEpoch,
+                  ),
                   source: sample.source.name,
                   quality: sample.quality.name,
                   rawResponse: Value<String?>(sample.rawResponse),
@@ -324,6 +344,7 @@ class AppDatabase extends _$AppDatabase {
           ..where((row) => row.sessionId.equals(sessionId))
           ..orderBy([
             (row) => OrderingTerm.asc(row.timestamp),
+            (row) => OrderingTerm.asc(row.timestampMs),
             (row) => OrderingTerm.asc(row.sequence),
           ]))
         .get();
@@ -494,7 +515,12 @@ class RecordingDatabaseRepository implements recording.RecordingRepository {
             signalId: row.signalId,
             value: row.value,
             unit: row.unit,
-            timestamp: row.timestamp,
+            timestamp: row.timestampMs != null
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    row.timestampMs!,
+                    isUtc: row.timestamp.isUtc,
+                  )
+                : row.timestamp,
             source: domain.SignalSource.values.firstWhere(
               (candidate) => candidate.name == row.source,
               orElse: () => domain.SignalSource.simulator,

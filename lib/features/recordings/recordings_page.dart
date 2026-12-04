@@ -65,8 +65,17 @@ class _RecordingsPageState extends ConsumerState<RecordingsPage> {
           if (saved == true) _showMessage(l10n.sessionExportSaved);
           return;
         } on MissingPluginException {
-          // The clipboard is available when the native file channel is absent.
+          if (!choice.redact) {
+            _showMessage(l10n.sessionExportFailed);
+            return;
+          }
+          // Redacted exports can still fall back to clipboard when the native
+          // file channel is absent.
         } on UnsupportedError {
+          if (!choice.redact) {
+            _showMessage(l10n.sessionExportFailed);
+            return;
+          }
           // The platform may not provide a document picker.
         }
       }

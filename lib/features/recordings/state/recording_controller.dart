@@ -295,18 +295,28 @@ class RecordingController extends ChangeNotifier {
     try {
       _flushTimer?.cancel();
       _flushTimer = null;
-      await _subscription?.cancel();
-      _subscription = null;
       await _activeFlush;
       await flush();
-      final flushFailed = _lastFlushFailed || _buffer.isNotEmpty;
+      var flushFailed = _lastFlushFailed || _buffer.isNotEmpty;
       if (flushFailed && _error == null) {
         _error = StateError('Unpersisted recording samples remain');
       }
       if (flushFailed && !discardOnFailure) {
-        // Retain buffered samples and active session so the caller can retry
-        // flushing once storage recovers instead of silently losing data.
+        // Retain capture subscription, buffered samples, and active session so
+        // no samples are lost during a failed flush and stop can be retried.
         return false;
+      }
+      await _subscription?.cancel();
+      _subscription = null;
+      if (_buffer.isNotEmpty) {
+        await flush();
+        flushFailed = _lastFlushFailed || _buffer.isNotEmpty;
+        if (flushFailed && _error == null) {
+          _error = StateError('Unpersisted recording samples remain');
+        }
+        if (flushFailed && !discardOnFailure) {
+          return false;
+        }
       }
       try {
         await _repository.endSession(session.id);
@@ -331,8 +341,15 @@ class RecordingController extends ChangeNotifier {
       if (!_disposed) _error = error;
       return false;
     } finally {
-      if (!_disposed && isRecording && _subscription == null) {
-        _startCapture();
+      if (!_disposed && isRecording) {
+        if (_subscription == null) {
+          _startCapture();
+        } else {
+          _flushTimer ??= Timer.periodic(
+            flushInterval,
+            (_) => unawaited(flush()),
+          );
+        }
       }
       _isBusy = false;
       _notifySafely();
@@ -390,11 +407,28 @@ class RecordingController extends ChangeNotifier {
     _notifySafely();
   }
 
+  Future<List<TelemetrySample>> _samplesWithPending(String sessionId) async {
+    final persisted = await _repository.listSamples(sessionId);
+    if (_activeSession?.id != sessionId || _buffer.isEmpty) {
+      return persisted;
+    }
+    final seenSequences = <int>{for (final sample in persisted) sample.sequence};
+    final merged = <TelemetrySample>[
+      ...persisted,
+      for (final pending in _buffer)
+        if (seenSequences.add(pending.sequence)) pending,
+    ]..sort((a, b) {
+      final ts = a.timestamp.compareTo(b.timestamp);
+      return ts != 0 ? ts : a.sequence.compareTo(b.sequence);
+    });
+    return List<TelemetrySample>.unmodifiable(merged);
+  }
+
   Future<List<TelemetrySample>> listSamples(String sessionId) =>
-      _repository.listSamples(sessionId);
+      _samplesWithPending(sessionId);
 
   Future<DriveSessionSummary> summarizeSession(DriveSession session) async {
-    final samples = await _repository.listSamples(session.id);
+    final samples = await _samplesWithPending(session.id);
     return DriveSessionSummary.fromSamples(
       session,
       samples,
@@ -406,7 +440,7 @@ class RecordingController extends ChangeNotifier {
     DriveSession session, {
     bool redactSensitive = true,
   }) async {
-    final samples = await _repository.listSamples(session.id);
+    final samples = await _samplesWithPending(session.id);
     return SessionExportFormatter.toCsv(
       session,
       samples,
@@ -418,7 +452,7 @@ class RecordingController extends ChangeNotifier {
     DriveSession session, {
     bool redactSensitive = true,
   }) async {
-    final samples = await _repository.listSamples(session.id);
+    final samples = await _samplesWithPending(session.id);
     return SessionExportFormatter.toJsonString(
       session.copyWith(sampleCount: samples.length),
       samples,

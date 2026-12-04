@@ -109,7 +109,7 @@ void main() {
         expect(
           (await legacy.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          3,
+          4,
         );
         expect(sessions.map((row) => row.id), ['legacy', 'empty']);
         final row = sessions.first;
@@ -331,6 +331,87 @@ void main() {
       expect(
         await database.listTelemetrySamplesForSession(older),
         hasLength(1),
+      );
+    },
+  );
+
+  test(
+    'v4 preserves sub-second sample timestamps across SQLite round-trip',
+    () async {
+      final database = _openDatabase();
+      final repository = RecordingDatabaseRepository(database);
+      final session = await repository.startSession();
+      final t1 = DateTime.utc(2026, 8, 29, 12, 0, 0, 100);
+      final t2 = DateTime.utc(2026, 8, 29, 12, 0, 0, 600);
+
+      await repository.appendSamples(session.id, [
+        TelemetrySample(
+          signalId: 'engine_rpm',
+          value: 1500,
+          unit: 'rpm',
+          timestamp: t2,
+          source: SignalSource.simulator,
+          quality: SignalQuality.good,
+          sequence: 2,
+        ),
+        TelemetrySample(
+          signalId: 'engine_rpm',
+          value: 1200,
+          unit: 'rpm',
+          timestamp: t1,
+          source: SignalSource.simulator,
+          quality: SignalQuality.good,
+          sequence: 1,
+        ),
+      ]);
+
+      final loaded = await repository.listSamples(session.id);
+      expect(loaded.map((s) => s.timestamp.millisecondsSinceEpoch), [
+        t1.millisecondsSinceEpoch,
+        t2.millisecondsSinceEpoch,
+      ]);
+      expect(loaded.map((s) => s.value), [1200, 1500]);
+    },
+  );
+
+  test(
+    'v3 to v4 migration adds timestamp_ms and falls back for legacy rows',
+    () async {
+      final migrated = AppDatabase.forTesting(
+        NativeDatabase.memory(
+          setup: (db) => db.execute("""
+            CREATE TABLE drive_sessions (
+              id TEXT NOT NULL PRIMARY KEY, started_at INTEGER NOT NULL,
+              ended_at INTEGER, sample_count INTEGER NOT NULL DEFAULT 0,
+              metadata_json TEXT, source_label TEXT, adapter_name TEXT
+            );
+            CREATE TABLE telemetry_samples (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+              session_id TEXT NOT NULL REFERENCES drive_sessions (id),
+              signal_id TEXT NOT NULL, value REAL, unit TEXT NOT NULL,
+              timestamp INTEGER NOT NULL, source TEXT NOT NULL, quality TEXT NOT NULL,
+              raw_response TEXT, sequence INTEGER NOT NULL
+            );
+            CREATE TABLE audit_events (
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, event_type TEXT NOT NULL,
+              message TEXT NOT NULL, timestamp INTEGER NOT NULL, metadata_json TEXT
+            );
+            INSERT INTO drive_sessions VALUES ('s1', 100, 110, 1, NULL, 'obd', NULL);
+            INSERT INTO telemetry_samples VALUES
+              (1, 's1', 'engine_rpm', 1800, 'rpm', 105, 'obd', 'good', NULL, 1);
+            PRAGMA user_version = 3;
+          """),
+        ),
+      );
+      addTearDown(migrated.close);
+
+      final repository = RecordingDatabaseRepository(migrated);
+      final legacySample = (await repository.listSamples('s1')).single;
+      expect(legacySample.timestamp.millisecondsSinceEpoch, 105000);
+      expect(
+        (await migrated.customSelect('PRAGMA user_version').getSingle())
+            .read<int>('user_version'),
+        4,
       );
     },
   );
