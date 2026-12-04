@@ -120,5 +120,7 @@ class BarPainter extends CustomPainter {
       oldDelegate.tickColor != tickColor ||
       oldDelegate.majorTickDivisions != majorTickDivisions ||
       oldDelegate.warningProgress != warningProgress ||
-      oldDelegate.criticalProgress != criticalProgress;
+      oldDelegate.criticalProgress != criticalProgress ||
+      oldDelegate.warningColor != warningColor ||
+      oldDelegate.criticalColor != criticalColor;
 }

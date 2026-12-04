@@ -276,7 +276,17 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
   Widget build(BuildContext context) {
     final preferences = ref.watch(appPreferencesControllerProvider);
     final library = ref.watch(dashboardLibraryControllerProvider);
-    final recording = ref.watch(recordingControllerProvider);
+    final activePage =
+        _editor?.activePage ??
+        (library.isLoaded ? library.activePreset.activePage : null);
+    final hasTripSummary =
+        activePage?.items.any((item) => item.type == 'trip_summary') ?? false;
+    ref.watch(
+      recordingControllerProvider.select(
+        (r) => (r.isRecording, hasTripSummary ? r.liveSampleCount : 0),
+      ),
+    );
+    final recording = ref.read(recordingControllerProvider);
     // Read (do not watch) telemetry so the editor canvas/toolbars do not
     // rebuild on every telemetry tick.
     final telemetry = ref.read(telemetryControllerProvider);

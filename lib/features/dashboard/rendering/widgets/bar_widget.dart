@@ -84,9 +84,13 @@ class BarWidget extends StatelessWidget {
     );
   }
 
-  String _formatScaleLabel(double value, double min, double max) {
-    final span = (max - min).abs();
-    final digits = span < 20 ? 1 : 0;
+  String _formatScaleLabel(double value, double min, double max, int divisions) {
+    final digits = scaleTickDecimals(
+      min,
+      max,
+      divisions,
+      contextData.resolvedPrecision(),
+    );
     return value.toStringAsFixed(digits);
   }
 
@@ -275,7 +279,7 @@ class BarWidget extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        _formatScaleLabel(v, min, max),
+                        _formatScaleLabel(v, min, max, scaleDivisions),
                         maxLines: 1,
                         style: theme.textTheme.labelSmall?.copyWith(
                           fontSize: 9,
@@ -496,7 +500,7 @@ class BarWidget extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          _formatScaleLabel(v, min, max),
+                          _formatScaleLabel(v, min, max, scaleDivisions),
                           maxLines: 1,
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontSize: 9,

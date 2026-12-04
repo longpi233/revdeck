@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_models.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_registry.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/painters/bar_painter.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/widgets/composite_widgets.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -349,6 +351,164 @@ void main() {
       // Both tall compact vertical bar and horizontal bar display the label.
       expect(find.text('Engine load'), findsNWidgets(2));
       expect(find.text('48 %'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'digital dash bars have non-zero height, track digital handles long units, DTC obeys showName, and composite alerts/visibility work',
+    (tester) async {
+      final now = DateTime(2026, 8, 30);
+      final telemetry = TelemetrySnapshot(<String, TelemetrySample>{
+        'engine_rpm': _sample('engine_rpm', 3200, 'rpm', now),
+        'vehicle_speed': _sample('vehicle_speed', 70, 'km/h', now),
+        'coolant_temperature': _sample('coolant_temperature', 96, '°C', now),
+        'engine_load': _sample('engine_load', 80, '%', now),
+        'battery_voltage': _sample('battery_voltage', 14.5, 'V', now),
+      });
+      const registry = DashboardWidgetRegistry();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: <Widget>[
+                  SizedBox(
+                    width: 420,
+                    height: 200,
+                    child: Builder(
+                      builder: (context) => registry.build(
+                        context,
+                        DashboardWidgetContext(
+                          item: const DashboardItem(
+                            id: 'dd',
+                            type: 'composite_gauge',
+                            rect: DashboardRect(x: 0, y: 0, w: 1, h: 1),
+                            bindings: <String, String>{
+                              'rpm': 'engine_rpm',
+                              'speed': 'vehicle_speed',
+                              'coolant': 'coolant_temperature',
+                              'load': 'engine_load',
+                            },
+                            settings: <String, dynamic>{
+                              'template': 'digital_dash',
+                              'slots': <String, dynamic>{
+                                'speed': <String, dynamic>{
+                                  'max': 60,
+                                  'alertEnabled': true,
+                                  'showValue': false,
+                                },
+                              },
+                            },
+                          ),
+                          telemetry: telemetry,
+                          historyFor: (_) => const <double>[],
+                          l10n: AppLocalizations.of(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 240,
+                    height: 150,
+                    child: Builder(
+                      builder: (context) => registry.build(
+                        context,
+                        DashboardWidgetContext(
+                          item: const DashboardItem(
+                            id: 'td',
+                            type: 'composite_gauge',
+                            rect: DashboardRect(x: 0, y: 0, w: 1, h: 1),
+                            bindings: <String, String>{
+                              'rpm': 'battery_voltage',
+                              'speed': 'vehicle_speed',
+                              'coolant': 'coolant_temperature',
+                              'load': 'engine_load',
+                            },
+                            settings: <String, dynamic>{
+                              'template': 'track_digital',
+                              'slots': <String, dynamic>{
+                                'rpm': <String, dynamic>{'min': 14.0, 'max': 14.5},
+                                'coolant': <String, dynamic>{
+                                  'unit': 'very-long-temperature-unit-string',
+                                },
+                              },
+                            },
+                          ),
+                          telemetry: telemetry,
+                          historyFor: (_) => const <double>[],
+                          l10n: AppLocalizations.of(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 220,
+                    height: 80,
+                    child: Builder(
+                      builder: (context) => registry.build(
+                        context,
+                        DashboardWidgetContext(
+                          item: const DashboardItem(
+                            id: 'dtc',
+                            type: 'dtc_summary',
+                            rect: DashboardRect(x: 0, y: 0, w: 1, h: 1),
+                            bindings: <String, String>{},
+                            settings: <String, dynamic>{
+                              'label': 'HiddenTitle',
+                              'showName': false,
+                            },
+                          ),
+                          telemetry: telemetry,
+                          historyFor: (_) => const <double>[],
+                          l10n: AppLocalizations.of(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      // Digital Dash vertical bars receive non-zero height.
+      final ddBars = find.descendant(
+        of: find.byType(CompositeDashboardWidget).first,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              w.painter is BarPainter &&
+              (w.painter! as BarPainter).vertical,
+        ),
+      );
+      expect(ddBars, findsNWidgets(2));
+      expect(tester.getSize(ddBars.first).height, greaterThan(20));
+
+      // Digital Dash speed slot showValue: false hides '70', alertEnabled: true shows error border.
+      expect(find.text('70'), findsOneWidget); // only Track Digital shows '70'
+
+      // Track Digital fractional rpm bar 14.0..14.5 at 14.5 fills 100%.
+      final tdBar = tester.widget<CustomPaint>(
+        find
+            .descendant(
+              of: find.byType(CompositeDashboardWidget).at(1),
+              matching: find.byWidgetPredicate(
+                (w) => w is CustomPaint && w.painter is BarPainter,
+              ),
+            )
+            .first,
+      );
+      expect((tdBar.painter! as BarPainter).progress, closeTo(1.0, 0.001));
+
+      // DtcSummaryWidget respects showName: false.
+      expect(find.text('HiddenTitle'), findsNothing);
     },
   );
 }

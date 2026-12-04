@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:obd_dashboard/features/dashboard/dashboard_widget_catalog.dart';
 import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_registry.dart';
@@ -86,9 +84,41 @@ class _CompositeTemplateWidget extends StatelessWidget {
         '${contextData.l10n.engineRpm} ${rpm!.value!.toStringAsFixed(0)} ${rpm.unit}',
     ].join(', ');
 
+    bool slotAlerting(String slot, double defaultMin, double defaultMax) {
+      final def = contextData.signalDefinitionFor(slot);
+      final minVal = contextData.slotDouble(
+        slot,
+        'min',
+        def?.defaultMin ?? defaultMin,
+      );
+      final candidateMax = contextData.slotDouble(
+        slot,
+        'max',
+        def?.defaultMax ?? defaultMax,
+      );
+      final maxVal = candidateMax > minVal ? candidateMax : minVal + 1;
+      return contextData.isSlotAlerting(
+        slot,
+        contextData.sampleFor(slot)?.value,
+        minVal,
+        maxVal,
+      );
+    }
+
+    final hasCenterConfig =
+        contextData.item.bindings.containsKey('center') ||
+        contextData.slotSettings('center').isNotEmpty;
+    final hasCoolantAndLoad = templateId != 'audi_sport';
+    final hasCenterSlot =
+        (templateId == 'classic_quad' && hasCenterConfig) ||
+        ((templateId == 'twin_dial' || templateId == 'digital_dash') &&
+            contextData.sampleFor('center') != null);
     final alerting =
-        contextData.isSlotAlerting('rpm', rpm?.value, 0, 8000) ||
-        contextData.isSlotAlerting('speed', speed?.value, 0, 240);
+        slotAlerting('rpm', 0, 8000) ||
+        slotAlerting('speed', 0, 240) ||
+        (hasCoolantAndLoad &&
+            (slotAlerting('coolant', 40, 130) || slotAlerting('load', 0, 100))) ||
+        (hasCenterSlot && slotAlerting('center', 0, 100));
 
     return DashboardWidgetSurface(
       alerting: alerting,
@@ -373,12 +403,12 @@ class _AudiSportCluster extends StatelessWidget {
       'max',
       speedDef?.defaultMax ?? 240,
     );
-    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) /
-            math.max(1.0, rpmMax - rpmMin))
-        .clamp(0.0, 1.0);
-    final speedProgress = (((speed?.value ?? speedMin) - speedMin) /
-            math.max(1.0, speedMax - speedMin))
-        .clamp(0.0, 1.0);
+    final rpmProgress = normalizedRangeProgress(rpm?.value, rpmMin, rpmMax);
+    final speedProgress = normalizedRangeProgress(
+      speed?.value,
+      speedMin,
+      speedMax,
+    );
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
@@ -441,22 +471,32 @@ class _AudiSportCluster extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
-                  speed?.value?.toStringAsFixed(0) ?? '--',
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
+                if (contextData.slotBool('speed', 'showValue'))
+                  Text(
+                    speed?.value?.toStringAsFixed(0) ?? '--',
+                    style: theme.textTheme.displayLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
                   ),
-                ),
-                Text(contextData.slotUnitFor('speed', fallback: 'km/h')),
-                const SizedBox(height: 8),
-                Text(
-                  '${rpm?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('rpm', fallback: 'rpm')}',
-                  style: theme.textTheme.titleMedium?.copyWith(color: rpmColor),
-                ),
+                if (contextData.slotBool('speed', 'showUnit'))
+                  Text(contextData.slotUnitFor('speed', fallback: 'km/h')),
+                if (contextData.slotBool('rpm', 'showValue') ||
+                    contextData.slotBool('rpm', 'showUnit')) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    [
+                      if (contextData.slotBool('rpm', 'showValue'))
+                        rpm?.value?.toStringAsFixed(0) ?? '--',
+                      if (contextData.slotBool('rpm', 'showUnit'))
+                        contextData.slotUnitFor('rpm', fallback: 'rpm'),
+                    ].join(' '),
+                    style: theme.textTheme.titleMedium?.copyWith(color: rpmColor),
+                  ),
+                ],
               ],
             ),
           ),
@@ -488,11 +528,8 @@ class _TrackDigitalCluster extends StatelessWidget {
       'max',
       rpmDef?.defaultMax ?? 8000,
     );
-    final rpmSpan = math.max(1.0, rpmMax - rpmMin);
-    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) / rpmSpan).clamp(
-      0.0,
-      1.0,
-    );
+    final rpmSpan = rpmMax > rpmMin ? (rpmMax - rpmMin) : 1.0;
+    final rpmProgress = normalizedRangeProgress(rpm?.value, rpmMin, rpmMax);
     final coolantMin = contextData.slotDouble(
       'coolant',
       'min',
@@ -503,9 +540,11 @@ class _TrackDigitalCluster extends StatelessWidget {
       'max',
       coolantDef?.defaultMax ?? 130,
     );
-    final coolantProgress = (((coolant?.value ?? coolantMin) - coolantMin) /
-            math.max(1.0, coolantMax - coolantMin))
-        .clamp(0.0, 1.0);
+    final coolantProgress = normalizedRangeProgress(
+      coolant?.value,
+      coolantMin,
+      coolantMax,
+    );
     final loadMin = contextData.slotDouble(
       'load',
       'min',
@@ -516,9 +555,11 @@ class _TrackDigitalCluster extends StatelessWidget {
       'max',
       loadDef?.defaultMax ?? 100,
     );
-    final loadProgress = (((load?.value ?? loadMin) - loadMin) /
-            math.max(1.0, loadMax - loadMin))
-        .clamp(0.0, 1.0);
+    final loadProgress = normalizedRangeProgress(
+      load?.value,
+      loadMin,
+      loadMax,
+    );
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
@@ -601,23 +642,38 @@ class _TrackDigitalCluster extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    speed?.value?.toStringAsFixed(0) ?? '--',
-                    style: theme.textTheme.displayLarge?.copyWith(
-                      color: speedColor,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -2,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
+                  if (contextData.slotBool('speed', 'showValue'))
+                    Text(
+                      speed?.value?.toStringAsFixed(0) ?? '--',
+                      style: theme.textTheme.displayLarge?.copyWith(
+                        color: speedColor,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -2,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${contextData.slotUnitFor('speed', fallback: 'km/h')} · ${rpm?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('rpm', fallback: 'rpm')}',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: rpmBarColor,
+                  if (contextData.slotBool('speed', 'showUnit') ||
+                      contextData.slotBool('rpm', 'showValue') ||
+                      contextData.slotBool('rpm', 'showUnit'))
+                    Text(
+                      [
+                        if (contextData.slotBool('speed', 'showUnit'))
+                          contextData.slotUnitFor('speed', fallback: 'km/h'),
+                        if (contextData.slotBool('rpm', 'showValue') ||
+                            contextData.slotBool('rpm', 'showUnit'))
+                          [
+                            if (contextData.slotBool('rpm', 'showValue'))
+                              rpm?.value?.toStringAsFixed(0) ?? '--',
+                            if (contextData.slotBool('rpm', 'showUnit'))
+                              contextData.slotUnitFor('rpm', fallback: 'rpm'),
+                          ].join(' '),
+                      ].join(' · '),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: rpmBarColor,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -628,22 +684,37 @@ class _TrackDigitalCluster extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: _MiniVitalBar(
-                label: contextData.slotLabelFor('coolant'),
-                reading: coolant?.value == null
-                    ? '--'
-                    : '${coolant!.value!.toStringAsFixed(0)} ${contextData.slotUnitFor('coolant', fallback: '°C')}',
-                progress: coolantProgress.toDouble(),
+                label: contextData.slotBool('coolant', 'showName')
+                    ? contextData.slotLabelFor('coolant')
+                    : '',
+                reading: !contextData.slotBool('coolant', 'showValue')
+                    ? ''
+                    : (coolant?.value == null
+                          ? '--'
+                          : [
+                              coolant!.value!.toStringAsFixed(0),
+                              if (contextData.slotBool('coolant', 'showUnit'))
+                                contextData.slotUnitFor(
+                                  'coolant',
+                                  fallback: '°C',
+                                ),
+                            ].join(' ')),
+                progress: coolantProgress,
                 color: coolantColor,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _MiniVitalBar(
-                label: contextData.slotLabelFor('load'),
-                reading: load?.value == null
-                    ? '--'
-                    : '${load!.value!.toStringAsFixed(0)}${contextData.slotUnitFor('load', fallback: '%')}',
-                progress: loadProgress.toDouble(),
+                label: contextData.slotBool('load', 'showName')
+                    ? contextData.slotLabelFor('load')
+                    : '',
+                reading: !contextData.slotBool('load', 'showValue')
+                    ? ''
+                    : (load?.value == null
+                          ? '--'
+                          : '${load!.value!.toStringAsFixed(0)}${contextData.slotBool('load', 'showUnit') ? contextData.slotUnitFor('load', fallback: '%') : ''}'),
+                progress: loadProgress,
                 color: loadColor,
               ),
             ),
@@ -676,21 +747,32 @@ class _MiniVitalBar extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall,
+            if (label.isNotEmpty)
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+              )
+            else
+              const Spacer(),
+            if (reading.isNotEmpty) ...<Widget>[
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  reading,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-            Text(
-              reading,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 3),
@@ -806,6 +888,9 @@ class _TwinDialCluster extends StatelessWidget {
             max: rpmMax,
             redline: rpmCritical,
             color: rpmColor,
+            showName: contextData.slotBool('rpm', 'showName'),
+            showValue: contextData.slotBool('rpm', 'showValue'),
+            showUnit: contextData.slotBool('rpm', 'showUnit'),
           ),
         ),
         Expanded(
@@ -817,39 +902,55 @@ class _TwinDialCluster extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    contextData.slotLabelFor('coolant'),
-                    style: theme.textTheme.labelSmall,
-                  ),
-                  Text(
-                    coolant?.value == null
-                        ? '--'
-                        : '${coolant!.value!.toStringAsFixed(0)} ${contextData.slotUnitFor('coolant', fallback: '°C')}',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: coolantColor,
-                      fontWeight: FontWeight.w700,
+                  if (contextData.slotBool('coolant', 'showName'))
+                    Text(
+                      contextData.slotLabelFor('coolant'),
+                      style: theme.textTheme.labelSmall,
                     ),
-                  ),
+                  if (contextData.slotBool('coolant', 'showValue'))
+                    Text(
+                      coolant?.value == null
+                          ? '--'
+                          : [
+                              coolant!.value!.toStringAsFixed(0),
+                              if (contextData.slotBool('coolant', 'showUnit'))
+                                contextData.slotUnitFor(
+                                  'coolant',
+                                  fallback: '°C',
+                                ),
+                            ].join(' '),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: coolantColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   const SizedBox(height: 6),
-                  Text(
-                    contextData.slotLabelFor('load'),
-                    style: theme.textTheme.labelSmall,
-                  ),
-                  Text(
-                    load?.value == null
-                        ? '--'
-                        : '${load!.value!.toStringAsFixed(0)}${contextData.slotUnitFor('load', fallback: '%')}',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: loadColor,
-                      fontWeight: FontWeight.w700,
+                  if (contextData.slotBool('load', 'showName'))
+                    Text(
+                      contextData.slotLabelFor('load'),
+                      style: theme.textTheme.labelSmall,
                     ),
-                  ),
-                  if (center != null) ...<Widget>[
+                  if (contextData.slotBool('load', 'showValue'))
+                    Text(
+                      load?.value == null
+                          ? '--'
+                          : '${load!.value!.toStringAsFixed(0)}${contextData.slotBool('load', 'showUnit') ? contextData.slotUnitFor('load', fallback: '%') : ''}',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: loadColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  if (center != null &&
+                      contextData.slotBool('center', 'showValue')) ...<Widget>[
                     const SizedBox(height: 6),
                     Text(
                       center.value == null
                           ? '--'
-                          : '${center.value!.toStringAsFixed(1)} ${contextData.slotUnitFor('center', fallback: 'V')}',
+                          : [
+                              center.value!.toStringAsFixed(1),
+                              if (contextData.slotBool('center', 'showUnit'))
+                                contextData.slotUnitFor('center', fallback: 'V'),
+                            ].join(' '),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: accent,
                       ),
@@ -870,6 +971,9 @@ class _TwinDialCluster extends StatelessWidget {
             max: speedMax,
             redline: contextData.slotDoubleOrNull('speed', 'criticalAt'),
             color: speedColor,
+            showName: contextData.slotBool('speed', 'showName'),
+            showValue: contextData.slotBool('speed', 'showValue'),
+            showUnit: contextData.slotBool('speed', 'showUnit'),
           ),
         ),
       ],
@@ -908,12 +1012,12 @@ class _DigitalDashCluster extends StatelessWidget {
       'max',
       loadDef?.defaultMax ?? 100,
     );
-    final rpmProgress = (((rpm?.value ?? rpmMin) - rpmMin) /
-            math.max(1.0, rpmMax - rpmMin))
-        .clamp(0.0, 1.0);
-    final loadProgress = (((load?.value ?? loadMin) - loadMin) /
-            math.max(1.0, loadMax - loadMin))
-        .clamp(0.0, 1.0);
+    final rpmProgress = normalizedRangeProgress(rpm?.value, rpmMin, rpmMax);
+    final loadProgress = normalizedRangeProgress(
+      load?.value,
+      loadMin,
+      loadMax,
+    );
     final accent = DashboardWidgetCatalog.parseHexColor(
       contextData.item.style['accent'],
       theme.colorScheme.primary,
@@ -946,12 +1050,13 @@ class _DigitalDashCluster extends StatelessWidget {
       children: <Widget>[
         Expanded(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               SizedBox(
                 width: 14,
                 child: CustomPaint(
                   painter: BarPainter(
-                    progress: rpmProgress.toDouble(),
+                    progress: rpmProgress,
                     color: rpmColor,
                     trackColor: theme.colorScheme.surfaceContainerLow,
                     vertical: true,
@@ -965,21 +1070,23 @@ class _DigitalDashCluster extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Text(
-                          speed?.value?.toStringAsFixed(0) ?? '--',
-                          style: theme.textTheme.displayLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
+                        if (contextData.slotBool('speed', 'showValue'))
+                          Text(
+                            speed?.value?.toStringAsFixed(0) ?? '--',
+                            style: theme.textTheme.displayLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
-                        ),
-                        Text(
-                          contextData.slotUnitFor('speed', fallback: 'km/h'),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: accent,
+                        if (contextData.slotBool('speed', 'showUnit'))
+                          Text(
+                            contextData.slotUnitFor('speed', fallback: 'km/h'),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: accent,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -989,7 +1096,7 @@ class _DigitalDashCluster extends StatelessWidget {
                 width: 14,
                 child: CustomPaint(
                   painter: BarPainter(
-                    progress: loadProgress.toDouble(),
+                    progress: loadProgress,
                     color: loadColor,
                     trackColor: theme.colorScheme.surfaceContainerLow,
                     vertical: true,
@@ -1003,26 +1110,40 @@ class _DigitalDashCluster extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Flexible(
-              child: Text(
-                '${rpm?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('rpm', fallback: 'rpm')}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall,
-              ),
-            ),
-            Flexible(
-              child: Text(
-                '${coolant?.value?.toStringAsFixed(0) ?? '--'} ${contextData.slotUnitFor('coolant', fallback: '°C')}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall,
-              ),
-            ),
-            if (center != null)
+            if (contextData.slotBool('rpm', 'showValue'))
               Flexible(
                 child: Text(
-                  '${center.value?.toStringAsFixed(1) ?? '--'} ${contextData.slotUnitFor('center', fallback: 'V')}',
+                  [
+                    rpm?.value?.toStringAsFixed(0) ?? '--',
+                    if (contextData.slotBool('rpm', 'showUnit'))
+                      contextData.slotUnitFor('rpm', fallback: 'rpm'),
+                  ].join(' '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+            if (contextData.slotBool('coolant', 'showValue'))
+              Flexible(
+                child: Text(
+                  [
+                    coolant?.value?.toStringAsFixed(0) ?? '--',
+                    if (contextData.slotBool('coolant', 'showUnit'))
+                      contextData.slotUnitFor('coolant', fallback: '°C'),
+                  ].join(' '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+            if (center != null && contextData.slotBool('center', 'showValue'))
+              Flexible(
+                child: Text(
+                  [
+                    center.value?.toStringAsFixed(1) ?? '--',
+                    if (contextData.slotBool('center', 'showUnit'))
+                      contextData.slotUnitFor('center', fallback: 'V'),
+                  ].join(' '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(color: accent),

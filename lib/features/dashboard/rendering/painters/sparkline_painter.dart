@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_context.dart';
 
 /// Renders a lightweight rolling trend sparkline with Y/X axes, tick labels,
 /// horizontal grid guides, gradient area fill, crisp stroke, and active dot.
@@ -53,17 +54,15 @@ class SparklinePainter extends CustomPainter {
       canvas.drawLine(plotRect.topLeft, plotRect.bottomLeft, axisPaint);
       canvas.drawLine(plotRect.bottomLeft, plotRect.bottomRight, axisPaint);
 
-      final labelDigits = (max - min).abs() < 20
-          ? math.max(1, precision.clamp(0, 1))
-          : 0;
+      final divisions = showLabels
+          ? (size.height >= 96 ? 4 : (size.height >= 48 ? 2 : 1))
+          : 2;
+      final labelDigits = scaleTickDecimals(min, max, divisions, precision);
       final labelStyle = TextStyle(
         color: trackColor.withAlpha(215),
         fontSize: 9,
         fontWeight: FontWeight.w600,
       );
-      final divisions = showLabels
-          ? (size.height >= 96 ? 4 : (size.height >= 48 ? 2 : 1))
-          : 2;
 
       for (var index = 0; index <= divisions; index++) {
         final fraction = index / divisions;

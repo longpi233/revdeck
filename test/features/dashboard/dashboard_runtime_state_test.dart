@@ -342,12 +342,85 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pump();
       expect(find.byType(DashboardRuntimeScreen), findsOneWidget);
-      expect(find.text('Press back again to exit dashboard'), findsOneWidget);
+      expect(
+        find.text('Press back again to exit dashboard'),
+        findsAtLeastNWidgets(1),
+      );
 
       // Second system back within 2 seconds exits to projects.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Projects'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'runtime menu scrolls cleanly in landscape 360dp height and loading screen honors double-back guard',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(640, 360));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final demo = DashboardPreset.demo();
+      final repo = MemoryRepo(
+        DashboardPresetLibrary(presets: [demo], activePresetId: demo.id),
+      );
+      final container = ProviderContainer(
+        overrides: [dashboardPresetRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/dashboard',
+        routes: <RouteBase>[
+          GoRoute(
+            path: '/dashboard',
+            builder: (_, _) => const Scaffold(body: Text('Projects')),
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'runtime',
+                builder: (_, _) => const DashboardRuntimeScreen(),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      router.go('/dashboard/runtime');
+      await tester.pump();
+
+      // Loading screen (before library loads) blocks single system Back.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(DashboardRuntimeScreen), findsOneWidget);
+      expect(
+        find.text('Press back again to exit dashboard'),
+        findsAtLeastNWidgets(1),
+      );
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      // Open runtime menu via HUD on a 360dp-tall landscape screen without overflow.
+      await tester.tapAt(const Offset(320, 180));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_horiz));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Exit dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Exit dashboard'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

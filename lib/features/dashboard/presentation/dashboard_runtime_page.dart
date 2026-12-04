@@ -58,7 +58,7 @@ class _DashboardRuntimeScreenState
     });
   }
 
-  void _openEditor() {
+  Future<void> _openEditor() async {
     final prefs = ref.read(appPreferencesControllerProvider);
     final l10n = AppLocalizations.of(context);
     if (prefs.drivingModeLocked) {
@@ -67,7 +67,12 @@ class _DashboardRuntimeScreenState
       ).showSnackBar(SnackBar(content: Text(l10n.drivingModeBlockedEdit)));
       return;
     }
-    context.push('/dashboard/editor');
+    await context.push('/dashboard/editor');
+    if (mounted) {
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+      );
+    }
   }
 
   Future<void> _openRuntimeMenu() async {
@@ -78,77 +83,81 @@ class _DashboardRuntimeScreenState
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Wrap(
-          children: <Widget>[
-            ListTile(
-              leading: Icon(
-                prefs.drivingModeLocked
-                    ? Icons.lock_outline
-                    : Icons.edit_outlined,
-              ),
-              title: Text(l10n.editDashboard),
-              subtitle: prefs.drivingModeLocked
-                  ? Text(l10n.drivingModeBlockedEdit)
-                  : null,
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _openEditor();
-              },
-            ),
-            SwitchListTile(
-              secondary: const Icon(Icons.directions_car_outlined),
-              title: Text(l10n.drivingMode),
-              subtitle: Text(l10n.drivingModeDescription),
-              value: prefs.drivingModeLocked,
-              onChanged: (value) {
-                prefs.setDrivingModeLocked(value);
-                Navigator.of(sheetContext).pop();
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                recording.isRecording
-                    ? Icons.stop_circle_outlined
-                    : Icons.fiber_manual_record_outlined,
-                color: recording.isRecording
-                    ? Theme.of(sheetContext).colorScheme.error
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                leading: Icon(
+                  prefs.drivingModeLocked
+                      ? Icons.lock_outline
+                      : Icons.edit_outlined,
+                ),
+                title: Text(l10n.editDashboard),
+                subtitle: prefs.drivingModeLocked
+                    ? Text(l10n.drivingModeBlockedEdit)
                     : null,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_openEditor());
+                },
               ),
-              title: Text(
-                recording.isRecording
-                    ? l10n.stopRecording
-                    : l10n.startRecording,
+              SwitchListTile(
+                secondary: const Icon(Icons.directions_car_outlined),
+                title: Text(l10n.drivingMode),
+                subtitle: Text(l10n.drivingModeDescription),
+                value: prefs.drivingModeLocked,
+                onChanged: (value) {
+                  prefs.setDrivingModeLocked(value);
+                  Navigator.of(sheetContext).pop();
+                },
               ),
-              onTap: recording.isBusy
-                  ? null
-                  : () async {
-                      Navigator.of(sheetContext).pop();
-                      final saved = await (recording.isRecording
-                          ? recording.stopRecording()
-                          : recording.startRecording());
-                      if (!saved && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              AppLocalizations.of(
-                                context,
-                              ).recordingOperationFailed,
+              ListTile(
+                leading: Icon(
+                  recording.isRecording
+                      ? Icons.stop_circle_outlined
+                      : Icons.fiber_manual_record_outlined,
+                  color: recording.isRecording
+                      ? Theme.of(sheetContext).colorScheme.error
+                      : null,
+                ),
+                title: Text(
+                  recording.isRecording
+                      ? l10n.stopRecording
+                      : l10n.startRecording,
+                ),
+                onTap: recording.isBusy
+                    ? null
+                    : () async {
+                        Navigator.of(sheetContext).pop();
+                        final saved = await (recording.isRecording
+                            ? recording.stopRecording()
+                            : recording.startRecording());
+                        if (!saved && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                AppLocalizations.of(
+                                  context,
+                                ).recordingOperationFailed,
+                              ),
                             ),
-                          ),
-                        );
-                      }
-                    },
-            ),
-            ListTile(
-              leading: const Icon(Icons.close_fullscreen),
-              title: Text(l10n.exitDashboard),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _exitRuntime();
-              },
-            ),
-          ],
+                          );
+                        }
+                      },
+              ),
+              ListTile(
+                leading: const Icon(Icons.close_fullscreen),
+                title: Text(l10n.exitDashboard),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _exitRuntime();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -214,38 +223,58 @@ class _DashboardRuntimeScreenState
     });
   }
 
+  Widget _wrapBackGuard(Widget child) => PopScope<Object?>(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _handleSystemBack();
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(dashboardLibraryControllerProvider);
     final connection = ref.watch(connectionControllerProvider);
-    final recording = ref.watch(recordingControllerProvider);
+    final hasTripSummary =
+        library.isLoaded &&
+        library.activePreset.activePage.items.any(
+          (item) => item.type == 'trip_summary',
+        );
+    ref.watch(
+      recordingControllerProvider.select(
+        (r) => (r.isRecording, hasTripSummary ? r.liveSampleCount : 0, r.isBusy),
+      ),
+    );
+    final recording = ref.read(recordingControllerProvider);
     final prefs = ref.watch(appPreferencesControllerProvider);
     // Read (do not watch) telemetry so the screen never rebuilds on every tick.
     final telemetry = ref.read(telemetryControllerProvider);
     final l10n = AppLocalizations.of(context);
 
     if (!library.isLoaded) {
-      return Scaffold(
-        body: Center(
-          child: library.isLoading
-              ? const CircularProgressIndicator()
-              : Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        l10n.dashboardLoadFailed,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: library.load,
-                        child: Text(l10n.retryDashboardStorage),
-                      ),
-                    ],
+      return _wrapBackGuard(
+        Scaffold(
+          body: Center(
+            child: library.isLoading
+                ? const CircularProgressIndicator()
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          l10n.dashboardLoadFailed,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: library.load,
+                          child: Text(l10n.retryDashboardStorage),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       );
     }
@@ -256,12 +285,8 @@ class _DashboardRuntimeScreenState
     final pageIndex =
         pages.indexWhere((page) => page.id == preset.activePageId) + 1;
 
-    return PopScope<Object?>(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _handleSystemBack();
-      },
-      child: Scaffold(
+    return _wrapBackGuard(
+      Scaffold(
         backgroundColor: DashboardWidgetCatalog.parseHexColor(
           preset.theme.background,
           Theme.of(context).colorScheme.surface,
@@ -298,7 +323,7 @@ class _DashboardRuntimeScreenState
                 connectionReady: connection.isReady,
                 isRecording: recording.isRecording,
                 drivingModeLocked: prefs.drivingModeLocked,
-                onEdit: _openEditor,
+                onEdit: () => unawaited(_openEditor()),
                 onMenu: _openRuntimeMenu,
               ),
           ],

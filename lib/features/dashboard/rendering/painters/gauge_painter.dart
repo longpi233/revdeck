@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:obd_dashboard/features/dashboard/rendering/dashboard_widget_context.dart';
 
 /// Renders circular (`arc_gauge`) and semicircular (`semi_gauge`) dial tracks,
 /// tick marks, redline zone, active progress arc, and indicator needle.
@@ -137,7 +138,7 @@ class GaugePainter extends CustomPainter {
           fontWeight: FontWeight.w600,
         );
         final labelSteps = radius >= 64 ? 4 : 2;
-        final digits = span < 20 ? math.max(1, precision.clamp(0, 1)) : 0;
+        final digits = scaleTickDecimals(min, max, labelSteps, precision);
         for (var i = 0; i <= labelSteps; i++) {
           final frac = i / labelSteps;
           final angle = start + sweep * frac;

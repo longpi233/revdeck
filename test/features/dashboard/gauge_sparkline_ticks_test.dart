@@ -133,4 +133,82 @@ void main() {
       expect(painter.showAxis, isTrue);
     },
   );
+
+  testWidgets(
+    'gauge and sparkline format small fractional ranges distinctly without throwing',
+    (tester) async {
+      final now = DateTime(2026, 8, 30);
+      final telemetry = TelemetrySnapshot(<String, TelemetrySample>{
+        'battery_voltage': TelemetrySample(
+          signalId: 'battery_voltage',
+          value: 0.02,
+          unit: 'V',
+          timestamp: now,
+          source: SignalSource.simulator,
+          quality: SignalQuality.good,
+          sequence: 1,
+        ),
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                SizedBox(
+                  width: 180,
+                  height: 180,
+                  child: GaugeWidget(
+                    semi: false,
+                    contextData: DashboardWidgetContext(
+                      item: const DashboardItem(
+                        id: 'g-frac',
+                        type: 'arc_gauge',
+                        rect: DashboardRect(x: 0, y: 0, w: 10, h: 10),
+                        bindings: <String, String>{'value': 'battery_voltage'},
+                        settings: <String, dynamic>{
+                          'min': 0.0,
+                          'max': 0.04,
+                          'precision': 2,
+                          'showTicks': true,
+                        },
+                      ),
+                      telemetry: telemetry,
+                      historyFor: (_) => const <double>[],
+                      l10n: lookupAppLocalizations(const Locale('en')),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 220,
+                  height: 120,
+                  child: SparklineWidget(
+                    contextData: DashboardWidgetContext(
+                      item: const DashboardItem(
+                        id: 's-frac',
+                        type: 'sparkline',
+                        rect: DashboardRect(x: 0, y: 0, w: 12, h: 8),
+                        bindings: <String, String>{'value': 'battery_voltage'},
+                        settings: <String, dynamic>{
+                          'min': 0.0,
+                          'max': 0.04,
+                          'precision': 2,
+                          'autoScale': false,
+                          'showChartAxis': true,
+                        },
+                      ),
+                      telemetry: telemetry,
+                      historyFor: (_) => const <double>[0.0, 0.02, 0.04],
+                      l10n: lookupAppLocalizations(const Locale('en')),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

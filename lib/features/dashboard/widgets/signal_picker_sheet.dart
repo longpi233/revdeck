@@ -112,9 +112,11 @@ class _SignalPickerSheetState extends State<_SignalPickerSheet> {
       );
     }
 
-    return FractionallySizedBox(
-      heightFactor: 0.85,
-      child: Column(
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: 0.85,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
@@ -238,6 +240,7 @@ class _SignalPickerSheetState extends State<_SignalPickerSheet> {
             ),
           ],
         ],
+      ),
       ),
     );
   }

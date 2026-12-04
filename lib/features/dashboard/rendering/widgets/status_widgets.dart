@@ -261,24 +261,25 @@ class DtcSummaryWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                Icons.car_repair_outlined,
-                color: theme.colorScheme.primary,
-                size: 18,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge,
+          if (contextData.showName)
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.car_repair_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 18,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ),
+              ],
+            ),
           Expanded(
             child: Align(
               alignment: Alignment.bottomLeft,

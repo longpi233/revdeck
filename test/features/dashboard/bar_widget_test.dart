@@ -11,6 +11,7 @@ void main() {
   DashboardWidgetContext buildContext({
     String? barOrientation,
     bool showTicks = true,
+    Map<String, dynamic> settings = const <String, dynamic>{},
   }) {
     final now = DateTime(2026, 1, 1);
     return DashboardWidgetContext(
@@ -25,6 +26,7 @@ void main() {
           'showName': true,
           'showValue': true,
           'showUnit': true,
+          ...settings,
         },
       ),
       telemetry: TelemetrySnapshot(<String, TelemetrySample>{
@@ -176,6 +178,57 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.text('45'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'fractional bar range shows distinct multi-decimal ticks and BarPainter repaints on threshold colors',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 220,
+                height: 90,
+                child: BarWidget(
+                  contextData: buildContext(
+                    settings: const <String, dynamic>{
+                      'min': 0.0,
+                      'max': 0.04,
+                      'precision': 2,
+                      'showTicks': true,
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('0.00'), findsOneWidget);
+      expect(find.text('0.02'), findsOneWidget);
+      expect(find.text('0.04'), findsOneWidget);
+
+      const p1 = BarPainter(
+        progress: 0.5,
+        color: Colors.blue,
+        trackColor: Colors.grey,
+        warningProgress: 0.7,
+        warningColor: Colors.orange,
+        criticalColor: Colors.red,
+      );
+      const p2 = BarPainter(
+        progress: 0.5,
+        color: Colors.blue,
+        trackColor: Colors.grey,
+        warningProgress: 0.7,
+        warningColor: Colors.amber,
+        criticalColor: Colors.red,
+      );
+      expect(p2.shouldRepaint(p1), isTrue);
     },
   );
 }

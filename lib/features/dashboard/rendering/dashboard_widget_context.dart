@@ -9,6 +9,22 @@ import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 const double dashboardWidgetCornerRadius = 18;
 
+int scaleTickDecimals(double min, double max, int divisions, int precision) {
+  final span = (max - min).abs();
+  final step = span / math.max(1, divisions);
+  if (step <= 0 || !step.isFinite) return 0;
+  if (step >= 10) return 0;
+  if (step >= 1) return (span < 20 && precision > 0) ? 1 : 0;
+  if (step >= 0.1) return math.max(1, precision.clamp(0, 2));
+  if (step >= 0.01) return math.max(2, precision.clamp(0, 3));
+  return 3;
+}
+
+double normalizedRangeProgress(double? value, double min, double max) {
+  final span = max > min ? (max - min) : 1.0;
+  return (((value ?? min) - min) / span).clamp(0.0, 1.0).toDouble();
+}
+
 BorderRadius dashboardWidgetBorderRadiusForSize(Size size) {
   final shortest = math.max(0.0, math.min(size.width, size.height));
   return BorderRadius.circular(
