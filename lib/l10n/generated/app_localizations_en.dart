@@ -1569,4 +1569,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get diagnosticsSaveFailedWarning =>
       'Fault codes were read, but could not be saved locally.';
+
+  @override
+  String get themePresetCobalt => 'Cobalt blue';
+
+  @override
+  String get themePresetEmerald => 'Emerald green';
+
+  @override
+  String get themePresetAmberSport => 'Amber sport';
+
+  @override
+  String get themePresetCrimsonTrack => 'Crimson track';
+
+  @override
+  String get themePresetViolet => 'Violet';
+
+  @override
+  String get themePresetCyan => 'Cyan';
 }

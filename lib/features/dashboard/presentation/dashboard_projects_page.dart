@@ -46,7 +46,20 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
         false;
   }
 
+  bool _blockIfDrivingLocked() {
+    if (!ref.read(appPreferencesControllerProvider).drivingModeLocked) {
+      return false;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).drivingModeBlockedEdit),
+      ),
+    );
+    return true;
+  }
+
   Future<void> _createProject() async {
+    if (_blockIfDrivingLocked()) return;
     final result = await showDialog<_NewProjectSpec>(
       context: context,
       builder: (_) => const _NewProjectDialog(),
@@ -58,6 +71,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 
   Future<void> _renameProject(DashboardPreset project) async {
+    if (_blockIfDrivingLocked()) return;
     final l10n = AppLocalizations.of(context);
     final name = await _askForName(
       title: l10n.renameDashboard,
@@ -70,10 +84,12 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 
   void _duplicateProject(DashboardPreset project) {
+    if (_blockIfDrivingLocked()) return;
     ref.read(dashboardLibraryControllerProvider).duplicateProject(project.id);
   }
 
   Future<void> _deleteProject(DashboardPreset project) async {
+    if (_blockIfDrivingLocked()) return;
     final l10n = AppLocalizations.of(context);
     final accepted = await _confirm(
       title: l10n.confirmDeleteDashboardTitle,
@@ -95,6 +111,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 
   Future<void> _importProject() async {
+    if (_blockIfDrivingLocked()) return;
     final l10n = AppLocalizations.of(context);
     final sourceKind = await showModalBottomSheet<String>(
       context: context,
@@ -157,13 +174,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   void _startProject(DashboardPreset project, {required bool editing}) {
     final controller = ref.read(dashboardLibraryControllerProvider);
     controller.selectProject(project.id);
-    if (editing &&
-        ref.read(appPreferencesControllerProvider).drivingModeLocked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).drivingModeBlockedEdit),
-        ),
-      );
+    if (editing && _blockIfDrivingLocked()) {
       return;
     }
     context.push(editing ? '/dashboard/editor' : '/dashboard/runtime');
@@ -180,6 +191,11 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
         child: Consumer(
           builder: (context, ref, _) {
             final controller = ref.watch(dashboardLibraryControllerProvider);
+            final locked = ref.watch(
+              appPreferencesControllerProvider.select(
+                (p) => p.drivingModeLocked,
+              ),
+            );
             final preset = controller.activePreset;
             final l10n = AppLocalizations.of(context);
             return Column(
@@ -196,32 +212,62 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                       ),
                       IconButton(
                         tooltip: l10n.newDashboardPage,
-                        onPressed: () => controller.applyProjectCommand(
-                          preset.id,
-                          AddPageCommand(
-                            name:
-                                '${l10n.dashboardPage} ${preset.pages.length + 1}',
-                          ),
-                        ),
+                        onPressed: locked
+                            ? null
+                            : () => controller.applyProjectCommand(
+                                preset.id,
+                                AddPageCommand(
+                                  name:
+                                      '${l10n.dashboardPage} ${preset.pages.length + 1}',
+                                ),
+                              ),
                         icon: const Icon(Icons.add_box_outlined),
                       ),
                     ],
                   ),
                 ),
+                if (locked)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Material(
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(Icons.lock_outline, size: 18),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.drivingModeBlockedEdit,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 const Divider(height: 1),
                 Expanded(
                   child: ReorderableListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
                     buildDefaultDragHandles: false,
                     itemCount: preset.pages.length,
-                    onReorder: (oldIndex, newIndex) =>
-                        controller.applyProjectCommand(
-                          preset.id,
-                          ReorderPagesCommand(
-                            oldIndex: oldIndex,
-                            newIndex: newIndex,
-                          ),
+                    onReorder: (oldIndex, newIndex) {
+                      if (locked) return;
+                      controller.applyProjectCommand(
+                        preset.id,
+                        ReorderPagesCommand(
+                          oldIndex: oldIndex,
+                          newIndex: newIndex,
                         ),
+                      );
+                    },
                     proxyDecorator: (child, index, animation) =>
                         AnimatedBuilder(
                           animation: animation,
@@ -259,6 +305,7 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                               children: <Widget>[
                                 ReorderableDragStartListener(
                                   index: index,
+                                  enabled: !locked,
                                   child: IconButton(
                                     tooltip: l10n.reorderPages,
                                     onPressed: null,
@@ -267,37 +314,45 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                 ),
                                 IconButton(
                                   tooltip: l10n.duplicatePage,
-                                  onPressed: () =>
-                                      controller.applyProjectCommand(
-                                        preset.id,
-                                        DuplicatePageCommand(pageId: page.id),
-                                      ),
+                                  onPressed: locked
+                                      ? null
+                                      : () => controller.applyProjectCommand(
+                                          preset.id,
+                                          DuplicatePageCommand(pageId: page.id),
+                                        ),
                                   icon: const Icon(Icons.copy_outlined),
                                 ),
                                 IconButton(
                                   tooltip: l10n.renameDashboardPage,
-                                  onPressed: () async {
-                                    final name = await _askForName(
-                                      title: l10n.renameDashboardPage,
-                                      initial: page.name,
-                                    );
-                                    if (mounted &&
-                                        context.mounted &&
-                                        name != null) {
-                                      controller.applyProjectCommand(
-                                        preset.id,
-                                        RenamePageCommand(
-                                          pageId: page.id,
-                                          name: name,
-                                        ),
-                                      );
-                                    }
-                                  },
+                                  onPressed: locked
+                                      ? null
+                                      : () async {
+                                          final name = await _askForName(
+                                            title: l10n.renameDashboardPage,
+                                            initial: page.name,
+                                          );
+                                          if (mounted &&
+                                              context.mounted &&
+                                              name != null &&
+                                              !ref
+                                                  .read(
+                                                    appPreferencesControllerProvider,
+                                                  )
+                                                  .drivingModeLocked) {
+                                            controller.applyProjectCommand(
+                                              preset.id,
+                                              RenamePageCommand(
+                                                pageId: page.id,
+                                                name: name,
+                                              ),
+                                            );
+                                          }
+                                        },
                                   icon: const Icon(Icons.edit_outlined),
                                 ),
                                 IconButton(
                                   tooltip: l10n.deleteDashboardPage,
-                                  onPressed: preset.pages.length <= 1
+                                  onPressed: locked || preset.pages.length <= 1
                                       ? null
                                       : () async {
                                           final accepted = await _confirm(
@@ -307,7 +362,12 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
                                           );
                                           if (mounted &&
                                               context.mounted &&
-                                              accepted) {
+                                              accepted &&
+                                              !ref
+                                                  .read(
+                                                    appPreferencesControllerProvider,
+                                                  )
+                                                  .drivingModeLocked) {
                                             controller.applyProjectCommand(
                                               preset.id,
                                               RemovePageCommand(page.id),
@@ -495,6 +555,53 @@ class _DashboardPresetsPageState extends ConsumerState<DashboardPresetsPage> {
   }
 }
 
+class _CompactScrollDialog extends StatelessWidget {
+  const _CompactScrollDialog({
+    required this.title,
+    required this.content,
+    required this.actions,
+    this.maxWidth = 420,
+  });
+
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DefaultTextStyle.merge(
+                style: theme.textTheme.headlineSmall,
+                child: title,
+              ),
+              const SizedBox(height: 16),
+              content,
+              const SizedBox(height: 20),
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 8,
+                overflowSpacing: 8,
+                children: actions,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NewProjectSpec {
   const _NewProjectSpec({required this.name, required this.template});
 
@@ -528,55 +635,53 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return _CompactScrollDialog(
       title: Text(l10n.newDashboardProject),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.projectName),
-              onSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.createFromTemplate,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                ChoiceChip(
-                  label: Text(l10n.templateBlank),
-                  selected: _template == DashboardStarterTemplate.blank,
-                  onSelected: (_) => setState(
-                    () => _template = DashboardStarterTemplate.blank,
-                  ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(labelText: l10n.projectName),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.createFromTemplate,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              ChoiceChip(
+                label: Text(l10n.templateBlank),
+                selected: _template == DashboardStarterTemplate.blank,
+                onSelected: (_) => setState(
+                  () => _template = DashboardStarterTemplate.blank,
                 ),
-                ChoiceChip(
-                  label: Text(l10n.templateDefaultDriving),
-                  selected:
-                      _template == DashboardStarterTemplate.defaultDriving,
-                  onSelected: (_) => setState(
-                    () => _template = DashboardStarterTemplate.defaultDriving,
-                  ),
+              ),
+              ChoiceChip(
+                label: Text(l10n.templateDefaultDriving),
+                selected:
+                    _template == DashboardStarterTemplate.defaultDriving,
+                onSelected: (_) => setState(
+                  () => _template = DashboardStarterTemplate.defaultDriving,
                 ),
-                ChoiceChip(
-                  label: Text(l10n.templateSportCluster),
-                  selected: _template == DashboardStarterTemplate.sportCluster,
-                  onSelected: (_) => setState(
-                    () => _template = DashboardStarterTemplate.sportCluster,
-                  ),
+              ),
+              ChoiceChip(
+                label: Text(l10n.templateSportCluster),
+                selected: _template == DashboardStarterTemplate.sportCluster,
+                onSelected: (_) => setState(
+                  () => _template = DashboardStarterTemplate.sportCluster,
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
       actions: <Widget>[
         TextButton(
@@ -613,7 +718,7 @@ class _DashboardNameDialogState extends State<_DashboardNameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return _CompactScrollDialog(
       title: Text(widget.title),
       content: TextField(
         controller: _controller,
@@ -669,16 +774,14 @@ class _DashboardJsonImportDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return _CompactScrollDialog(
+      maxWidth: 680,
       title: Text(widget.title),
-      content: SizedBox(
-        width: 680,
-        child: TextField(
-          controller: _controller,
-          minLines: 8,
-          maxLines: 18,
-          decoration: InputDecoration(labelText: widget.label),
-        ),
+      content: TextField(
+        controller: _controller,
+        minLines: 4,
+        maxLines: 12,
+        decoration: InputDecoration(labelText: widget.label),
       ),
       actions: <Widget>[
         TextButton(

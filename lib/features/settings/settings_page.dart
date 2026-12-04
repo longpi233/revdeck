@@ -151,34 +151,45 @@ class SettingsPage extends ConsumerWidget {
                         final selected =
                             !preferences.useDynamicColor &&
                             preferences.themePreset == preset;
-                        return InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            if (preferences.useDynamicColor) {
-                              preferences.setUseDynamicColor(false);
-                            }
-                            preferences.setThemePreset(preset);
-                          },
-                          child: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: preset.seedColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: selected
-                                    ? Theme.of(context).colorScheme.onSurface
-                                    : Theme.of(context).colorScheme.outlineVariant,
-                                width: selected ? 2.5 : 1,
+                        final label = _presetLabel(l10n, preset);
+                        return Semantics(
+                          button: true,
+                          selected: selected,
+                          label: label,
+                          child: Tooltip(
+                            message: label,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                if (preferences.useDynamicColor) {
+                                  preferences.setUseDynamicColor(false);
+                                }
+                                preferences.setThemePreset(preset);
+                              },
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: preset.seedColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: selected
+                                        ? Theme.of(context).colorScheme.onSurface
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.outlineVariant,
+                                    width: selected ? 2.5 : 1,
+                                  ),
+                                ),
+                                child: selected
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color: Colors.white,
+                                      )
+                                    : null,
                               ),
                             ),
-                            child: selected
-                                ? const Icon(
-                                    Icons.check,
-                                    size: 18,
-                                    color: Colors.white,
-                                  )
-                                : null,
                           ),
                         );
                       })
@@ -223,5 +234,16 @@ class SettingsPage extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  String _presetLabel(AppLocalizations l10n, AppThemePreset preset) {
+    return switch (preset) {
+      AppThemePreset.cobalt => l10n.themePresetCobalt,
+      AppThemePreset.emerald => l10n.themePresetEmerald,
+      AppThemePreset.amberSport => l10n.themePresetAmberSport,
+      AppThemePreset.crimsonTrack => l10n.themePresetCrimsonTrack,
+      AppThemePreset.violet => l10n.themePresetViolet,
+      AppThemePreset.cyan => l10n.themePresetCyan,
+    };
   }
 }

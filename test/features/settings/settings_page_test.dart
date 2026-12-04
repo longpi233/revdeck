@@ -59,13 +59,23 @@ void main() {
 
       // Switch preset color.
       prefs.setThemePreset(AppThemePreset.emerald);
+      await tester.pumpAndSettle();
       expect(prefs.effectiveSeedColor, AppThemePreset.emerald.seedColor);
+      expect(find.bySemanticsLabel('Cobalt blue'), findsOneWidget);
+      final emeraldSemantics = tester.getSemantics(
+        find.bySemanticsLabel('Emerald green'),
+      );
+      expect(emeraldSemantics.flagsCollection.isSelected, isTrue);
 
-      // Enable Monet dynamic color -> resolves platform color.
+      // Enable Monet dynamic color -> resolves platform color and clears preset selection.
       await tester.tap(find.text('Dynamic Monet color'));
       await tester.pumpAndSettle();
       expect(prefs.useDynamicColor, isTrue);
       expect(prefs.effectiveSeedColor, const Color(0xFF00AA88));
+      final emeraldUnselected = tester.getSemantics(
+        find.bySemanticsLabel('Emerald green'),
+      );
+      expect(emeraldUnselected.flagsCollection.isSelected, isFalse);
 
       // Navigate to Vehicle profiles and return; primaryFocus must not remain stuck on tile.
       await tester.scrollUntilVisible(find.text('Vehicle profiles'), 120);

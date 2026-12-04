@@ -1308,5 +1308,17 @@
   "diagnosticsAuditInterrupted": "已中断（结果未知）",
   "@diagnosticsAuditInterrupted": {"description": "Audit outcome label when a clear attempt was interrupted before completion."},
   "diagnosticsSaveFailedWarning": "故障码已读取，但未能保存到本地。",
-  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."}
+  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."},
+  "themePresetCobalt": "钴蓝",
+  "@themePresetCobalt": {"description": "主题预设颜色：钴蓝"},
+  "themePresetEmerald": "翡翠绿",
+  "@themePresetEmerald": {"description": "主题预设颜色：翡翠绿"},
+  "themePresetAmberSport": "琥珀运动",
+  "@themePresetAmberSport": {"description": "主题预设颜色：琥珀运动"},
+  "themePresetCrimsonTrack": "绯红赛道",
+  "@themePresetCrimsonTrack": {"description": "主题预设颜色：绯红赛道"},
+  "themePresetViolet": "紫罗兰",
+  "@themePresetViolet": {"description": "主题预设颜色：紫罗兰"},
+  "themePresetCyan": "青蓝",
+  "@themePresetCyan": {"description": "主题预设颜色：青蓝"}
 }

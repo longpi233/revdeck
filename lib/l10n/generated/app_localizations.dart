@@ -2935,6 +2935,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fault codes were read, but could not be saved locally.'**
   String get diagnosticsSaveFailedWarning;
+
+  /// Theme preset color option: Cobalt blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cobalt blue'**
+  String get themePresetCobalt;
+
+  /// Theme preset color option: Emerald green.
+  ///
+  /// In en, this message translates to:
+  /// **'Emerald green'**
+  String get themePresetEmerald;
+
+  /// Theme preset color option: Amber sport.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber sport'**
+  String get themePresetAmberSport;
+
+  /// Theme preset color option: Crimson track.
+  ///
+  /// In en, this message translates to:
+  /// **'Crimson track'**
+  String get themePresetCrimsonTrack;
+
+  /// Theme preset color option: Violet.
+  ///
+  /// In en, this message translates to:
+  /// **'Violet'**
+  String get themePresetViolet;
+
+  /// Theme preset color option: Cyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyan'**
+  String get themePresetCyan;
 }
 
 class _AppLocalizationsDelegate

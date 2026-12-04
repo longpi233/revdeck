@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
 /// Management shell hosting the non-fullscreen app tabs (projects, connections,
@@ -16,7 +17,54 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final connection = ref.watch(connectionControllerProvider);
+    final selectedDevice = ref.watch(selectedObdDeviceProvider);
     final recording = ref.watch(recordingControllerProvider);
+    final isSimulator =
+        selectedDevice == null ||
+        selectedDevice.type == TransportType.simulator;
+    final colorScheme = Theme.of(context).colorScheme;
+    final (statusIcon, statusColor, statusLabel) = isSimulator
+        ? connection.status == ConnectionStatus.failed
+              ? (
+                  Icons.error_outline,
+                  colorScheme.error,
+                  l10n.connectionFailed,
+                )
+              : (Icons.developer_mode, colorScheme.primary, 'SIM')
+        : switch (connection.status) {
+            ConnectionStatus.ready => (
+              Icons.link,
+              colorScheme.primary,
+              l10n.connectionReady,
+            ),
+            ConnectionStatus.connecting ||
+            ConnectionStatus.discovering ||
+            ConnectionStatus.reconnecting => (
+              Icons.sync,
+              colorScheme.primary,
+              l10n.connecting,
+            ),
+            ConnectionStatus.handshaking => (
+              Icons.sync,
+              colorScheme.primary,
+              l10n.handshaking,
+            ),
+            ConnectionStatus.failed => (
+              Icons.error_outline,
+              colorScheme.error,
+              l10n.connectionFailed,
+            ),
+            ConnectionStatus.degraded => (
+              Icons.warning_amber_rounded,
+              colorScheme.error,
+              l10n.dataStale,
+            ),
+            ConnectionStatus.disconnected => (
+              Icons.link_off,
+              colorScheme.onSurfaceVariant,
+              l10n.disconnected,
+            ),
+          };
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height && size.width >= 600;
     final destinations = <NavigationDestination>[
@@ -73,12 +121,8 @@ class AppShell extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Chip(
-                avatar: Icon(
-                  connection.isReady ? Icons.link : Icons.developer_mode,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                label: Text(connection.isReady ? l10n.connectionReady : 'SIM'),
+                avatar: Icon(statusIcon, size: 16, color: statusColor),
+                label: Text(statusLabel),
               ),
             ),
           ),

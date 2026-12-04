@@ -1489,6 +1489,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get diagnosticsSaveFailedWarning => '故障码已读取，但未能保存到本地。';
+
+  @override
+  String get themePresetCobalt => '钴蓝';
+
+  @override
+  String get themePresetEmerald => '翡翠绿';
+
+  @override
+  String get themePresetAmberSport => '琥珀运动';
+
+  @override
+  String get themePresetCrimsonTrack => '绯红赛道';
+
+  @override
+  String get themePresetViolet => '紫罗兰';
+
+  @override
+  String get themePresetCyan => '青蓝';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -2976,4 +2994,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get diagnosticsSaveFailedWarning => '故障码已读取，但未能保存到本地。';
+
+  @override
+  String get themePresetCobalt => '钴蓝';
+
+  @override
+  String get themePresetEmerald => '翡翠绿';
+
+  @override
+  String get themePresetAmberSport => '琥珀运动';
+
+  @override
+  String get themePresetCrimsonTrack => '绯红赛道';
+
+  @override
+  String get themePresetViolet => '紫罗兰';
+
+  @override
+  String get themePresetCyan => '青蓝';
 }

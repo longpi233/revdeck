@@ -1452,5 +1452,17 @@
   "diagnosticsAuditInterrupted": "Interrupted (outcome unknown)",
   "@diagnosticsAuditInterrupted": {"description": "Audit outcome label when a clear attempt was interrupted before completion."},
   "diagnosticsSaveFailedWarning": "Fault codes were read, but could not be saved locally.",
-  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."}
+  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."},
+  "themePresetCobalt": "Cobalt blue",
+  "@themePresetCobalt": {"description": "Theme preset color option: Cobalt blue."},
+  "themePresetEmerald": "Emerald green",
+  "@themePresetEmerald": {"description": "Theme preset color option: Emerald green."},
+  "themePresetAmberSport": "Amber sport",
+  "@themePresetAmberSport": {"description": "Theme preset color option: Amber sport."},
+  "themePresetCrimsonTrack": "Crimson track",
+  "@themePresetCrimsonTrack": {"description": "Theme preset color option: Crimson track."},
+  "themePresetViolet": "Violet",
+  "@themePresetViolet": {"description": "Theme preset color option: Violet."},
+  "themePresetCyan": "Cyan",
+  "@themePresetCyan": {"description": "Theme preset color option: Cyan."}
 }
