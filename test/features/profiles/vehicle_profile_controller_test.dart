@@ -37,7 +37,7 @@ void main() {
   });
 
   test(
-    'persists original JSON, metadata and one audit event on schema v3',
+    'persists original JSON, metadata and one audit event on schema v4',
     () async {
       await controller.loadProfiles();
       expect(controller.profiles.single.bundled, isTrue);
@@ -46,7 +46,7 @@ void main() {
       expect(controller.activeProfile?.id, bundled);
 
       final rows = await database.select(database.vehicleProfiles).get();
-      expect(database.schemaVersion, 3);
+      expect(database.schemaVersion, 4);
       expect(rows.single.payloadJson, json);
       expect(rows.single.importedAt, isNotNull);
       expect(rows.single.schemaVersion, 1);
