@@ -8,6 +8,7 @@ import 'package:obd_dashboard/data/transport/simulator_elm_transport.dart';
 import 'package:obd_dashboard/domain/obd/elm327/elm327_engine.dart';
 import 'package:obd_dashboard/domain/obd/elm327/elm_adapter_profile.dart';
 import 'package:obd_dashboard/domain/obd/obd_telemetry_source.dart';
+import 'package:obd_dashboard/domain/obd/vehicle_profile.dart';
 import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 
 void main() {
@@ -652,6 +653,56 @@ void main() {
         ),
         isTrue,
       );
+    },
+  );
+
+  test(
+    'text telemetry signals transition to stale on disconnect with rawResponse preserved',
+    () async {
+      final engine = _ControlledEngine();
+      final source = ObdTelemetrySource(
+        engine: engine,
+        polling: const ObdPollingProfile(tick: Duration(milliseconds: 10)),
+        vehicleProfile: VehicleProfile(
+          id: 'test.text',
+          schemaVersion: 1,
+          name: 'Text Signal Profile',
+          version: '1.0.0',
+          rawJson: '{}',
+          compatibility: const ProfileCompatibility(),
+          signals: [
+            VehicleProfileSignal(
+              id: 'ascii_tag',
+              label: 'ASCII Tag',
+              pid: '010C',
+              unit: 'none',
+              updateGroup: ProfileUpdateGroup.fast,
+              decodeText: (_) => 'ECU-OK',
+            ),
+          ],
+        ),
+      );
+      addTearDown(source.dispose);
+
+      final emitted = <TelemetrySample>[];
+      final sub = source.samples
+          .where((s) => s.signalId == 'ascii_tag')
+          .listen(emitted.add);
+      addTearDown(sub.cancel);
+
+      await source.start();
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      expect(
+        emitted.any(
+          (s) => s.quality == SignalQuality.good && s.rawResponse == 'ECU-OK',
+        ),
+        isTrue,
+      );
+
+      await source.stop();
+      await Future<void>.delayed(Duration.zero);
+      expect(emitted.last.quality, SignalQuality.stale);
+      expect(emitted.last.rawResponse, 'ECU-OK');
     },
   );
 }

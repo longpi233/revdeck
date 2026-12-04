@@ -253,4 +253,24 @@ void main() {
     signal['localizedLabels'] = {'fr': 'invalid locale'};
     rejects(profileJson(signals: [signal]), ProfileValidationCode.schema);
   });
+
+  test('overflowing legacy layout coordinates raise ProfileValidationException', () {
+    final payload = profileFixture()
+      ..['layout'] = {
+        'id': 'p1',
+        'name': 'Overflow layout',
+        'items': [
+          {
+            'id': 'w1',
+            'type': 'numeric_value',
+            'rect': {'left': 1e308, 'top': 0, 'width': 1, 'height': 1},
+          },
+        ],
+      };
+    rejects(
+      jsonEncode(payload),
+      ProfileValidationCode.schema,
+      path: 'layout',
+    );
+  });
 }

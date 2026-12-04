@@ -206,6 +206,14 @@ class DashboardPage {
   }
 }
 
+int _scaleLegacyCoord(double value) {
+  final scaled = value * 100;
+  if (!scaled.isFinite || scaled.abs() > 1e9) {
+    throw const FormatException('Invalid legacy rect coordinate');
+  }
+  return scaled.round();
+}
+
 Map<String, dynamic> _normalizeItemJson(Map<String, dynamic> source) {
   final item = <String, dynamic>{...source};
   final rect = source['rect'];
@@ -215,10 +223,10 @@ Map<String, dynamic> _normalizeItemJson(Map<String, dynamic> source) {
     final width = (rect['width'] as num?)?.toDouble() ?? 1;
     final height = (rect['height'] as num?)?.toDouble() ?? 1;
     item['rect'] = <String, dynamic>{
-      'x': (left * 100).round(),
-      'y': (top * 100).round(),
-      'w': (width * 100).round(),
-      'h': (height * 100).round(),
+      'x': _scaleLegacyCoord(left),
+      'y': _scaleLegacyCoord(top),
+      'w': _scaleLegacyCoord(width),
+      'h': _scaleLegacyCoord(height),
     };
   }
   final children = source['children'];

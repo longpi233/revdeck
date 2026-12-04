@@ -467,6 +467,8 @@ class VehicleProfileImportService {
       _fail(ProfileValidationCode.schema, 'layout');
     } on ArgumentError {
       _fail(ProfileValidationCode.schema, 'layout');
+    } on UnsupportedError {
+      _fail(ProfileValidationCode.schema, 'layout');
     } on FormatException {
       _fail(ProfileValidationCode.schema, 'layout');
     }

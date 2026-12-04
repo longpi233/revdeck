@@ -242,7 +242,14 @@ class Elm327ProtocolEngine
 
   Future<ElmExchange> _exchange(String command, Duration timeout) async {
     if (_closed) throw const ElmConnectionClosedException();
+    final hadSubscription = _subscription != null;
     _ensureListening();
+    if (!hadSubscription) {
+      // Drain pre-buffered startup banners/prompts before installing the first
+      // command's reply completer so unsolicited bytes are discarded cleanly.
+      await Future<void>.microtask(() {});
+      if (_closed) throw const ElmConnectionClosedException();
+    }
     final reply = Completer<String>();
     _replyCompleter = reply;
     _pending = '';
@@ -515,6 +522,17 @@ class Elm327ProtocolEngine
         return [for (final frame in frames) frame.bytes];
       }
       final pid = int.parse(command.substring(2), radix: 16);
+      // A truncated positive speed reply from one ECU must not be dropped
+      // before checking speed-frame length behind a second ECU's zero reading.
+      if (pid == 0x0D &&
+          frames.any(
+            (frame) =>
+                frame.bytes.isNotEmpty &&
+                frame.bytes[0] == 0x41 &&
+                frame.bytes.length < 2,
+          )) {
+        return null;
+      }
       final matching = [
         for (final frame in frames)
           if (frame.bytes.length >= 2 &&
@@ -538,10 +556,12 @@ class Elm327ProtocolEngine
   }
 
   bool _isUnsupportedDtcReply(ObdDtcMode mode, List<String> lines) =>
-      lines.length == 1 &&
-      RegExp(
-        '^7F[ \\t]*${mode.command}[ \\t]*(?:11|12)\$',
-      ).hasMatch(lines.single);
+      lines.isNotEmpty &&
+      lines.every(
+        (line) => RegExp(
+          '^7F[ \\t]*${mode.command}[ \\t]*(?:11|12)\$',
+        ).hasMatch(line),
+      );
 
   ResponseQuality _qualityFor(ElmExchange result, bool hasPayload) {
     if (result.timedOut) return ResponseQuality.timeout;

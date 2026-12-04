@@ -486,6 +486,61 @@ void main() {
     expect(connection.writes, isNot(contains('04')));
     expect(engine.isInitialized, isTrue);
   });
+
+  test(
+    'truncated positive Mode 01 speed frame rejects second ECU zero speed',
+    () async {
+      final connection = _ScriptedConnection(
+        autoReplies: {
+          ...defaultInit,
+          '010D': ['41', '41 0D 00'],
+        },
+      );
+      final engine = Elm327ProtocolEngine(connection);
+      addTearDown(engine.close);
+      await engine.initialize();
+      final response = await engine.execute(
+        const ObdRequest(requestId: 'vehicle_speed', service: '01', pid: '0D'),
+      );
+      expect(response.quality, ResponseQuality.malformed);
+    },
+  );
+
+  test(
+    'multi-ECU unsupported DTC replies classify as unsupported rather than malformed',
+    () async {
+      final connection = _ScriptedConnection(
+        autoReplies: {
+          ...defaultInit,
+          '07': ['7F 07 11', '7F 07 12'],
+        },
+      );
+      final engine = Elm327ProtocolEngine(connection);
+      addTearDown(engine.close);
+      await engine.initialize();
+      final response = await engine.execute(
+        const ObdRequest(
+          requestId: 'dtc_pending',
+          service: '07',
+          userInitiated: true,
+        ),
+      );
+      expect(response.quality, ResponseQuality.unsupported);
+    },
+  );
+
+  test(
+    'pre-buffered startup banner bytes are drained before first ATD reply',
+    () async {
+      final connection = _ScriptedConnection(autoReplies: defaultInit);
+      connection.chunk('ELM327 v1.5\r\r>');
+      final engine = Elm327ProtocolEngine(connection);
+      addTearDown(engine.close);
+      await engine.initialize();
+      expect(engine.isInitialized, isTrue);
+      expect(engine.adapterInfo?.adapterBanner, 'ELM327 V1.5');
+    },
+  );
 }
 
 class _BlockedWriteConnection implements TransportConnection {

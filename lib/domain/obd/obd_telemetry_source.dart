@@ -548,6 +548,7 @@ class ObdTelemetrySource
         value: sample.value,
         quality: SignalQuality.stale,
         timestamp: sample.timestamp,
+        rawResponse: sample.rawResponse,
       );
     }
   }
@@ -752,6 +753,7 @@ class ObdTelemetrySource
           value: entry.value.value,
           quality: SignalQuality.stale,
           timestamp: now,
+          rawResponse: entry.value.rawResponse,
         );
       }
     }
@@ -777,7 +779,8 @@ class ObdTelemetrySource
       sequence: _sequence++,
     );
     _controller.add(sample);
-    if (quality == SignalQuality.good && value != null) {
+    if (quality == SignalQuality.good &&
+        (value != null || rawResponse != null)) {
       _lastGood[signalId] = sample;
     }
   }
