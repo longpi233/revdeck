@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:obd_dashboard/data/database/app_database.dart'
@@ -72,6 +73,7 @@ class DiagnosticsController extends ChangeNotifier {
   late DiagnosticsReadStatus _status;
   List<DtcRecord> _records = const [];
   Object? _error;
+  Object? _persistError;
   int _generation = 0;
   int _connectionRevision = 0;
   bool _disposed = false;
@@ -80,6 +82,7 @@ class DiagnosticsController extends ChangeNotifier {
   DiagnosticsReadStatus get status => _status;
   List<DtcRecord> get records => _records;
   Object? get error => _error;
+  Object? get persistError => _persistError;
   List<AuditEvent> get auditEvents => _auditEvents;
   bool get auditUnavailable => _auditUnavailable;
   bool get isClearing => _clearing;
@@ -141,6 +144,7 @@ class DiagnosticsController extends ChangeNotifier {
     _generation++;
     _connectionRevision++;
     _records = const [];
+    _persistError = null;
     final failedRead =
         _status == DiagnosticsReadStatus.reading &&
         _connection.status == ConnectionStatus.failed;
@@ -342,9 +346,32 @@ class DiagnosticsController extends ChangeNotifier {
     final database = _auditDatabase;
     if (database == null) return false;
     try {
-      _auditEvents = List.unmodifiable(
-        await database.listAuditEvents(action: clearAuditAction),
+      final outcomes = await database.listAuditEvents(action: clearAuditAction);
+      final attempts = await database.listAuditEvents(
+        action: clearAttemptAuditAction,
       );
+      final matchedAttemptIds = <int>{};
+      for (final event in outcomes) {
+        final raw = event.metadataJson;
+        if (raw == null || raw.isEmpty) continue;
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map && decoded['attemptId'] is int) {
+            matchedAttemptIds.add(decoded['attemptId'] as int);
+          }
+        } on FormatException {
+          // Ignore malformed metadata when linking attempts to outcomes.
+        }
+      }
+      final merged = <AuditEvent>[
+        ...outcomes,
+        for (final attempt in attempts)
+          if (!matchedAttemptIds.contains(attempt.id)) attempt,
+      ]..sort((a, b) {
+        final ts = b.timestamp.compareTo(a.timestamp);
+        return ts != 0 ? ts : b.id.compareTo(a.id);
+      });
+      _auditEvents = List.unmodifiable(merged.take(20));
       _auditUnavailable = false;
     } on Object {
       _auditUnavailable = true;
@@ -368,14 +395,20 @@ class DiagnosticsController extends ChangeNotifier {
     _status = DiagnosticsReadStatus.reading;
     _records = const [];
     _error = null;
+    _persistError = null;
     notifyListeners();
     if (_disposed || generation != _generation) return;
     try {
       final records = await source.readDtcs();
       if (_disposed || generation != _generation) return;
-      await _persist(records);
-      if (_disposed || generation != _generation) return;
       _setRecords(records);
+      try {
+        await _persist(records);
+      } on Object catch (error) {
+        if (!_disposed && generation == _generation) {
+          _persistError = error;
+        }
+      }
     } on Object catch (error) {
       if (_disposed || generation != _generation) return;
       _error = error;
@@ -383,7 +416,7 @@ class DiagnosticsController extends ChangeNotifier {
           ? DiagnosticsReadStatus.unsupported
           : DiagnosticsReadStatus.error;
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   @override

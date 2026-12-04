@@ -238,12 +238,31 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
   }
 
   Future<void> _disconnect() async {
-    ++_operation;
+    final operation = ++_operation;
+    final l10n = AppLocalizations.of(context);
     unawaited(_cancelDiscovery());
-    setState(() {
-      _working = false;
-      _error = null;
-    });
+    final recording = ref.read(recordingControllerProvider);
+    if (recording.isRecording) {
+      setState(() {
+        _working = true;
+        _error = null;
+      });
+      try {
+        final stopped = await recording.stopRecording();
+        if (!_current(operation)) return;
+        if (!stopped && recording.isRecording) {
+          setState(() => _error = l10n.recordingOperationFailed);
+          return;
+        }
+      } finally {
+        if (_current(operation)) setState(() => _working = false);
+      }
+    } else {
+      setState(() {
+        _working = false;
+        _error = null;
+      });
+    }
     await ref.read(connectionControllerProvider).disconnect();
   }
 

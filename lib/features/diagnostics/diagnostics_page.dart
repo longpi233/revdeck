@@ -100,6 +100,26 @@ class DiagnosticsPage extends ConsumerWidget {
             ),
           ),
         ),
+        if (controller.persistError != null &&
+            (controller.status == DiagnosticsReadStatus.loaded ||
+                controller.status == DiagnosticsReadStatus.empty)) ...<Widget>[
+          const SizedBox(height: 12),
+          Card(
+            color: Theme.of(context).colorScheme.errorContainer,
+            child: ListTile(
+              leading: Icon(
+                Icons.warning_amber_rounded,
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+              title: Text(
+                l10n.diagnosticsSaveFailedWarning,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
+              ),
+            ),
+          ),
+        ],
         for (final record in controller.records) ...<Widget>[
           const SizedBox(height: 12),
           Card(child: _DtcTile(record: record)),
@@ -264,10 +284,14 @@ class _AuditHistory extends StatelessWidget {
         '${material.formatCompactDate(localTime)} '
         '${material.formatTimeOfDay(TimeOfDay.fromDateTime(localTime), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
     final details = _auditDetails(event.metadataJson);
-    final outcome = switch (event.message) {
-      'success' => l10n.diagnosticsAuditSuccess,
-      'blocked' => l10n.diagnosticsAuditBlocked,
-      _ => l10n.diagnosticsAuditFailed,
+    final outcome = switch (event.eventType) {
+      DiagnosticsController.clearAttemptAuditAction =>
+        l10n.diagnosticsAuditInterrupted,
+      _ => switch (event.message) {
+        'success' => l10n.diagnosticsAuditSuccess,
+        'blocked' => l10n.diagnosticsAuditBlocked,
+        _ => l10n.diagnosticsAuditFailed,
+      },
     };
     final source = switch (details['source']) {
       'simulator' => l10n.simulatorMode,

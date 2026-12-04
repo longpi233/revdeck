@@ -8,6 +8,7 @@ import 'package:obd_dashboard/app/providers.dart';
 import 'package:obd_dashboard/data/database/app_database.dart' show AppDatabase;
 import 'package:obd_dashboard/data/simulator/simulator_telemetry_source.dart';
 import 'package:obd_dashboard/domain/diagnostics/diagnostic_models.dart';
+import 'package:obd_dashboard/features/connections/connection_controller.dart';
 import 'package:obd_dashboard/features/diagnostics/diagnostics_page.dart';
 import 'package:obd_dashboard/features/diagnostics/state/diagnostics_controller.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
@@ -160,6 +161,69 @@ void main() {
       final firstCardBottom = tester.getBottomLeft(cards.at(0)).dy;
       final secondCardTop = tester.getTopLeft(cards.at(1)).dy;
       expect(secondCardTop - firstCardBottom, greaterThanOrEqualTo(12));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await source.stop();
+    },
+  );
+
+  testWidgets(
+    'shows decoded DTCs with warning banner on save failure and renders interrupted clear attempt',
+    (tester) async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      await database.recordAuditEvent(
+        eventType: DiagnosticsController.clearAttemptAuditAction,
+        message: 'requested',
+        metadata: {'outcome': 'requested', 'source': 'obd'},
+      );
+      final source = SimulatorTelemetrySource(
+        initialScenario: SimulatorScenario.parked,
+        dtcFixtures: [
+          DtcRecord(code: 'P0420', status: 'stored', readAt: DateTime(2026)),
+        ],
+      );
+      addTearDown(source.dispose);
+      final connection = ConnectionController(source);
+      final controller = DiagnosticsController(
+        source,
+        connection,
+        persist: (_) async => throw StateError('sqlite full'),
+        auditDatabase: database,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          telemetrySourceOverrideProvider.overrideWith((_) => source),
+          connectionControllerProvider.overrideWith((_) => connection),
+          diagnosticsControllerProvider.overrideWith((_) => controller),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await connection.connect();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            locale: Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: DiagnosticsPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Read fault codes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('P0420'), findsOneWidget);
+      expect(
+        find.text('Fault codes were read, but could not be saved locally.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Interrupted (outcome unknown)'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox.shrink());
       await source.stop();
     },

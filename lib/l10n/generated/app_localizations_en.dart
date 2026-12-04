@@ -1562,4 +1562,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chartNoData =>
       'No numeric samples recorded for the selected signals';
+
+  @override
+  String get diagnosticsAuditInterrupted => 'Interrupted (outcome unknown)';
+
+  @override
+  String get diagnosticsSaveFailedWarning =>
+      'Fault codes were read, but could not be saved locally.';
 }

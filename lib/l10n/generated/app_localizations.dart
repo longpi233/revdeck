@@ -2923,6 +2923,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No numeric samples recorded for the selected signals'**
   String get chartNoData;
+
+  /// Audit outcome label when a clear attempt was interrupted before completion.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted (outcome unknown)'**
+  String get diagnosticsAuditInterrupted;
+
+  /// Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Fault codes were read, but could not be saved locally.'**
+  String get diagnosticsSaveFailedWarning;
 }
 
 class _AppLocalizationsDelegate

@@ -1448,5 +1448,9 @@
   "chartInspectHint": "Pinch or drag to pan & zoom · Tap curve to inspect values",
   "@chartInspectHint": {"description": "Gesture instruction shown in session chart page."},
   "chartNoData": "No numeric samples recorded for the selected signals",
-  "@chartNoData": {"description": "Empty chart placeholder when no usable samples match."}
+  "@chartNoData": {"description": "Empty chart placeholder when no usable samples match."},
+  "diagnosticsAuditInterrupted": "Interrupted (outcome unknown)",
+  "@diagnosticsAuditInterrupted": {"description": "Audit outcome label when a clear attempt was interrupted before completion."},
+  "diagnosticsSaveFailedWarning": "Fault codes were read, but could not be saved locally.",
+  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."}
 }

@@ -597,6 +597,45 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('disconnect finalizes an active drive recording first', (
+    tester,
+  ) async {
+    final container = connectionContainer();
+    await mount(tester, container);
+    await tester.tap(find.byKey(const ValueKey('adapter-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ELM327 loopback adapter').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Connect'));
+    await tester.tap(find.text('Connect'));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(container.read(connectionControllerProvider).isReady, isTrue);
+
+    final recording = container.read(recordingControllerProvider);
+    expect(await recording.startRecording(), isTrue);
+    expect(recording.isRecording, isTrue);
+
+    await tester.ensureVisible(find.text('Disconnect'));
+    await tester.tap(find.text('Disconnect'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(recording.error, isNull);
+    expect(
+      container.read(connectionControllerProvider).status,
+      ConnectionStatus.disconnected,
+    );
+    expect(recording.isRecording, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 class _TestBridge implements AndroidTransportBridge {

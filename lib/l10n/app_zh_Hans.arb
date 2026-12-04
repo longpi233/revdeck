@@ -1304,5 +1304,9 @@
   "chartInspectHint": "双指缩放、左右拖动平移，点击曲线查看具体数值",
   "@chartInspectHint": {"description": "Gesture instruction shown in session chart page."},
   "chartNoData": "所选信号暂无可用数值采样",
-  "@chartNoData": {"description": "Empty chart placeholder when no usable samples match."}
+  "@chartNoData": {"description": "Empty chart placeholder when no usable samples match."},
+  "diagnosticsAuditInterrupted": "已中断（结果未知）",
+  "@diagnosticsAuditInterrupted": {"description": "Audit outcome label when a clear attempt was interrupted before completion."},
+  "diagnosticsSaveFailedWarning": "故障码已读取，但未能保存到本地。",
+  "@diagnosticsSaveFailedWarning": {"description": "Warning shown when DTCs are read successfully from the ECU but SQLite persistence fails."}
 }

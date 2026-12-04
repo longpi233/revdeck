@@ -135,12 +135,14 @@ void main() {
       expect(controller.status, DiagnosticsReadStatus.error);
       expect(controller.error, isA<FormatException>());
       await scan(() => [fixture]);
-      expect(controller.status, DiagnosticsReadStatus.error);
-      expect(controller.error, isA<StateError>());
-      expect(controller.records, isEmpty);
+      expect(controller.status, DiagnosticsReadStatus.loaded);
+      expect(controller.records, [fixture]);
+      expect(controller.persistError, isA<StateError>());
+      expect(controller.error, isNull);
       failSave = false;
       await scan(() => []);
       expect(controller.status, DiagnosticsReadStatus.empty);
+      expect(controller.persistError, isNull);
       expect(controller.error, isNull);
     },
   );
@@ -467,6 +469,30 @@ void main() {
       expect(find.text('1 fault code'), findsNWidgets(2));
       expect(tester.widget<OutlinedButton>(clearButton).onPressed, isNotNull);
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  test(
+    'interrupted dtc_clear_attempt without an outcome appears in auditEvents',
+    () async {
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(database.close);
+      await database.recordAuditEvent(
+        eventType: DiagnosticsController.clearAttemptAuditAction,
+        message: 'requested',
+        metadata: {'outcome': 'requested', 'source': 'obd'},
+      );
+      final (controller, _, dispose) = _controller(
+        _DtcSource(),
+        auditDatabase: database,
+      );
+      addTearDown(dispose);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.auditEvents, hasLength(1));
+      expect(
+        controller.auditEvents.single.eventType,
+        DiagnosticsController.clearAttemptAuditAction,
+      );
     },
   );
 }
