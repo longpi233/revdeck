@@ -54,67 +54,86 @@ class _ModalInspectorSheetState extends State<_ModalInspectorSheet> {
   bool _transparent = false;
   bool _committed = false;
   bool _rolledBack = false;
+  int? _transactionToken;
 
   @override
   void initState() {
     super.initState();
-    widget.editor.beginInspectorTransaction();
+    _transactionToken = widget.editor.beginInspectorTransaction();
+  }
+
+  void _rollbackIfNeeded() {
+    if (_committed || _rolledBack) return;
+    _rolledBack = true;
+    widget.editor.rollbackInspectorTransaction(token: _transactionToken);
   }
 
   @override
   void dispose() {
-    if (!_committed && !_rolledBack && widget.editor.hasActiveInspectorTransaction) {
-      Future.microtask(widget.editor.rollbackInspectorTransaction);
+    if (!_committed &&
+        !_rolledBack &&
+        widget.editor.hasActiveInspectorTransaction) {
+      final token = _transactionToken;
+      Future.microtask(
+        () => widget.editor.rollbackInspectorTransaction(token: token),
+      );
     }
     super.dispose();
   }
 
   void _handleCommit() {
     _committed = true;
-    widget.editor.commitInspectorTransaction();
+    widget.editor.commitInspectorTransaction(token: _transactionToken);
     widget.onClose();
   }
 
   void _handleCancel() {
-    _rolledBack = true;
-    widget.editor.rollbackInspectorTransaction();
+    _rollbackIfNeeded();
     widget.onClose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return FractionallySizedBox(
-      heightFactor: 0.9,
-      child: Material(
-        color: _transparent
-            ? theme.colorScheme.surface.withAlpha(122)
-            : theme.colorScheme.surface,
-        elevation: _transparent ? 0 : 8,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        clipBehavior: Clip.antiAlias,
-        child: ListenableBuilder(
-          listenable: widget.editor,
-          builder: (context, _) {
-            DashboardItem current = widget.initialItem;
-            for (final candidate in widget.editor.activePage.items) {
-              if (candidate.id == widget.initialItem.id) {
-                current = candidate;
-                break;
-              }
-            }
-            return ItemInspectorPanel(
-              editor: widget.editor,
-              item: current,
-              isModal: true,
-              isTransparent: _transparent,
-              onToggleTransparent: () =>
-                  setState(() => _transparent = !_transparent),
-              onCommit: _handleCommit,
-              onCancel: _handleCancel,
-              onClose: _handleCancel,
-            );
-          },
+    return PopScope<Object?>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _rollbackIfNeeded();
+      },
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: FractionallySizedBox(
+          heightFactor: 0.9,
+          child: Material(
+            color: _transparent
+                ? theme.colorScheme.surface.withAlpha(122)
+                : theme.colorScheme.surface,
+            elevation: _transparent ? 0 : 8,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            clipBehavior: Clip.antiAlias,
+            child: ListenableBuilder(
+              listenable: widget.editor,
+              builder: (context, _) {
+                DashboardItem current = widget.initialItem;
+                for (final candidate in widget.editor.activePage.items) {
+                  if (candidate.id == widget.initialItem.id) {
+                    current = candidate;
+                    break;
+                  }
+                }
+                return ItemInspectorPanel(
+                  editor: widget.editor,
+                  item: current,
+                  isModal: true,
+                  isTransparent: _transparent,
+                  onToggleTransparent: () =>
+                      setState(() => _transparent = !_transparent),
+                  onCommit: _handleCommit,
+                  onCancel: _handleCancel,
+                  onClose: _handleCancel,
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -174,11 +193,13 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
       TextEditingController();
 
   String? _syncedItemId;
+  DashboardItem? _lastDispatchedItem;
   late String _type;
   late Map<String, String> _bindings;
   late Map<String, Map<String, dynamic>> _slots;
   String? _expandedSlot;
-  late String _template;
+  String? _template;
+  String? _labelKey;
   late String _align;
   late String _barOrientation;
   late String _needleStyle;
@@ -237,8 +258,19 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     if (widget.item?.id != _syncedItemId) {
       _syncFromItem(widget.item, force: true);
     } else if (widget.item != null && widget.item != oldWidget.item) {
-      // Keep external changes (e.g. undo/redo or drag rect updates) reflected.
-      _locked = widget.item!.locked;
+      if (widget.item == _lastDispatchedItem) {
+        _locked = widget.item!.locked;
+      } else {
+        // Resync form state on external undo/redo/restore while preserving
+        // active cursor position inside unchanged text fields.
+        _syncFromItem(widget.item, force: true);
+      }
+    }
+  }
+
+  void _syncControllerText(TextEditingController controller, String next) {
+    if (controller.text != next) {
+      controller.text = next;
     }
   }
 
@@ -264,7 +296,8 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
       }
     }
     _expandedSlot = null;
-    _template = item.settings['template'] as String? ?? 'classic_quad';
+    _template = item.settings['template'] as String?;
+    _labelKey = item.settings['labelKey'] as String?;
     _align = item.settings['align'] as String? ?? 'left';
     _barOrientation = item.settings['barOrientation'] as String? ?? 'auto';
     _needleStyle = item.settings['needleStyle'] as String? ?? 'outer';
@@ -280,28 +313,74 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
 
     _suppressPreview = true;
     try {
-      _labelController.text = item.settings['label'] as String? ?? '';
-      _unitController.text = item.settings['unit'] as String? ?? '';
-      _textController.text = item.settings['text'] as String? ?? '';
-      _minController.text = (item.settings['min'] ?? '').toString();
-      _maxController.text = (item.settings['max'] ?? '').toString();
-      _precisionController.text = (item.settings['precision'] ?? 0).toString();
-      _redlineController.text = (item.settings['redline'] ?? '').toString();
-      _alertMinController.text = (item.settings['alertMin'] ?? '').toString();
-      _alertMaxController.text = (item.settings['alertMax'] ?? '').toString();
-      _warningAtController.text = (item.style['warningAt'] ?? '').toString();
-      _criticalAtController.text = (item.style['criticalAt'] ?? '').toString();
-      _accentController.text = item.style['accent'] as String? ?? '';
-      _statusNormalController.text =
-          item.settings['statusNormalText'] as String? ?? '';
-      _statusWarningController.text =
-          item.settings['statusWarningText'] as String? ?? '';
-      _statusCriticalController.text =
-          item.settings['statusCriticalText'] as String? ?? '';
-      _statusWarningAtController.text =
-          (item.settings['statusWarningAt'] ?? '').toString();
-      _statusCriticalAtController.text =
-          (item.settings['statusCriticalAt'] ?? '').toString();
+      _syncControllerText(
+        _labelController,
+        item.settings['label'] as String? ?? '',
+      );
+      _syncControllerText(
+        _unitController,
+        item.settings['unit'] as String? ?? '',
+      );
+      _syncControllerText(
+        _textController,
+        item.settings['text'] as String? ?? '',
+      );
+      _syncControllerText(
+        _minController,
+        (item.settings['min'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _maxController,
+        (item.settings['max'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _precisionController,
+        (item.settings['precision'] ?? 0).toString(),
+      );
+      _syncControllerText(
+        _redlineController,
+        (item.settings['redline'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _alertMinController,
+        (item.settings['alertMin'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _alertMaxController,
+        (item.settings['alertMax'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _warningAtController,
+        (item.style['warningAt'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _criticalAtController,
+        (item.style['criticalAt'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _accentController,
+        item.style['accent'] as String? ?? '',
+      );
+      _syncControllerText(
+        _statusNormalController,
+        item.settings['statusNormalText'] as String? ?? '',
+      );
+      _syncControllerText(
+        _statusWarningController,
+        item.settings['statusWarningText'] as String? ?? '',
+      );
+      _syncControllerText(
+        _statusCriticalController,
+        item.settings['statusCriticalText'] as String? ?? '',
+      );
+      _syncControllerText(
+        _statusWarningAtController,
+        (item.settings['statusWarningAt'] ?? '').toString(),
+      );
+      _syncControllerText(
+        _statusCriticalAtController,
+        (item.settings['statusCriticalAt'] ?? '').toString(),
+      );
     } finally {
       _suppressPreview = false;
     }
@@ -354,6 +433,11 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
       'showUnit': _showUnit,
       'lockAspect': _lockAspect,
     };
+    if (_labelKey == null) {
+      settings.remove('labelKey');
+    } else {
+      settings['labelKey'] = _labelKey;
+    }
 
     if (_type == 'numeric_value') {
       settings['align'] = _align;
@@ -409,7 +493,13 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
       }
     }
     if (caps.supportsTemplate) {
-      settings['template'] = _template;
+      if (_template != null) {
+        settings['template'] = _template;
+      } else if (item.children.isEmpty) {
+        settings['template'] = DashboardWidgetSpecs.compositeTemplates.first.id;
+      } else {
+        settings.remove('template');
+      }
       final cleanedSlots = <String, Map<String, dynamic>>{};
       for (final entry in _slots.entries) {
         if (entry.value.isNotEmpty) {
@@ -534,6 +624,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
   void _previewLive() {
     final candidate = _buildCandidateItem(showValidationError: false);
     if (candidate == null) return;
+    _lastDispatchedItem = candidate;
     widget.editor.dispatch(
       ReplaceItemCommand(candidate),
       recordUndo: !widget.editor.hasActiveInspectorTransaction,
@@ -543,6 +634,7 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
   bool _applyChanges({bool closeAfter = false}) {
     final candidate = _buildCandidateItem(showValidationError: true);
     if (candidate == null) return false;
+    _lastDispatchedItem = candidate;
     widget.editor.dispatch(
       ReplaceItemCommand(candidate),
       recordUndo: !widget.editor.hasActiveInspectorTransaction,
@@ -557,19 +649,35 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
     final item = widget.item;
     if (item == null || item.locked) return;
     final spec = DashboardWidgetSpecs.of(item.type);
+    final metrics = widget.editor.lastMetrics;
+    var nextW = math.max(spec.minWidth, w ?? item.rect.w);
+    var nextH = math.max(spec.minHeight, h ?? item.rect.h);
+    if (_lockAspect && (w != null || h != null)) {
+      final minSquare = math.max(spec.minWidth, spec.minHeight);
+      var targetSide = math.max(minSquare, w ?? h ?? minSquare);
+      if (metrics != null) {
+        final bounds = metrics.authoredVisibleBounds();
+        final maxSquare = math.max(
+          minSquare,
+          math.min(bounds.width, bounds.height),
+        );
+        targetSide = targetSide.clamp(minSquare, maxSquare);
+      }
+      nextW = targetSide;
+      nextH = targetSide;
+    }
     final raw = item.rect.copyWith(
       x: math.max(0, x ?? item.rect.x),
       y: math.max(0, y ?? item.rect.y),
-      w: math.max(spec.minWidth, w ?? item.rect.w),
-      h: math.max(spec.minHeight, h ?? item.rect.h),
+      w: nextW,
+      h: nextH,
     );
-    final metrics = widget.editor.lastMetrics;
     final next = metrics != null
         ? GridPolicyResolver(widget.editor.preset.grid).clampRect(
             raw,
             metrics,
-            minWidth: spec.minWidth,
-            minHeight: spec.minHeight,
+            minWidth: _lockAspect ? nextW : spec.minWidth,
+            minHeight: _lockAspect ? nextH : spec.minHeight,
             keepFullyVisible: true,
           )
         : raw;
@@ -796,8 +904,9 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
           setState(() {
             _type = value;
             final nextSpec = DashboardWidgetSpecs.of(value);
-            if (_type == 'composite_gauge') {
-              _template = 'classic_quad';
+            if (_type == 'composite_gauge' &&
+                (widget.item?.children.isEmpty ?? true)) {
+              _template ??= 'classic_quad';
             }
             for (final slot in nextSpec.bindingSlots) {
               _bindings.putIfAbsent(slot.slotKey, () => slot.defaultSignalId);
@@ -850,14 +959,39 @@ class _ItemInspectorPanelState extends State<ItemInspectorPanel> {
                       _suppressPreview = true;
                       try {
                         setState(() {
+                          final previousId =
+                              _bindings[slot.slotKey] ?? slot.defaultSignalId;
                           _bindings[slot.slotKey] = signalId;
                           if (slot.slotKey == 'value') {
+                            _labelKey = null;
+                            final oldDef = SignalCatalog.byId(previousId);
                             final def = SignalCatalog.byId(signalId);
                             if (def != null) {
                               _minController.text = def.defaultMin.toString();
                               _maxController.text = def.defaultMax.toString();
                               _precisionController.text = def.defaultPrecision
                                   .toString();
+                              if (_matchesOptionalNumber(
+                                _redlineController.text,
+                                oldDef?.criticalThreshold,
+                              )) {
+                                _redlineController.text =
+                                    def.criticalThreshold?.toString() ?? '';
+                              }
+                              if (_matchesOptionalNumber(
+                                _warningAtController.text,
+                                oldDef?.warningThreshold,
+                              )) {
+                                _warningAtController.text =
+                                    def.warningThreshold?.toString() ?? '';
+                              }
+                              if (_matchesOptionalNumber(
+                                _criticalAtController.text,
+                                oldDef?.criticalThreshold,
+                              )) {
+                                _criticalAtController.text =
+                                    def.criticalThreshold?.toString() ?? '';
+                              }
                             }
                           }
                         });
@@ -1858,4 +1992,12 @@ double? _parseOptionalFinite(String value) {
   final parsed = double.tryParse(trimmed);
   if (parsed == null || !parsed.isFinite) return _invalidNumber;
   return parsed;
+}
+
+bool _matchesOptionalNumber(String text, double? value) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return true;
+  if (value == null) return false;
+  final parsed = double.tryParse(trimmed);
+  return parsed != null && (parsed - value).abs() < 0.0001;
 }

@@ -419,4 +419,148 @@ void main() {
       expect(editor.activePage.items.single.rect.x, 4);
     },
   );
+
+  testWidgets(
+    'docked inspector resyncs after external undo, preserves child composite, clears stale labelKey, and keeps square in layout',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(480, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const rpmGauge = DashboardItem(
+        id: 'rpm',
+        type: 'arc_gauge',
+        rect: DashboardRect(x: 2, y: 2, w: 12, h: 12),
+        bindings: <String, String>{'value': 'engine_rpm'},
+        settings: <String, dynamic>{
+          'labelKey': 'engineRpm',
+          'min': 0,
+          'max': 8000,
+          'redline': 6500,
+          'showName': true,
+          'showValue': true,
+          'showUnit': true,
+        },
+      );
+      const childComposite = DashboardItem(
+        id: 'custom-comp',
+        type: 'composite_gauge',
+        rect: DashboardRect(x: 16, y: 2, w: 20, h: 12),
+        bindings: <String, String>{'speed': 'vehicle_speed'},
+        settings: <String, dynamic>{'label': 'Cluster'},
+        children: <DashboardItem>[
+          DashboardItem(
+            id: 'child-1',
+            type: 'numeric_value',
+            rect: DashboardRect(x: 0, y: 0, w: 50, h: 50),
+            bindings: <String, String>{'value': 'vehicle_speed'},
+          ),
+        ],
+      );
+      final preset = DashboardPreset.demo().copyWithPages(<DashboardPage>[
+        const DashboardPage(
+          id: 'main',
+          name: 'Main',
+          order: 0,
+          items: <DashboardItem>[rpmGauge, childComposite],
+        ),
+      ], activePageId: 'main');
+      final editor = DashboardEditorController(
+        initialPreset: preset,
+        onPersist: (_) async => true,
+      );
+      addTearDown(editor.dispose);
+      editor.selectItem('rpm');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: editor,
+              builder: (_, __) => ItemInspectorPanel(
+                editor: editor,
+                item: editor.selectedItem,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. External undo in docked inspector resyncs text field before next toggle.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Custom display name'),
+        'TempLabel',
+      );
+      await tester.pump();
+      expect(editor.activePage.items.first.settings['label'], 'TempLabel');
+      editor.undo();
+      await tester.pump();
+      expect(editor.activePage.items.first.settings['label'], '');
+
+      await tester.tap(find.text('Display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Show value'));
+      await tester.pump();
+      expect(editor.activePage.items.first.settings['label'], '');
+      expect(editor.activePage.items.first.settings['showValue'], isFalse);
+
+      // 2. Keep Square keeps width and height equal when stepping Layout width.
+      await tester.tap(find.text('Layout'));
+      await tester.pumpAndSettle();
+      final keepSquareTile = find.widgetWithText(
+        SwitchListTile,
+        'Keep widget square',
+      );
+      await tester.ensureVisible(keepSquareTile);
+      await tester.tap(keepSquareTile);
+      await tester.pump();
+      await tester.drag(
+        find.byKey(const ValueKey<String>('dashboard-item-editor-form')),
+        const Offset(0, 400),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Width (cols) +1'));
+      await tester.pump();
+      final resizedRpm = editor.activePage.items.first;
+      expect(resizedRpm.rect.w, 13);
+      expect(resizedRpm.rect.h, 13);
+
+      // 3. Rebinding primary signal clears stale labelKey and updates redline.
+      await tester.tap(find.text('Data'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Engine RPM (rpm)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('signal-picker-search')),
+        'battery_voltage',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Control module voltage').last);
+      await tester.pumpAndSettle();
+      final rebound = editor.activePage.items.first;
+      expect(rebound.bindings['value'], 'battery_voltage');
+      expect(rebound.settings.containsKey('labelKey'), isFalse);
+      expect(rebound.settings['redline'], 15.5);
+
+      // 4. Child-based composite without template does not inject classic_quad.
+      editor.selectItem('custom-comp');
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey<String>('dashboard-item-editor-form')),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Custom display name'),
+        'EditedCluster',
+      );
+      await tester.pump();
+      final editedComposite = editor.activePage.items.last;
+      expect(editedComposite.settings.containsKey('template'), isFalse);
+      expect(editedComposite.children, hasLength(1));
+    },
+  );
 }

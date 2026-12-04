@@ -70,6 +70,11 @@ class DashboardEditorController extends ChangeNotifier {
   DashboardEditorHistory _history;
   DashboardEditorHistory? _inspectorTransactionHistory;
   String? _inspectorTransactionSelectedId;
+  int _inspectorTransactionSeq = 0;
+  int? _activeTransactionToken;
+  DashboardPreset? _dirtyCheckedCurrent;
+  DashboardPreset? _dirtyCheckedBaseline;
+  bool _cachedUnsavedChanges = false;
   String? _selectedItemId;
   EditorCanvasInteraction _interaction = const EditorCanvasInteraction.idle();
   GridRuntimeMetrics? _lastMetrics;
@@ -95,7 +100,17 @@ class DashboardEditorController extends ChangeNotifier {
 
   bool get canUndo => _history.canUndo;
   bool get canRedo => _history.canRedo;
-  bool get hasUnsavedChanges => _history.hasUnsavedChanges;
+  bool get hasUnsavedChanges {
+    final current = _history.current;
+    final baseline = _history.baseline;
+    if (!identical(_dirtyCheckedCurrent, current) ||
+        !identical(_dirtyCheckedBaseline, baseline)) {
+      _dirtyCheckedCurrent = current;
+      _dirtyCheckedBaseline = baseline;
+      _cachedUnsavedChanges = _history.hasUnsavedChanges;
+    }
+    return _cachedUnsavedChanges;
+  }
   bool get isSaving => _isSaving;
   List<String> get validationErrors => _validationErrors;
   Object? get saveError => _saveError;
@@ -127,37 +142,54 @@ class DashboardEditorController extends ChangeNotifier {
 
   /// Begins a modal property-inspector editing session so live preview and
   /// layout changes can be committed atomically or rolled back together on
-  /// cancel.
-  void beginInspectorTransaction() {
-    if (_disposed || _inspectorTransactionHistory != null) return;
+  /// cancel. Returns a session token, or `null` if unavailable.
+  int? beginInspectorTransaction() {
+    if (_disposed || _isSaving || _inspectorTransactionHistory != null) {
+      return null;
+    }
     _inspectorTransactionHistory = _history;
     _inspectorTransactionSelectedId = _selectedItemId;
+    return _activeTransactionToken = ++_inspectorTransactionSeq;
   }
 
   /// Commits an active inspector session as a single atomic undo step.
-  void commitInspectorTransaction() {
+  void commitInspectorTransaction({int? token}) {
+    if (token != null && token != _activeTransactionToken) return;
     final baselineHistory = _inspectorTransactionHistory;
     if (baselineHistory == null) return;
     _inspectorTransactionHistory = null;
     _inspectorTransactionSelectedId = null;
+    _activeTransactionToken = null;
     if (_disposed) return;
     final editedPreset = _history.current;
-    if (!editedPreset.contentEquals(baselineHistory.current)) {
-      _history = baselineHistory.record(editedPreset);
+    final savedBaseline = _history.baseline;
+    var next = editedPreset.contentEquals(baselineHistory.current)
+        ? baselineHistory
+        : baselineHistory.record(editedPreset);
+    if (!identical(savedBaseline, baselineHistory.baseline)) {
+      next = next.acknowledgeSaved(savedBaseline);
+    }
+    if (!identical(next, _history)) {
+      _history = next;
       notifyListeners();
     }
   }
 
   /// Reverts all edits (Data, Display, Alerts, and Layout) performed during
   /// the active inspector session back to the pre-session state.
-  void rollbackInspectorTransaction() {
+  void rollbackInspectorTransaction({int? token}) {
+    if (token != null && token != _activeTransactionToken) return;
     final baselineHistory = _inspectorTransactionHistory;
     if (baselineHistory == null) return;
     final restoredSelected = _inspectorTransactionSelectedId;
     _inspectorTransactionHistory = null;
     _inspectorTransactionSelectedId = null;
+    _activeTransactionToken = null;
     if (_disposed) return;
-    _history = baselineHistory;
+    final savedBaseline = _history.baseline;
+    _history = identical(savedBaseline, baselineHistory.baseline)
+        ? baselineHistory
+        : baselineHistory.acknowledgeSaved(savedBaseline);
     _selectedItemId = restoredSelected;
     _interaction = const EditorCanvasInteraction.idle();
     _validationErrors = const <String>[];
@@ -372,7 +404,10 @@ class DashboardEditorController extends ChangeNotifier {
     final rect = _interaction.draftRect;
     _interaction = const EditorCanvasInteraction.idle();
     if (itemId != null && rect != null) {
-      dispatch(MoveItemCommand(itemId: itemId, rect: rect));
+      final result = dispatch(MoveItemCommand(itemId: itemId, rect: rect));
+      if (!result.changed && result.isValid) {
+        notifyListeners();
+      }
     } else {
       notifyListeners();
     }
@@ -429,7 +464,10 @@ class DashboardEditorController extends ChangeNotifier {
     final rect = _interaction.draftRect;
     _interaction = const EditorCanvasInteraction.idle();
     if (itemId != null && rect != null) {
-      dispatch(ResizeItemCommand(itemId: itemId, rect: rect));
+      final result = dispatch(ResizeItemCommand(itemId: itemId, rect: rect));
+      if (!result.changed && result.isValid) {
+        notifyListeners();
+      }
     } else {
       notifyListeners();
     }

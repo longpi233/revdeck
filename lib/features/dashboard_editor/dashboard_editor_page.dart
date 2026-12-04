@@ -114,24 +114,39 @@ class _DashboardEditorPageState extends ConsumerState<DashboardEditorPage> {
   Future<void> _handleAddWidget({Offset? atCanvasPosition}) async {
     final editor = _editor;
     if (editor == null) return;
+    DashboardRect? anchorCell;
+    final initialMetrics = editor.lastMetrics;
+    if (atCanvasPosition != null && initialMetrics != null) {
+      anchorCell = FlutterGridTransform(editor.preset.grid).rectCenteredAtPixel(
+        atCanvasPosition,
+        width: 1,
+        height: 1,
+        metrics: initialMetrics,
+      );
+    }
     final selection = await showWidgetPaletteSheet(context);
     if (!mounted || selection == null) return;
     final metrics = editor.lastMetrics;
     DashboardRect? targetRect;
     var exactPlacement = false;
-    if (atCanvasPosition != null && metrics != null) {
+    if (anchorCell != null && metrics != null) {
       final spec = DashboardWidgetSpecs.of(selection.type);
       final defaultRect = DashboardWidgetCatalog.defaultRect(
         selection.type,
         templateId: selection.templateId,
       );
-      targetRect = FlutterGridTransform(editor.preset.grid).rectCenteredAtPixel(
-        atCanvasPosition,
-        width: defaultRect.w,
-        height: defaultRect.h,
-        metrics: metrics,
+      final raw = DashboardRect(
+        x: (anchorCell.x - defaultRect.w / 2).round(),
+        y: (anchorCell.y - defaultRect.h / 2).round(),
+        w: defaultRect.w,
+        h: defaultRect.h,
+      );
+      targetRect = FlutterGridTransform(editor.preset.grid).clampRect(
+        raw,
+        metrics,
         minWidth: spec.minWidth,
         minHeight: spec.minHeight,
+        keepFullyVisible: true,
       );
       exactPlacement = true;
     }

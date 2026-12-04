@@ -210,24 +210,12 @@ class _EditorInteractiveItem extends StatefulWidget {
 class _EditorInteractiveItemState extends State<_EditorInteractiveItem> {
   DashboardRect? _dragStartRect;
   Offset _totalDelta = Offset.zero;
-  bool _panActive = false;
-  bool _horizontalActive = false;
 
   void _startDrag(DragStartDetails details) {
     if (widget.item.locked) return;
     _dragStartRect = widget.logicalRect;
     _totalDelta = Offset.zero;
     widget.editor.beginDrag(widget.item.id);
-  }
-
-  void _onPanStart(DragStartDetails details) {
-    _panActive = true;
-    _startDrag(details);
-  }
-
-  void _onHorizontalStart(DragStartDetails details) {
-    _horizontalActive = true;
-    _startDrag(details);
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -258,27 +246,14 @@ class _EditorInteractiveItemState extends State<_EditorInteractiveItem> {
   void _onDragEnd(DragEndDetails details) {
     _dragStartRect = null;
     _totalDelta = Offset.zero;
-    _panActive = false;
-    _horizontalActive = false;
     widget.editor.commitDrag();
   }
 
   void _cancelActiveDrag() {
+    if (_dragStartRect == null) return;
     _dragStartRect = null;
     _totalDelta = Offset.zero;
-    _panActive = false;
-    _horizontalActive = false;
     widget.editor.cancelInteraction();
-  }
-
-  void _onPanCancel() {
-    if (!_panActive) return;
-    _cancelActiveDrag();
-  }
-
-  void _onHorizontalCancel() {
-    if (!_horizontalActive) return;
-    _cancelActiveDrag();
   }
 
   @override
@@ -345,27 +320,22 @@ class _EditorInteractiveItemState extends State<_EditorInteractiveItem> {
           widget.editor.selectItem(widget.item.id);
           widget.onOpenInspector();
         },
-        onPanStart: interactive ? _onPanStart : null,
-        onPanUpdate: interactive ? _onDragUpdate : null,
-        onPanEnd: interactive ? _onDragEnd : null,
-        onPanCancel: interactive ? _onPanCancel : null,
         child: interactive
-            // A horizontal drag recognizer with the same slop as the ancestor
-            // PageView: when the first movement is horizontal, both accept
-            // simultaneously and the deeper widget wins the arena so dragging
-            // a widget never flips pages.
+            // Full 2D pan recognizer with touch-slop matching PageView so
+            // drags starting in any direction accept simultaneously and win
+            // the gesture arena while keeping both X and Y motion.
             ? RawGestureDetector(
-                behavior: HitTestBehavior.translucent,
+                behavior: HitTestBehavior.opaque,
                 gestures: <Type, GestureRecognizerFactory>{
-                  HorizontalDragGestureRecognizer:
+                  _Canvas2DPanGestureRecognizer:
                       GestureRecognizerFactoryWithHandlers<
-                        HorizontalDragGestureRecognizer
-                      >(() => HorizontalDragGestureRecognizer(), (instance) {
+                        _Canvas2DPanGestureRecognizer
+                      >(() => _Canvas2DPanGestureRecognizer(), (instance) {
                         instance
-                          ..onStart = _onHorizontalStart
+                          ..onStart = _startDrag
                           ..onUpdate = _onDragUpdate
                           ..onEnd = _onDragEnd
-                          ..onCancel = _onHorizontalCancel;
+                          ..onCancel = _cancelActiveDrag;
                       }),
                 },
                 child: surface,
@@ -615,8 +585,6 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
 
   DashboardRect? _startRect;
   Offset _totalDelta = Offset.zero;
-  bool _panActive = false;
-  bool _horizontalActive = false;
 
   Offset _anchorPoint(Rect rect) {
     return switch (widget.handle) {
@@ -657,16 +625,6 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
     widget.editor.beginResize(widget.item.id, _authoredHandle);
   }
 
-  void _onPanStart(DragStartDetails details) {
-    _panActive = true;
-    _startResize(details);
-  }
-
-  void _onHorizontalStart(DragStartDetails details) {
-    _horizontalActive = true;
-    _startResize(details);
-  }
-
   void _onResizeUpdate(DragUpdateDetails details) {
     final start = _startRect;
     if (start == null) return;
@@ -695,27 +653,14 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
   void _onResizeEnd(DragEndDetails details) {
     _startRect = null;
     _totalDelta = Offset.zero;
-    _panActive = false;
-    _horizontalActive = false;
     widget.editor.commitResize();
   }
 
   void _cancelActiveResize() {
+    if (_startRect == null) return;
     _startRect = null;
     _totalDelta = Offset.zero;
-    _panActive = false;
-    _horizontalActive = false;
     widget.editor.cancelInteraction();
-  }
-
-  void _onPanCancel() {
-    if (!_panActive) return;
-    _cancelActiveResize();
-  }
-
-  void _onHorizontalCancel() {
-    if (!_horizontalActive) return;
-    _cancelActiveResize();
   }
 
   @override
@@ -757,30 +702,36 @@ class _CanvasResizeHandleState extends State<_CanvasResizeHandle> {
       height: _hitSize,
       child: Semantics(
         label: 'Resize ${widget.handle.name}',
-        child: GestureDetector(
+        child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onPanStart: _onPanStart,
-          onPanUpdate: _onResizeUpdate,
-          onPanEnd: _onResizeEnd,
-          onPanCancel: _onPanCancel,
-          child: RawGestureDetector(
-            behavior: HitTestBehavior.translucent,
-            gestures: <Type, GestureRecognizerFactory>{
-              HorizontalDragGestureRecognizer:
-                  GestureRecognizerFactoryWithHandlers<
-                    HorizontalDragGestureRecognizer
-                  >(() => HorizontalDragGestureRecognizer(), (instance) {
-                    instance
-                      ..onStart = _onHorizontalStart
-                      ..onUpdate = _onResizeUpdate
-                      ..onEnd = _onResizeEnd
-                      ..onCancel = _onHorizontalCancel;
-                  }),
-            },
-            child: handleVisual,
-          ),
+          gestures: <Type, GestureRecognizerFactory>{
+            _Canvas2DPanGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  _Canvas2DPanGestureRecognizer
+                >(() => _Canvas2DPanGestureRecognizer(), (instance) {
+                  instance
+                    ..onStart = _startResize
+                    ..onUpdate = _onResizeUpdate
+                    ..onEnd = _onResizeEnd
+                    ..onCancel = _cancelActiveResize;
+                }),
+          },
+          child: handleVisual,
         ),
       ),
     );
+  }
+}
+
+/// 2D pan recognizer using single touch-slop so canvas drags/resizes starting
+/// horizontally still outbid an ancestor PageView while keeping both axes.
+class _Canvas2DPanGestureRecognizer extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    return globalDistanceMoved.abs() >
+        computeHitSlop(pointerDeviceKind, gestureSettings);
   }
 }

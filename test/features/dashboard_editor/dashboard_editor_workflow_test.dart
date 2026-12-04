@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:obd_dashboard/app/app.dart';
 import 'package:obd_dashboard/app/providers.dart';
+import 'package:obd_dashboard/domain/dashboard/dashboard_editor_commands.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_models.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preset_repository.dart';
 import 'package:obd_dashboard/domain/dashboard/dashboard_preview_telemetry.dart';
@@ -189,6 +192,117 @@ void main() {
       await tester.pumpAndSettle();
       expect(editor.hasUnsavedChanges, isFalse);
       expect(editor.activePage.items, hasLength(countAfterAdd - 1));
+    },
+  );
+
+  testWidgets(
+    'controller keeps async-saved baseline on inspector rollback and resets no-op drag',
+    (tester) async {
+      final preset = DashboardPreset.demo();
+      final saveGate = Completer<bool>();
+      final controller = DashboardEditorController(
+        initialPreset: preset,
+        onPersist: (_) => saveGate.future,
+      );
+      addTearDown(controller.dispose);
+
+      // Modify item A -> start save -> open inspector -> finish save -> cancel inspector.
+      final firstItem = controller.activePage.items.first;
+      controller.dispatch(
+        UpdateItemCommand(
+          itemId: firstItem.id,
+          settings: {...firstItem.settings, 'label': 'SavedDraft'},
+        ),
+      );
+      final saving = controller.save();
+      final token = controller.beginInspectorTransaction();
+      // Transaction is refused while save is in flight.
+      expect(token, isNull);
+      saveGate.complete(true);
+      expect(await saving, isTrue);
+
+      // Now open inspector transaction cleanly after save, edit, then cancel.
+      final tx = controller.beginInspectorTransaction();
+      expect(tx, isNotNull);
+      controller.dispatch(
+        UpdateItemCommand(
+          itemId: firstItem.id,
+          settings: {...firstItem.settings, 'label': 'Aborted'},
+        ),
+        recordUndo: false,
+      );
+      controller.rollbackInspectorTransaction(token: tx);
+      expect(controller.activePage.items.first.settings['label'], 'SavedDraft');
+      expect(controller.hasUnsavedChanges, isFalse);
+
+      // No-op commitDrag / commitResize resets interaction and notifies listeners.
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+      controller.beginDrag(firstItem.id);
+      notifications = 0;
+      controller.commitDrag();
+      expect(controller.interaction.isActive, isFalse);
+      expect(notifications, 1);
+    },
+  );
+
+  testWidgets(
+    'horizontal-then-vertical widget drag preserves motion along both axes',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1024, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final demo = DashboardPreset.demo();
+      final repo = _MemoryRepo(
+        DashboardPresetLibrary(presets: [demo], activePresetId: demo.id),
+      );
+      final editor = DashboardEditorController(
+        initialPreset: demo,
+        onPersist: (_) async => true,
+      );
+      addTearDown(editor.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardPresetRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: DashboardEditorPage(editorController: editor),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Hide floating top/bottom toolbars so pointer hits the widget directly.
+      await tester.tapAt(const Offset(500, 300));
+      await tester.pumpAndSettle();
+
+      final speedFinder = find.text('Vehicle speed');
+      final beforeRect = editor.activePage.items
+          .firstWhere((item) => item.id == 'speed')
+          .rect;
+      final gesture = await tester.startGesture(tester.getCenter(speedFinder));
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(30, 0));
+        await tester.pump();
+      }
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveBy(const Offset(0, 30));
+        await tester.pump();
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      final afterRect = editor.activePage.items
+          .firstWhere((item) => item.id == 'speed')
+          .rect;
+      expect(afterRect, isNot(beforeRect));
+      // Verify motion happened along BOTH x and y axes (not locked to horizontal only).
+      expect(afterRect.x != beforeRect.x && afterRect.y != beforeRect.y, isTrue);
     },
   );
 }
