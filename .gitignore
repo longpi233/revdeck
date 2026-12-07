@@ -46,3 +46,15 @@ app.*.map.json
 
 # Kotlin/Android local build metadata
 /android/.kotlin/
+
+# Local Flutter / assistant tool state
+.flutter
+.flutter_tool_state
+.workbuddy/
+
+# Signing keys and local secrets
+android/key.properties
+*.jks
+*.keystore
+.env
+.env.*
