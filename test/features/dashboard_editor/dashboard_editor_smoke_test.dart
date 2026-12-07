@@ -107,9 +107,7 @@ void main() {
       expect(find.byType(DashboardEditorPage), findsOneWidget);
 
       preferences.setDrivingModeLocked(true);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
+      await tester.pumpAndSettle();
 
       expect(find.byType(DashboardEditorPage), findsNothing);
       expect(find.byType(DashboardRuntimeScreen), findsOneWidget);
