@@ -1,8 +1,16 @@
-# OBD Dashboard
+# RevDeck
 
-Android-first automotive dashboard built with Flutter + Material 3 visual primitives, a Fluent-inspired token layer, and a provider-based OBD/navigation architecture.
+Android-first customizable OBD-II automotive dashboard (`obd_dashboard` Dart package), built with Flutter, Material 3 visual primitives, a Fluent-inspired token layer, and a provider-based OBD/telemetry architecture.
 
-The app supports configurable dashboards, OBD telemetry, local drive logs, offline fault-code diagnostics, and vehicle profiles. Physical adapter and vehicle acceptance is pending. [Hardware acceptance matrix](docs/OBD_HARDWARE_ACCEPTANCE.md)
+The app supports configurable multi-page dashboards, OBD-II telemetry, local drive logs with interactive charts, offline fault-code diagnostics, and vehicle profiles. Physical adapter and vehicle acceptance is pending: see [Hardware acceptance matrix](docs/OBD_HARDWARE_ACCEPTANCE.md).
+
+## Key features
+
+- **Multi-transport OBD-II connectivity**: Bluetooth Classic SPP, Bluetooth LE (BLE GATT), Android USB Serial, Wi-Fi TCP, deterministic ELM327 Loopback, and a local driving Simulator.
+- **Visual multi-page dashboard editor & fullscreen runtime**: Adaptive square-cell grid with drag/resize snapping, undo/redo, live semi-transparent property inspector, combination clusters, adaptive horizontal/vertical progress bars with ticks, Material 3 + Monet dynamic color and preset themes, double-back exit guard, and driving-mode lock.
+- **Drive logging & interactive telemetry charts**: Drift schema v4 persistence with millisecond timestamps, custom per-signal selection via a categorized/searchable picker, smooth zoom/pan/inspect line charts, and redacted-by-default CSV/JSON export.
+- **Offline SAE J2012 DTC diagnostics**: Modes `03`/`07`/`0A` fault-code reading and safety-gated Mode `04` clear backed by an immutable Drift audit trail.
+- **Custom read-only vehicle profiles**: Declarative byte decoders and safe arithmetic formulas with atomic import and rollback.
 
 ## Connect and read data
 
@@ -21,7 +29,7 @@ The app requires a valid Mode 01 capability bitmap before showing a vehicle conn
 
 ## Drive logs, diagnostics, and profiles
 
-- **Drive logs.** Drift schema v3 preserves existing v1/v2 logs. Interrupted sessions are recovered from committed samples, and summaries report duration, sample counts, and per-unit signal statistics. Export CSV or JSON through Android’s document picker or copy to the clipboard. Redaction is on by default and strips raw responses and adapter names. Measurements and timestamps remain in the export.
+- **Drive logs.** Drift schema v4 preserves existing v1–v3 logs with millisecond sample timestamps. Interrupted sessions are recovered from committed samples, and summaries report duration, sample counts, and per-unit signal statistics. Select custom signals to record, inspect runs on interactive smooth zoom/pan line charts, and export CSV or JSON through Android’s document picker or clipboard. Redaction is on by default and strips raw responses and adapter names while keeping measurements and timestamps.
 - **Diagnostics.** Modes `03`, `07`, and `0A` read stored, pending, and permanent codes. The offline SAE J2012 catalog covers selected generic codes and classifies unlisted codes. The Diagnostics page gates Mode `04` on both confirmations, a current ready connection, an unlocked driving mode, no active drive recording, and a fresh standard speed reading on hardware. It writes an append-only attempt before dispatch and records the outcome in Drift. CAN write/control, custom headers, and monitor commands are forbidden.
 - **Vehicle profiles.** Import bounded read-only JSON with declarative byte decoders or safe arithmetic formulas. The app saves the original JSON and import audit atomically in Drift. The profile UI supports activation, rollback, original export, and deletion. Polling uses the active profile without reconnecting, respects the ECU bitmap, and keeps standard vehicle speed independent of profile formulas.
 
@@ -60,12 +68,19 @@ The app follows the system locale by default and offers in-app overrides for Eng
 
 
 - [Open-source dependency recommendations](docs/OPEN_SOURCE_STACK.md)
-
-构建镜像配置见 [docs/BUILD_MIRRORS.md](docs/BUILD_MIRRORS.md)。
+- [Build mirror configuration](docs/BUILD_MIRRORS.md)
 
 ## Local checks
 
 Run `dart analyze` and `flutter test --no-pub` from the project root. Run `./gradlew testDebugUnitTest --no-daemon` from `android/`. Build the Debug APK with `flutter build apk --debug --no-pub --no-android-gradle-daemon`.
 
 On Windows, keep the Pub cache and project on the same drive for Android unit tests. The Gradle test configuration runs the SharedPreferences dependency’s Robolectric tests at API 28 on Windows so DataStore uses atomic replacement.
+
+## Safety disclaimer
+
+RevDeck defaults to **read-only OBD-II telemetry and diagnostics**. Configure adapters, layouts, and vehicle profiles only while the vehicle is safely parked. Diagnostic trouble code clearing (Mode `04`) is restricted behind explicit user confirmations, a ready connection, unlocked driving mode, zero active recording, and a verified stationary vehicle speed; arbitrary CAN write/control commands are intentionally omitted. You are responsible for compliance with local road-safety laws and safe operation around vehicle electronics.
+
+## License
+
+Licensed under the MIT License — see [LICENSE](LICENSE).
 
