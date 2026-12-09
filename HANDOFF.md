@@ -34,7 +34,7 @@ cd android
    - Verify the official public AMap car-navigation integration contract on the target Android build/device before writing native bridge code.
    - Keep the navigation dashboard widget clearly degraded/unavailable until a validated public contract exists (never rely on undocumented broadcasts).
 3. **P1 — Human Release Decisions (Do Not Automate Without Approval)**
-   - **Package ID:** Decide whether to keep `com.obddashboard.obd_dashboard` or assign a new production `applicationId` in `android/app/build.gradle.kts`.
+   - **Package ID & Brand Identifiers:** Completed (`cda4883`) — Android `applicationId` and Kotlin namespace migrated to `com.revdeck.app` (`android/app/build.gradle.kts`, `android/app/src/*/kotlin/com/revdeck/app/`) with `revdeck/*` platform channels (Dart package name stays `obd_dashboard`).
    - **Release Signing:** Provision a production upload/release keystore and local `android/key.properties` outside Git, then wire release signing in `android/app/build.gradle.kts`.
    - **Brand Copy Alignment:** Completed — Android launcher label (`9727b2b`) and `lib/l10n/app_en.arb` / `app_zh*.arb` `appTitle` (`7a2ab02`) are aligned to `"RevDeck"` and merged into `master`.
 4. **P2 — Deferred Post-MVP Roadmap ([docs/ROADMAP.md](docs/ROADMAP.md))**

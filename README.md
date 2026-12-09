@@ -1,6 +1,6 @@
 # RevDeck
 
-Android-first customizable OBD-II automotive dashboard (`obd_dashboard` Dart package), built with Flutter, Material 3 visual primitives, a Fluent-inspired token layer, and a provider-based OBD/telemetry architecture.
+Android-first customizable OBD-II automotive dashboard (Android `com.revdeck.app`, `obd_dashboard` Dart package), built with Flutter, Material 3 visual primitives, a Fluent-inspired token layer, and a provider-based OBD/telemetry architecture.
 
 The app supports configurable multi-page dashboards, OBD-II telemetry, local drive logs with interactive charts, offline fault-code diagnostics, and vehicle profiles. Physical adapter and vehicle acceptance is pending: see [Hardware acceptance matrix](docs/OBD_HARDWARE_ACCEPTANCE.md).
 

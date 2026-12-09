@@ -4,7 +4,7 @@
 
 ## 1. Project Identity & Layout
 
-- **Brand / Package:** RevDeck / Dart package `obd_dashboard` / Android `applicationId` `com.obddashboard.obd_dashboard` (do not change `applicationId` without explicit human release sign-off).
+- **Brand / Package:** RevDeck / Dart package `obd_dashboard` / Android `applicationId` `com.revdeck.app` (do not change `applicationId` without explicit human release sign-off).
 - **Primary Platform:** Android phone/tablet (landscape dashboard first).
 - **Code Layout:**
   - `lib/app/` — App bootstrap, Material 3 + Fluent token theme, `go_router` shell, Riverpod graph.
@@ -12,7 +12,7 @@
   - `lib/data/` — Drift database (`lib/data/database/app_database.dart`), transports, simulator, profiles, export.
   - `lib/platform/` — Typed Android platform bridge contracts (`MethodChannel` / `EventChannel`).
   - `lib/features/` — `connections`, `dashboard`, `dashboard_editor`, `diagnostics`, `profiles`, `recordings`, `settings`.
-  - `android/app/src/main/kotlin/com/obddashboard/obd_dashboard/` — Native Kotlin Bluetooth Classic SPP, BLE GATT, USB Serial, and Android SAF document I/O.
+  - `android/app/src/main/kotlin/com/revdeck/app/` — Native Kotlin Bluetooth Classic SPP, BLE GATT, USB Serial, and Android SAF document I/O.
   - `android/app/src/test/` — Native JVM / Robolectric unit tests.
   - `test/` — Flutter unit & widget test suite.
 

@@ -4,7 +4,7 @@
 
 - **状态：** Recommendation / implementation baseline
 - **检查日期：** 2026-08-29
-- **适用项目：** OBD Dashboard Android-first Flutter
+- **适用项目：** RevDeck（obd_dashboard）Android-first Flutter
 
 ## 1. 结论先行
 

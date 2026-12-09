@@ -1,7 +1,7 @@
 # STATE.md — RevDeck (`obd_dashboard`) Single Source of Truth
 
-- **Last Verified:** 2026-12-10 (Orca onboarding, `master` merge & `appTitle` brand alignment)
-- **Baseline Commit (`master`):** `7a2ab02` (`chore(l10n): align appTitle with RevDeck brand`, after fast-forward merging `longpi233/orca-setup-hygiene` through `9727b2b`)
+- **Last Verified:** 2026-12-10 (Android `applicationId` / namespace & `revdeck/*` platform channels migrated to RevDeck)
+- **Baseline Commit (`master`):** `cda4883` (`refactor(android): migrate applicationId and package namespace to com.revdeck.app`, on top of `fca3b87`)
 - **Current Phase:** **Wave 8 software loop complete** (milestone reached 2026-12-02) → **Phase 6 pending: physical Android/adapter/vehicle acceptance & human release sign-off**.
 
 ## 1. Implemented Software Scope
@@ -31,7 +31,7 @@ Environment: Windows, Flutter `3.35.3` (stable), Dart `3.9.2`, JDK `21.0.8`, Gra
 2. **External Navigation Integration — Placeholder / Contract Pending**
    - The navigation dashboard widget and provider abstraction exist, but AMap car-navigation integration requires verifying an official public SDK/Intent contract on target hardware before implementation. Undocumented broadcasts remain forbidden.
 3. **Human Release Decisions — Deferred to Maintainer**
-   - **Android `applicationId`:** Currently `com.obddashboard.obd_dashboard` (`android/app/build.gradle.kts`). Final package ID change (if any) is an explicit human release decision.
+   - **Android `applicationId` & Brand Identifiers:** Completed — `applicationId` and Kotlin namespace migrated to `com.revdeck.app` (`android/app/build.gradle.kts`, `android/app/src/*/kotlin/com/revdeck/app/`), platform channels unified under `revdeck/*`, and bundled demo profile publisher aligned to `RevDeck` (Dart package name intentionally retained as `obd_dashboard`).
    - **Release Signing:** `release` build type currently falls back to `debug` signing keys; release keystore creation and `android/key.properties` remain human-managed outside Git.
    - **In-App Localized Title (`appTitle`):** Completed (`7a2ab02`) — `lib/l10n/app_en.arb`, `app_zh.arb`, and `app_zh_Hans.arb` (plus generated localizations) are aligned to `"RevDeck"`, matching the Android launcher label.
 4. **Deferred Post-MVP Scope**

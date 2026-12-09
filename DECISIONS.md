@@ -16,7 +16,7 @@ Concise record of durable technical decisions in RevDeck (`obd_dashboard`). Each
 
 ## ADR-003: Native Android Kotlin Hardware I/O + Flutter `CustomPainter` UI (No Third-Party BLE/USB/Chart/Builder Packages)
 
-- **Decision:** Implement Bluetooth Classic SPP, BLE GATT, Android USB Serial (FTDI/CP210x/CH340/PL2303/CDC-ACM), and SAF UTF-8 document I/O directly in native Android Kotlin (`android/app/src/main/kotlin/com/obddashboard/obd_dashboard/`), and render dashboard gauges, bars, and interactive recording line charts with Flutter `CustomPainter` + semantic widgets rather than adopting third-party Flutter Bluetooth, USB, chart, or dashboard-builder plugins.
+- **Decision:** Implement Bluetooth Classic SPP, BLE GATT, Android USB Serial (FTDI/CP210x/CH340/PL2303/CDC-ACM), and SAF UTF-8 document I/O directly in native Android Kotlin (`android/app/src/main/kotlin/com/revdeck/app/`), and render dashboard gauges, bars, and interactive recording line charts with Flutter `CustomPainter` + semantic widgets rather than adopting third-party Flutter Bluetooth, USB, chart, or dashboard-builder plugins.
 - **Rationale:**
   - Avoids unverified or commercially encumbered Flutter hardware plugins and preserves exact ownership over session generation, bounded queues, MTU/chunk framing, USB permission lifecycles, and FTDI status-byte stripping.
   - Preserves deterministic driving-screen frame rates, adaptive square-cell grid geometry (`cellWidth == cellHeight`), composite slot customization, and declarative-only widget extensibility without dynamic code loading.

@@ -1,4 +1,4 @@
-# OBD Dashboard 项目规格说明（Spec）
+# RevDeck（obd_dashboard）项目规格说明（Spec）
 
 > **2026-09-05 实现校准：** 本文含长期目标；已实现范围、剩余缺口与本轮验证以 [项目审计](AUDIT_2026-09-05.md) 为准。未接入的 transport、导航和 CAN 能力不能视为已完成。
 
