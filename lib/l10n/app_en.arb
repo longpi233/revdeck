@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "OBD Dashboard",
+  "appTitle": "RevDeck",
   "@appTitle": {
     "description": "Application title shown in the app bar and launcher context."
   },

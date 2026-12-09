@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'OBD Dashboard';
+  String get appTitle => 'RevDeck';
 
   @override
   String get systemDefault => 'System default';

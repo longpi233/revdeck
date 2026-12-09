@@ -9,7 +9,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'OBD 仪表盘';
+  String get appTitle => 'RevDeck';
 
   @override
   String get systemDefault => '跟随系统';
@@ -1514,7 +1514,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   AppLocalizationsZhHans() : super('zh_Hans');
 
   @override
-  String get appTitle => 'OBD 仪表盘';
+  String get appTitle => 'RevDeck';
 
   @override
   String get systemDefault => '跟随系统';

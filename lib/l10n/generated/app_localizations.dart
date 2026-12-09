@@ -102,7 +102,7 @@ abstract class AppLocalizations {
   /// Application title shown in the app bar and launcher context.
   ///
   /// In en, this message translates to:
-  /// **'OBD Dashboard'**
+  /// **'RevDeck'**
   String get appTitle;
 
   /// Locale option that follows the operating system locale.

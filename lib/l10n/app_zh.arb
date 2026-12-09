@@ -1,6 +1,6 @@
 {
   "@@locale": "zh",
-  "appTitle": "OBD 仪表盘",
+  "appTitle": "RevDeck",
   "@appTitle": {
     "description": "应用标题。"
   },
