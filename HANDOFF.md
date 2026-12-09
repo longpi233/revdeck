@@ -36,7 +36,7 @@ cd android
 3. **P1 — Human Release Decisions (Do Not Automate Without Approval)**
    - **Package ID:** Decide whether to keep `com.obddashboard.obd_dashboard` or assign a new production `applicationId` in `android/app/build.gradle.kts`.
    - **Release Signing:** Provision a production upload/release keystore and local `android/key.properties` outside Git, then wire release signing in `android/app/build.gradle.kts`.
-   - **Brand Copy Alignment:** Decide whether `lib/l10n/app_en.arb` / `app_zh*.arb` `appTitle` should also transition from `"OBD Dashboard"` / `"OBD 仪表盘"` to `"RevDeck"`.
+   - **Brand Copy Alignment:** Completed — Android launcher label (`9727b2b`) and `lib/l10n/app_en.arb` / `app_zh*.arb` `appTitle` (`7a2ab02`) are aligned to `"RevDeck"` and merged into `master`.
 4. **P2 — Deferred Post-MVP Roadmap ([docs/ROADMAP.md](docs/ROADMAP.md))**
    - Foreground service continuous background capture, ZIP archive export, Rust parser FFI spike (post-fixture parity), and OSM/MapLibre integration.
 

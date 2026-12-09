@@ -1,7 +1,7 @@
 # STATE.md — RevDeck (`obd_dashboard`) Single Source of Truth
 
-- **Last Verified:** 2026-12-10 (Orca onboarding & baseline audit)
-- **Baseline Commit (`master`):** `857f0a5` (`test: fix Flutter 3.50 CI compatibility in settings and editor tests`)
+- **Last Verified:** 2026-12-10 (Orca onboarding, `master` merge & `appTitle` brand alignment)
+- **Baseline Commit (`master`):** `7a2ab02` (`chore(l10n): align appTitle with RevDeck brand`, after fast-forward merging `longpi233/orca-setup-hygiene` through `9727b2b`)
 - **Current Phase:** **Wave 8 software loop complete** (milestone reached 2026-12-02) → **Phase 6 pending: physical Android/adapter/vehicle acceptance & human release sign-off**.
 
 ## 1. Implemented Software Scope
@@ -33,6 +33,6 @@ Environment: Windows, Flutter `3.35.3` (stable), Dart `3.9.2`, JDK `21.0.8`, Gra
 3. **Human Release Decisions — Deferred to Maintainer**
    - **Android `applicationId`:** Currently `com.obddashboard.obd_dashboard` (`android/app/build.gradle.kts`). Final package ID change (if any) is an explicit human release decision.
    - **Release Signing:** `release` build type currently falls back to `debug` signing keys; release keystore creation and `android/key.properties` remain human-managed outside Git.
-   - **In-App Localized Title (`appTitle`):** `lib/l10n/app_*.arb` `appTitle` still reflects legacy `"OBD Dashboard"` / `"OBD 仪表盘"` pending product copy review before release.
+   - **In-App Localized Title (`appTitle`):** Completed (`7a2ab02`) — `lib/l10n/app_en.arb`, `app_zh.arb`, and `app_zh_Hans.arb` (plus generated localizations) are aligned to `"RevDeck"`, matching the Android launcher label.
 4. **Deferred Post-MVP Scope**
    - Continuous background foreground-service capture, ZIP archive export, Rust parser FFI migration, OSM/MapLibre maps, and CAN write/control (forbidden without separate safety review).
