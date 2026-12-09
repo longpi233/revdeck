@@ -11,7 +11,7 @@ import 'package:obd_dashboard/domain/telemetry/telemetry_models.dart';
 import 'package:obd_dashboard/features/recordings/recordings_page.dart';
 import 'package:obd_dashboard/l10n/generated/app_localizations.dart';
 
-const _files = MethodChannel('obd_dashboard/files');
+const _files = MethodChannel('revdeck/files');
 const _raw = 'vehicle-identifier';
 
 void main() {

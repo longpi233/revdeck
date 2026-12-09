@@ -1,4 +1,4 @@
-package com.obddashboard.obd_dashboard
+package com.revdeck.app
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -110,9 +110,9 @@ class TransportPlugin : FlutterPlugin {
             registerReceiver(usbDetachReceiver, UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         attached = true
-        methods = MethodChannel(binding.binaryMessenger, "obd_dashboard/transport")
-        bytes = EventChannel(binding.binaryMessenger, "obd_dashboard/transport/bytes")
-        events = EventChannel(binding.binaryMessenger, "obd_dashboard/transport/events")
+        methods = MethodChannel(binding.binaryMessenger, "revdeck/transport")
+        bytes = EventChannel(binding.binaryMessenger, "revdeck/transport/bytes")
+        events = EventChannel(binding.binaryMessenger, "revdeck/transport/events")
         methods.setMethodCallHandler(::handle)
         bytes.setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, sink: EventChannel.EventSink?) { bytesSink = sink }

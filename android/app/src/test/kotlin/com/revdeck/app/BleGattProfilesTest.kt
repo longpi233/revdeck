@@ -1,4 +1,4 @@
-package com.obddashboard.obd_dashboard
+package com.revdeck.app
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

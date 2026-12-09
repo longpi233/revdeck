@@ -11,7 +11,7 @@ class AppPreferencesController extends ChangeNotifier {
   static const String _themePresetKey = 'app.theme_preset';
   static const String _useDynamicColorKey = 'app.use_dynamic_color';
   static const MethodChannel _themeChannel = MethodChannel(
-    'obd_dashboard/theme',
+    'revdeck/theme',
   );
 
   ThemeMode _themeMode = ThemeMode.dark;

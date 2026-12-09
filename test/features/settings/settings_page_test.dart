@@ -15,7 +15,7 @@ void main() {
     'supports theme presets, Monet dynamic color, and returns without stuck focus highlight',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      const themeChannel = MethodChannel('obd_dashboard/theme');
+      const themeChannel = MethodChannel('revdeck/theme');
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(themeChannel, (call) async {
         if (call.method == 'getDynamicSeedColor') return 0xFF00AA88;

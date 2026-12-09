@@ -1,4 +1,4 @@
-package com.obddashboard.obd_dashboard
+package com.revdeck.app
 
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt

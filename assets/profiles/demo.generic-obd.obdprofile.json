@@ -6,7 +6,7 @@
     "zh": "通用 OBD-II 示例"
   },
   "version": "1.0.0",
-  "publisher": "obd-dashboard",
+  "publisher": "RevDeck",
   "description": "Common Mode 01 signals for simulator and early hardware development.",
   "compatibility": {
     "protocols": ["iso15765_4_can", "auto"],

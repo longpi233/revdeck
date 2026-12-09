@@ -1,4 +1,4 @@
-package com.obddashboard.obd_dashboard
+package com.revdeck.app
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -30,7 +30,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val firstFileRequestCode = 4201
         private const val lastFileRequestCode = 4999
-        private const val fileRequestCodeKey = "obd_dashboard.nextFileRequestCode"
+        private const val fileRequestCodeKey = "revdeck.nextFileRequestCode"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +51,7 @@ class MainActivity : FlutterActivity() {
             flutterEngine.plugins.add(TransportPlugin())
         }
 
-        filesChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "obd_dashboard/files")
+        filesChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "revdeck/files")
             .apply {
                 setMethodCallHandler { call, result ->
                     when (call.method) {
@@ -84,7 +84,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        themeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "obd_dashboard/theme")
+        themeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "revdeck/theme")
             .apply {
                 setMethodCallHandler { call, result ->
                     when (call.method) {

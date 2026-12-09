@@ -45,11 +45,11 @@ class MethodChannelAndroidTransportBridge implements AndroidTransportBridge {
     MethodChannel? channel,
     EventChannel? bytesChannel,
     EventChannel? eventsChannel,
-  }) : _channel = channel ?? const MethodChannel('obd_dashboard/transport') {
+  }) : _channel = channel ?? const MethodChannel('revdeck/transport') {
     // Cache the native broadcast streams, rather than allocating controllers
     // whose onCancel could tear down a later subscriber's channel.
     incomingBytes =
-        (bytesChannel ?? const EventChannel('obd_dashboard/transport/bytes'))
+        (bytesChannel ?? const EventChannel('revdeck/transport/bytes'))
             .receiveBroadcastStream()
             .map((dynamic data) {
               final map = data as Map;
@@ -59,7 +59,7 @@ class MethodChannelAndroidTransportBridge implements AndroidTransportBridge {
               );
             });
     events =
-        (eventsChannel ?? const EventChannel('obd_dashboard/transport/events'))
+        (eventsChannel ?? const EventChannel('revdeck/transport/events'))
             .receiveBroadcastStream()
             .map((dynamic data) {
               final map = data as Map;

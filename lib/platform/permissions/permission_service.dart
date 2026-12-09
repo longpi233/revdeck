@@ -27,7 +27,7 @@ class PermissionService {
   static Future<int?> _readAndroidSdkInt() async {
     if (!Platform.isAndroid) return null;
     return const MethodChannel(
-      'obd_dashboard/transport',
+      'revdeck/transport',
     ).invokeMethod<int>('getAndroidSdkInt');
   }
 

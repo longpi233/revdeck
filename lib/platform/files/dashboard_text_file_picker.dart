@@ -20,7 +20,7 @@ abstract interface class DashboardTextFilePicker {
 
 class MethodChannelDashboardTextFilePicker implements DashboardTextFilePicker {
   MethodChannelDashboardTextFilePicker({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel('obd_dashboard/files');
+    : _channel = channel ?? const MethodChannel('revdeck/files');
 
   final MethodChannel _channel;
 
