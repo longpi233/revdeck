@@ -20,7 +20,7 @@
         android:required="false" />
 
     <application
-        android:label="OBD Dashboard"
+        android:label="RevDeck"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
