@@ -86,3 +86,11 @@ dart run build_runner build --delete-conflicting-outputs
 - **Atomic Conventional Commits:** Commit one self-contained logical change per commit using `<type>(<scope>): <description>` (keep implementation + matching tests + tightly coupled docs together). Inspect `git status --short` and `git diff --cached` before every commit.
 - **No Unapproved Push or History Rewrite:** Never run `git push`, `git reset --hard`, `git rebase -i`, or force-push without explicit user authorization.
 - **Native Git on Windows:** If MSYS2 `git` fails in a sandbox or emits POSIX `/e/...` worktree paths, use native Git for Windows (`C:\Program Files\Git\cmd\git.exe`).
+
+## Minimal & Pragmatic Coding
+
+- **Simplicity First:** Write the minimum code that solves demonstrated requirements. Three similar lines of code are better than a premature abstraction; do not create helpers, wrappers, or config knobs for one-time operations or hypothetical future needs.
+- **Boundary-Only Defense:** Trust internal code, types, and framework guarantees. Validate and handle errors at system boundaries (external I/O, user/HTTP input, OS/FFI calls), not with speculative fallbacks or repeated null/exception checks inside trusted internals.
+- **Surgical Changes:** Every changed line must trace directly to the task. Match the surrounding file's existing style; do not reformat, modernize, or refactor untouched code, and clean up only unused code introduced by your own edit.
+- **Change Directly:** Avoid backwards-compatibility shims or feature flags when the code can simply be updated cleanly.
+- **Diff Self-Check:** Before committing, review `git diff --stat`; if the diff grew disproportionately to the task, cut speculative branches and redundant wrappers rather than justifying them.
