@@ -50,4 +50,4 @@ jobs:
           chmod +x android/gradlew
       - name: Run Android unit tests
         working-directory: android
-        run: ./gradlew testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew :app:testDebugUnitTest --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
